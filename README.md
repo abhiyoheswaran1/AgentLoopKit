@@ -6,7 +6,7 @@
 
 A drop-in engineering loop for software agents.
 
-An open-source Baseframe Labs developer tool.
+An open-source Baseframe Labs developer tool. Overview, docs and changelog: [baseframelabs.com/apps/agentloopkit](https://www.baseframelabs.com/apps/agentloopkit).
 
 Your software agent can produce a diff. AgentLoopKit helps you decide whether that work is reviewable, verifiable, and merge-ready.
 
