@@ -1,4 +1,4 @@
-import { extractMarkdownSectionLines } from './task-contract.js';
+import { extractMarkdownSectionLines, isFenceDelimiterLine } from './task-contract.js';
 import { escapeMarkdownProse } from './markdown-format.js';
 
 const ACCEPTANCE_PLACEHOLDER = 'add acceptance criteria before implementation starts.';
@@ -71,15 +71,16 @@ export function reconcileCriteriaCoverage(
   const lines = taskMarkdown ? extractMarkdownSectionLines(taskMarkdown, 'Acceptance Criteria') : [];
   const criteria: CriterionCoverage[] = [];
   for (const line of lines) {
+    if (isFenceDelimiterLine(line)) continue;
     const { text, linkedKeys } = parseCriterion(line);
     if (!text || text.toLowerCase() === ACCEPTANCE_PLACEHOLDER) continue;
     let status: CriterionStatus;
     if (linkedKeys.length === 0) {
       status = 'unlinked';
-    } else if (linkedKeys.some((k) => !results.has(k))) {
-      status = 'not-run';
     } else if (linkedKeys.some((k) => results.get(k) === 'fail')) {
       status = 'failing';
+    } else if (linkedKeys.some((k) => !results.has(k))) {
+      status = 'not-run';
     } else {
       status = 'proven';
     }

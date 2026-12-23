@@ -106,6 +106,28 @@ describe('reconcileCriteriaCoverage', () => {
     expect(c.criteria[0].status).toBe('not-run');
   });
 
+  it('reports failing before not-run when one linked key failed and another is absent', () => {
+    const c = reconcileCriteriaCoverage(
+      '## Acceptance Criteria\n- Lint and types pass (verified by: lint, typecheck)',
+      report,
+    );
+    expect(c.criteria[0].status).toBe('failing');
+    expect(c.summary).toEqual({ total: 1, proven: 0, failing: 1, notRun: 0, unlinked: 0 });
+  });
+
+  it('skips fenced code delimiter lines inside Acceptance Criteria', () => {
+    const fencedTask = [
+      '## Acceptance Criteria',
+      '- Command succeeds (verified by: test)',
+      '```bash',
+      '~~~',
+    ].join('\n');
+    const c = reconcileCriteriaCoverage(fencedTask, report);
+    expect(c.criteria).toEqual([
+      { text: 'Command succeeds', linkedKeys: ['test'], status: 'proven' },
+    ]);
+  });
+
   it('ignores the acceptance placeholder and degrades with no report', () => {
     const c = reconcileCriteriaCoverage('## Acceptance Criteria\n- Add acceptance criteria before implementation starts.', undefined);
     expect(c.criteria).toHaveLength(0);

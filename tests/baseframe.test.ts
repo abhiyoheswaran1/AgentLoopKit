@@ -598,4 +598,286 @@ describe('Baseframe Suite Integration v1', () => {
     expect(result.exitCode).not.toBe(0);
     expect(result.stderr).toContain('--task');
   });
+
+  test('accepts AgentFlight v1 optional fields (source, summary, gates, proofGaps.relatedFiles, reviewFocus.sources)', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+    });
+    const baseResult = await readFixture<AgentFlightResultV1>(agentflightFixturePath);
+    const richResult: AgentFlightResultV1 = {
+      ...baseResult,
+      source: {
+        projscanAssessmentPath: `.baseframe/evidence/${taskId}/projscan-assessment.json`,
+        agentloopkitTaskPath: `.baseframe/evidence/${taskId}/agentloopkit-task.json`,
+      },
+      summary: 'All required verification gates passed.',
+      gates: [
+        {
+          gateId: 'VG-1',
+          command: 'pnpm test -- tests/auth/password-reset.test.ts',
+          status: 'passed',
+          verificationRunId: 'run-001',
+        },
+      ],
+      proofGaps: [
+        {
+          severity: 'info',
+          message: 'Optional docs check skipped.',
+          relatedFiles: ['docs/auth.md'],
+        },
+      ],
+      reviewFocus: [
+        {
+          path: 'src/auth/password-reset.ts',
+          priority: 'high',
+          reasons: ['Review token expiry and one-time-use handling.'],
+          sources: ['projscan', 'agentflight'],
+        },
+      ],
+    };
+    const resultPath = await writeAgentFlightResult(dir, richResult);
+
+    const evaluated = await evaluateAgentFlightResult({ cwd: dir, taskId, resultPath });
+    expect(evaluated.gatesPassed).toBe(true);
+    expect(evaluated.updatedContract.status).toBe('active');
+  });
+
+  test('rejects unsafe paths inside AgentFlight optional source and proofGaps.relatedFiles', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+    });
+    const baseResult = await readFixture<AgentFlightResultV1>(agentflightFixturePath);
+    const unsafeResultPath = await writeAgentFlightResult(dir, {
+      ...baseResult,
+      source: {
+        projscanAssessmentPath: '../outside/assessment.json',
+      },
+    });
+
+    await expect(
+      evaluateAgentFlightResult({ cwd: dir, taskId, resultPath: unsafeResultPath }),
+    ).rejects.toMatchObject({ code: 'BASEFRAME_UNSAFE_PATH' });
+  });
+
+  test('updateWorkflowManifest preserves unknown suite tools for same task and resets stale metadata for a new taskId', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    await writeJson(path.join(dir, '.baseframe/agent-workflow.json'), {
+      schemaVersion: '1.0',
+      taskId,
+      intent: assessment.intent,
+      createdAt: '2026-06-26T08:00:00.000Z',
+      updatedAt: '2026-06-26T08:00:00.000Z',
+      tools: {
+        projscan: {
+          status: 'completed',
+          assessmentPath: `.baseframe/evidence/${taskId}/projscan-assessment.json`,
+          version: '0.7.0',
+        },
+        agentflight: {
+          status: 'completed',
+          resultPath: `.baseframe/evidence/${taskId}/agentflight-result.json`,
+          version: '0.5.0',
+        },
+        veris: {
+          status: 'completed',
+          reportPath: `.baseframe/evidence/${taskId}/veris.json`,
+        },
+      },
+    });
+
+    await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+      now: '2026-06-26T09:00:00.000Z',
+    });
+    const sameTaskManifest = JSON.parse(
+      await readFile(path.join(dir, '.baseframe/agent-workflow.json'), 'utf8'),
+    );
+    expect(sameTaskManifest.createdAt).toBe('2026-06-26T08:00:00.000Z');
+    expect(sameTaskManifest.tools.veris).toEqual({
+      status: 'completed',
+      reportPath: `.baseframe/evidence/${taskId}/veris.json`,
+    });
+    expect(sameTaskManifest.tools.agentflight).toBeDefined();
+
+    const newTaskId = 'billing-webhook-20260627-02';
+    const newAssessment: ProjScanAssessmentV1 = {
+      ...assessment,
+      taskId: newTaskId,
+      intent: 'Add billing webhook signature check',
+      producer: { name: 'projscan', version: '0.8.0' },
+    };
+    const newAssessmentPath = await writeAssessment(dir, newAssessment, newTaskId);
+
+    await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath: newAssessmentPath,
+      acceptanceCriteria: ['Invalid webhook signatures are rejected'],
+      now: '2026-06-27T10:00:00.000Z',
+    });
+
+    const nextManifest = JSON.parse(
+      await readFile(path.join(dir, '.baseframe/agent-workflow.json'), 'utf8'),
+    );
+    expect(nextManifest.taskId).toBe(newTaskId);
+    expect(nextManifest.createdAt).toBe('2026-06-27T10:00:00.000Z');
+    expect(nextManifest.updatedAt).toBe('2026-06-27T10:00:00.000Z');
+    expect(nextManifest.tools.projscan).toEqual({
+      status: 'completed',
+      assessmentPath: `.baseframe/evidence/${newTaskId}/projscan-assessment.json`,
+      version: '0.8.0',
+    });
+    expect(nextManifest.tools.agentflight).toBeUndefined();
+    expect(nextManifest.tools.veris).toBeUndefined();
+  });
+
+  test('evaluateAgentFlightResult transitions draft->blocked on failure and blocked->active on recovery without blocking ProjScan risks', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    const created = await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+    });
+    expect(created.status).toBe('draft');
+
+    const baseResult = await readFixture<AgentFlightResultV1>(agentflightFixturePath);
+    const failedPath = await writeAgentFlightResult(dir, {
+      ...baseResult,
+      readiness: 'blocked_by_failed_verification',
+      verification: [
+        { command: 'pnpm test -- tests/auth/password-reset.test.ts', status: 'failed', exitCode: 1 },
+      ],
+    });
+    const afterFailure = await evaluateAgentFlightResult({ cwd: dir, taskId, resultPath: failedPath });
+    expect(afterFailure.gatesPassed).toBe(false);
+    expect(afterFailure.updatedContract.status).toBe('blocked');
+
+    const passingPath = await writeAgentFlightResult(dir, baseResult);
+    const afterRecovery = await evaluateAgentFlightResult({
+      cwd: dir,
+      taskId,
+      resultPath: passingPath,
+    });
+    expect(afterRecovery.gatesPassed).toBe(true);
+    expect(afterRecovery.updatedContract.status).toBe('active');
+  });
+
+  test('evaluateAgentFlightResult keeps blocked status when a blocking ProjScan risk remains', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    assessment.risks = [
+      {
+        id: 'PS-BLOCK-1',
+        severity: 'blocking',
+        category: 'auth',
+        message: 'Unresolved token storage decision.',
+      },
+    ];
+    const assessmentPath = await writeAssessment(dir, assessment);
+    const created = await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+    });
+    expect(created.status).toBe('blocked');
+
+    const passingPath = await writeAgentFlightResult(
+      dir,
+      await readFixture<AgentFlightResultV1>(agentflightFixturePath),
+    );
+    const evaluated = await evaluateAgentFlightResult({ cwd: dir, taskId, resultPath: passingPath });
+    expect(evaluated.gatesPassed).toBe(true);
+    expect(evaluated.updatedContract.status).toBe('blocked');
+  });
+
+  test('includes BaseframeArtifactError details in --json error envelopes', async () => {
+    const dir = await createBaseframeRepo();
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment, 'different-task');
+
+    const createResult = await execa(
+      tsxPath,
+      [cliPath, 'create-task', '--from-projscan', assessmentPath, '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(createResult.exitCode).toBe(1);
+    expect(JSON.parse(createResult.stdout)).toMatchObject({
+      error: {
+        code: 'BASEFRAME_TASK_ID_MISMATCH',
+        expectedTaskId: 'different-task',
+        actualTaskId: taskId,
+      },
+    });
+
+    const resultPath = await writeAgentFlightResult(
+      dir,
+      await readFixture<AgentFlightResultV1>(agentflightFixturePath),
+    );
+    const gateResult = await execa(
+      tsxPath,
+      [
+        cliPath,
+        'check-gates',
+        '--baseframe-task-id',
+        'other-task',
+        '--from-agentflight',
+        resultPath,
+        '--json',
+      ],
+      { cwd: dir, reject: false },
+    );
+    expect(gateResult.exitCode).toBe(1);
+    expect(JSON.parse(gateResult.stdout)).toMatchObject({
+      error: {
+        code: 'BASEFRAME_TASK_ID_MISMATCH',
+        expectedTaskId: 'other-task',
+        actualTaskId: taskId,
+      },
+    });
+  });
 });

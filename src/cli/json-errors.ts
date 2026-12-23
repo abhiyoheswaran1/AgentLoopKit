@@ -1,6 +1,7 @@
 import { loadAgentLoopWorkspace } from '../core/config.js';
 import type { AgentLoopConfig, AgentLoopWorkspace } from '../core/config.js';
 import { OutputPathError } from '../core/artifacts.js';
+import { BaseframeArtifactError } from '../core/baseframe.js';
 import { AgentLoopError, ConfigError } from '../core/errors.js';
 
 export class CliOptionError extends AgentLoopError {
@@ -15,13 +16,15 @@ export class CliOptionError extends AgentLoopError {
 }
 
 export function printAgentLoopJsonError(error: AgentLoopError) {
+  const details =
+    error instanceof CliOptionError || error instanceof BaseframeArtifactError ? error.details : {};
   console.log(
     JSON.stringify(
       {
         error: {
           code: error.code,
           message: error.message,
-          ...(error instanceof CliOptionError ? error.details : {}),
+          ...details,
         },
       },
       null,

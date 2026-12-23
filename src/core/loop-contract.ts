@@ -805,10 +805,7 @@ export async function createLoop(options: {
         loopRelativePath,
         ...(presetConfig?.likelyFiles ?? DEFAULT_LOOP_LIKELY_FILES),
       ],
-      forbiddenFiles: [
-        '.github/workflows/ (CI credentials and release pipelines)',
-        'package.json (publish and version fields)',
-      ],
+      forbiddenFiles: ['.github/workflows/', 'package.json'],
       acceptanceCriteria: [
         `The loop contract's \`iterations\` array records a readiness status and token receipt after every tick.`,
         `The loop contract's \`stopConditions\` list matches its \`budget.maxIterations\` and \`budget.maxEstimatedTokens\`.`,

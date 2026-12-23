@@ -1564,4 +1564,44 @@ describe('create-task command', () => {
     });
     await expect(stat(path.join(dir, '.agentloop/tasks/text-task.txt'))).rejects.toThrow();
   });
+
+  test('returns a clean AgentLoopError instead of crashing when non-interactive prompt has no title or type', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeJson(
+      path.join(dir, 'agentloop.config.json'),
+      createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' }),
+    );
+
+    const blankTitle = await execa(
+      tsxPath,
+      [cliPath, 'create-task', '--title', '   ', '--type', 'feature', '--json'],
+      { cwd: dir, reject: false, input: '' },
+    );
+    expect(blankTitle.exitCode).toBe(1);
+    expect(blankTitle.stderr).toBe('');
+    expect(JSON.parse(blankTitle.stdout).error).toMatchObject({
+      code: 'TASK_TITLE_REQUIRED',
+    });
+
+    const missingType = await execa(
+      tsxPath,
+      [cliPath, 'create-task', '--title', 'Has title only', '--json'],
+      { cwd: dir, reject: false, input: '' },
+    );
+    expect(missingType.exitCode).toBe(1);
+    expect(missingType.stderr).toBe('');
+    expect(JSON.parse(missingType.stdout).error).toMatchObject({
+      code: 'TASK_TYPE_REQUIRED',
+    });
+
+    const cancelledInteractive = await execa(tsxPath, [cliPath, 'create-task'], {
+      cwd: dir,
+      reject: false,
+      input: '\x03',
+    });
+    expect(cancelledInteractive.exitCode).toBe(1);
+    expect(cancelledInteractive.stderr).toContain('Task title is required');
+    expect(cancelledInteractive.stderr).not.toContain('TypeError');
+  });
 });

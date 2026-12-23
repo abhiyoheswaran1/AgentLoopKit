@@ -200,7 +200,15 @@ async function runVerificationCommand(options: {
   }
 }
 
-function parseTaskSectionCommands(markdown: string, sectionName: string, emptyMessage: string) {
+function isEmptySectionCommand(command: string, emptyMessage: string | RegExp) {
+  return typeof emptyMessage === 'string' ? command === emptyMessage : emptyMessage.test(command);
+}
+
+function parseTaskSectionCommands(
+  markdown: string,
+  sectionName: string,
+  emptyMessage: string | RegExp,
+) {
   const lines = markdown.split(/\r?\n/);
   const commands: string[] = [];
   let inSection = false;
@@ -215,7 +223,7 @@ function parseTaskSectionCommands(markdown: string, sectionName: string, emptyMe
 
     const match = line.match(/^\s*-\s+(.+?)\s*$/);
     const command = normalizeTaskVerificationCommand(match?.[1]);
-    if (!command || command === emptyMessage) continue;
+    if (!command || isEmptySectionCommand(command, emptyMessage)) continue;
     commands.push(command);
   }
 
@@ -234,7 +242,7 @@ function parseTaskPostVerificationGates(markdown: string) {
   return parseTaskSectionCommands(
     markdown,
     'Post-Verification Gates',
-    'No post-verification gate recorded.',
+    /^No post-verification gate recorded\./i,
   );
 }
 

@@ -468,7 +468,7 @@ export function taskCommand() {
       try {
         task = await readTaskContract({ cwd: workspace.cwd, config: workspace.config, taskPath });
       } catch (error) {
-        if (printTaskPathJsonError(error, options)) return;
+        if (printTaskPathJsonError(error, { ...options, cwd: workspace.cwd })) return;
         throw error;
       }
       printTaskContract(task, { ...options, cwd: workspace.cwd });
@@ -491,7 +491,7 @@ export function taskCommand() {
           taskPath,
         });
       } catch (error) {
-        if (printTaskPathJsonError(error, options)) return;
+        if (printTaskPathJsonError(error, { ...options, cwd: workspace.cwd })) return;
         if (printTaskOutputPathJsonError(error, options)) return;
         throw error;
       }
@@ -517,7 +517,7 @@ export function taskCommand() {
           status,
         });
       } catch (error) {
-        if (printTaskPathJsonError(error, options)) return;
+        if (printTaskPathJsonError(error, { ...options, cwd: workspace.cwd })) return;
         if (
           options.json &&
           error instanceof AgentLoopError &&
@@ -552,7 +552,7 @@ export function taskCommand() {
           taskPath,
         });
       } catch (error) {
-        if (printTaskPathJsonError(error, options)) return;
+        if (printTaskPathJsonError(error, { ...options, cwd: workspace.cwd })) return;
         if (options.json && error instanceof AgentLoopError) {
           printJsonError(error);
           return;
@@ -659,7 +659,7 @@ export function taskCommand() {
             taskPath: singleTaskPath,
           });
         } catch (error) {
-          if (printTaskPathJsonError(error, options)) return;
+          if (printTaskPathJsonError(error, { ...options, cwd: workspace.cwd })) return;
           if (printTaskOutputPathJsonError(error, options)) return;
           throw error;
         }

@@ -150,7 +150,15 @@ export const AgentFlightResultV1Schema = z
     producer: producerSchema.extend({ name: z.literal('agentflight') }),
     taskId: z.string().min(1),
     generatedAt: z.string().min(1),
+    source: z
+      .object({
+        projscanAssessmentPath: z.string().min(1).optional(),
+        agentloopkitTaskPath: z.string().min(1).optional(),
+      })
+      .strict()
+      .optional(),
     readiness: agentFlightReadinessSchema,
+    summary: z.string().min(1).optional(),
     changedFiles: z.array(z.string().min(1)),
     scopeDrift: z.array(
       z.object({
@@ -165,14 +173,31 @@ export const AgentFlightResultV1Schema = z
         exitCode: z.number().int().optional(),
       }),
     ),
+    gates: z
+      .array(
+        z
+          .object({
+            gateId: z.string().min(1),
+            command: z.string().min(1),
+            status: z.enum(['passed', 'failed', 'incomplete', 'missing', 'skipped']),
+            verificationRunId: z.string().min(1).optional(),
+          })
+          .strict(),
+      )
+      .optional(),
     proofGaps: z.array(
       z.object({
         severity: riskSeveritySchema,
         message: z.string().min(1),
         suggestedCommand: z.string().min(1).optional(),
+        relatedFiles: z.array(z.string().min(1)).optional(),
       }),
     ),
-    reviewFocus: z.array(reviewFocusSchema),
+    reviewFocus: z.array(
+      reviewFocusSchema.extend({
+        sources: z.array(z.string().min(1)).optional(),
+      }),
+    ),
     artifacts: z.array(
       z.object({
         kind: z.enum(['report', 'replay', 'resume', 'log']),
@@ -191,7 +216,7 @@ const BaseframeAgentWorkflowV1Schema = z
     intent: z.string().min(1),
     createdAt: z.string().min(1),
     updatedAt: z.string().min(1),
-    tools: z.object({
+    tools: z.looseObject({
       projscan: z
         .object({
           status: workflowToolStatusSchema,
@@ -319,9 +344,24 @@ function assertAssessmentPathSafety(assessment: ProjScanAssessmentV1) {
 
 function assertAgentFlightPathSafety(result: AgentFlightResultV1) {
   assertSafeTaskId(result.taskId);
+  if (result.source?.projscanAssessmentPath) {
+    assertSafeRelativePath(
+      result.source.projscanAssessmentPath,
+      'AgentFlight source ProjScan assessment',
+    );
+  }
+  if (result.source?.agentloopkitTaskPath) {
+    assertSafeRelativePath(
+      result.source.agentloopkitTaskPath,
+      'AgentFlight source AgentLoopKit task',
+    );
+  }
   assertSafeRelativePaths(result.changedFiles, 'AgentFlight changed file');
   for (const drift of result.scopeDrift) {
     assertSafeRelativePath(drift.path, 'AgentFlight scope drift');
+  }
+  for (const gap of result.proofGaps) {
+    assertSafeRelativePaths(gap.relatedFiles, 'AgentFlight proof gap');
   }
   for (const focus of result.reviewFocus) {
     assertSafeRelativePath(focus.path, 'AgentFlight review focus');
@@ -576,19 +616,21 @@ async function updateWorkflowManifest(options: {
         'Baseframe workflow manifest',
       )
     : undefined;
+  const sameTask = existing?.taskId === options.assessment.taskId;
   const next: BaseframeAgentWorkflowV1 = {
     schemaVersion: '1.0',
     taskId: options.assessment.taskId,
     intent: options.assessment.intent,
-    createdAt: existing?.createdAt ?? options.now,
+    createdAt: sameTask ? existing.createdAt : options.now,
     updatedAt: options.now,
     tools: {
-      ...existing?.tools,
-      projscan: existing?.tools.projscan ?? {
-        status: 'completed',
-        assessmentPath: options.assessmentPath,
-        version: options.assessment.producer.version,
-      },
+      ...(sameTask ? existing.tools : {}),
+      projscan:
+        (sameTask ? existing.tools.projscan : undefined) ?? {
+          status: 'completed',
+          assessmentPath: options.assessmentPath,
+          version: options.assessment.producer.version,
+        },
       agentloopkit: {
         status: options.status,
         taskPath: options.taskPath,
@@ -822,18 +864,26 @@ export async function evaluateAgentFlightResult(options: EvaluateAgentFlightResu
   const gatesPassed =
     requiredGatesPassed && !blockingRisk && result.readiness === 'ready_for_review';
   const previousRisks = contract.risks.filter((risk) => !risk.id.startsWith('AF-'));
+  const failedRequiredGate = updatedGates.some(
+    (gate) => gate.required && gate.status === 'failed',
+  );
+  const hasBlockingPreviousRisk = previousRisks.some((risk) => risk.severity === 'blocking');
+  let nextStatus: AgentLoopKitTaskContractV1['status'] = contract.status;
+  if (gatesPassed) {
+    if (
+      contract.status === 'draft' ||
+      (contract.status === 'blocked' && !hasBlockingPreviousRisk)
+    ) {
+      nextStatus = 'active';
+    }
+  } else if (blockingRisk || failedRequiredGate) {
+    nextStatus = 'blocked';
+  }
   const updatedContract: AgentLoopKitTaskContractV1 = {
     ...contract,
     verificationGates: updatedGates,
     risks: [...previousRisks, ...agentFlightRisks],
-    status:
-      gatesPassed || contract.status === 'draft'
-        ? contract.status === 'draft' && gatesPassed
-          ? 'active'
-          : contract.status
-        : blockingRisk || updatedGates.some((gate) => gate.required && gate.status === 'failed')
-          ? 'blocked'
-          : contract.status,
+    status: nextStatus,
   };
   await writeJsonFileAtomic(contractPath.absolutePath, updatedContract);
   return { gatesPassed, updatedContract };

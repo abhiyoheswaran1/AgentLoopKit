@@ -179,7 +179,7 @@ function formatTaskGateEvidenceSource(
 }
 
 function formatLatestShip(ship: Awaited<ReturnType<typeof getReviewContext>>['latestShip']) {
-  if (!ship?.score) return 'none';
+  if (!ship || ship.score === undefined) return 'none';
   const report = ship.shipReportPath ? ` - ${inlineCode(ship.shipReportPath)}` : '';
   return `${inlineCode(String(ship.score))}/100${report}`;
 }

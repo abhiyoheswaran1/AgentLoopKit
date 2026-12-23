@@ -178,4 +178,57 @@ describe('agentloop harden', () => {
     const unchanged = await fs.readFile(contract, 'utf8');
     expect(unchanged).toBe(originalContent);
   });
+
+  it('emits structured JSON error envelopes on stdout in --json mode', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'harden-json-'));
+    const config = createDefaultConfig({ name: 'demo', type: 'typescript-package' });
+    await fs.mkdir(path.join(dir, '.agentloop/tasks'), { recursive: true });
+    await fs.writeFile(path.join(dir, 'agentloop.config.json'), JSON.stringify(config, null, 2));
+
+    const noTask = await execa(tsxPath, [cliPath, 'harden', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+    expect(noTask.exitCode).toBe(1);
+    expect(noTask.stderr).toBe('');
+    expect(JSON.parse(noTask.stdout)).toEqual({
+      error: {
+        code: 'HARDEN_NO_TASK',
+        message: 'No task specified and no active task set.',
+      },
+    });
+
+    const missing = await execa(tsxPath, [cliPath, 'harden', 'missing.md', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+    expect(missing.exitCode).toBe(1);
+    expect(missing.stderr).toBe('');
+    expect(JSON.parse(missing.stdout).error).toMatchObject({
+      code: 'HARDEN_CONTRACT_NOT_FOUND',
+    });
+
+    const contract = path.join(dir, 'task.md');
+    await fs.writeFile(contract, '# T\n## Files or Areas Not to Touch\n- src/legacy\n');
+    const mismatch = await execa(
+      tsxPath,
+      [cliPath, 'harden', contract, '--resolve', 'some-id', '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(mismatch.exitCode).toBe(1);
+    expect(mismatch.stderr).toBe('');
+    expect(JSON.parse(mismatch.stdout).error).toMatchObject({
+      code: 'HARDEN_RESOLVE_MISMATCH',
+    });
+
+    const outside = await execa(tsxPath, [cliPath, 'harden', '../outside.md', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+    expect(outside.exitCode).toBe(1);
+    expect(outside.stderr).toBe('');
+    expect(JSON.parse(outside.stdout).error).toMatchObject({
+      code: 'HARDEN_TASK_PATH_OUTSIDE_REPO',
+    });
+  });
 });

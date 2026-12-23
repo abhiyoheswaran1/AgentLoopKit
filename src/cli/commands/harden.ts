@@ -12,7 +12,7 @@ import {
 } from '../../core/harden.js';
 import { applyResolution } from '../../core/harden-resolve.js';
 import { getActiveTaskPath } from '../../core/task-state.js';
-import { loadWorkspaceForJsonCommand } from '../json-errors.js';
+import { loadWorkspaceForJsonCommand, printAgentLoopJsonError } from '../json-errors.js';
 
 type ResolveWorkspaceResult = { contractPath: string } | undefined;
 
@@ -72,43 +72,51 @@ export function hardenCommand() {
         task: string | undefined,
         options: { json?: boolean; resolve?: string[]; answer?: string[] },
       ) => {
-        const resolved = await resolveContractPath(task, { json: options.json === true });
-        if (!resolved) return;
-        const { contractPath } = resolved;
-
-        let markdown: string;
         try {
-          markdown = await readFile(contractPath, 'utf8');
-        } catch {
-          throw new AgentLoopError(
-            `Task contract not found: ${contractPath}`,
-            'HARDEN_CONTRACT_NOT_FOUND',
-          );
-        }
+          const resolved = await resolveContractPath(task, { json: options.json === true });
+          if (!resolved) return;
+          const { contractPath } = resolved;
 
-        const ids = options.resolve ?? [];
-        const answers = options.answer ?? [];
-        if (ids.length !== answers.length) {
-          throw new AgentLoopError(
-            'Each --resolve <id> needs a matching --answer <text>.',
-            'HARDEN_RESOLVE_MISMATCH',
-          );
-        }
-        for (let i = 0; i < ids.length; i += 1) {
-          markdown = applyResolution(markdown, ids[i], answers[i]);
-        }
-        if (ids.length > 0) {
-          await writeTextFile(contractPath, markdown);
-        }
+          let markdown: string;
+          try {
+            markdown = await readFile(contractPath, 'utf8');
+          } catch {
+            throw new AgentLoopError(
+              `Task contract not found: ${contractPath}`,
+              'HARDEN_CONTRACT_NOT_FOUND',
+            );
+          }
 
-        const spots = analyzeContract(markdown);
-        if (options.json) {
-          console.log(JSON.stringify(toHardenJson(spots), null, 2));
-        } else {
-          console.log(renderSoftSpotsText(spots));
-        }
-        if (hasBlockingSoftSpots(spots)) {
-          process.exitCode = 1;
+          const ids = options.resolve ?? [];
+          const answers = options.answer ?? [];
+          if (ids.length !== answers.length) {
+            throw new AgentLoopError(
+              'Each --resolve <id> needs a matching --answer <text>.',
+              'HARDEN_RESOLVE_MISMATCH',
+            );
+          }
+          for (let i = 0; i < ids.length; i += 1) {
+            markdown = applyResolution(markdown, ids[i], answers[i]);
+          }
+          if (ids.length > 0) {
+            await writeTextFile(contractPath, markdown);
+          }
+
+          const spots = analyzeContract(markdown);
+          if (options.json) {
+            console.log(JSON.stringify(toHardenJson(spots), null, 2));
+          } else {
+            console.log(renderSoftSpotsText(spots));
+          }
+          if (hasBlockingSoftSpots(spots)) {
+            process.exitCode = 1;
+          }
+        } catch (error) {
+          if (options.json && error instanceof AgentLoopError) {
+            printAgentLoopJsonError(error);
+            return;
+          }
+          throw error;
         }
       },
     );

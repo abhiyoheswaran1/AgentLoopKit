@@ -1710,4 +1710,93 @@ Document how to revert or disable this change.
     expect(briefResult.stdout).toContain('next="agentloop task done"');
     expect(markdownResult.stdout).toContain('Run `agentloop task done`.');
   });
+
+  test('marks verification stale in status and next when tracked files change after verify', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await execa('git', ['init', '-q'], { cwd: dir });
+    await writeFile(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'fingerprint-demo', scripts: { test: 'node -e "process.exit(0)"' } }),
+    );
+    await initializeAgentLoop({ cwd: dir });
+    await mkdir(path.join(dir, 'src'), { recursive: true });
+    await writeFile(path.join(dir, 'src/index.ts'), 'export const value = 1;\n');
+    const taskPath = '.agentloop/tasks/2026-06-20-check-fingerprint.md';
+    await writeFile(
+      path.join(dir, taskPath),
+      [
+        '# Check fingerprint',
+        '',
+        '- Created date: 2026-06-20',
+        '- Task type: bugfix',
+        '- Status: in-progress',
+        '',
+        '## Problem Statement',
+        'Status should notice edits made after verification.',
+        '',
+        '## Desired Outcome',
+        'Verification becomes stale after tracked edits.',
+        '',
+        '## Likely Files or Areas',
+        '- src/index.ts',
+        '',
+        '## Files or Areas Not to Touch',
+        '- tests/fixtures',
+        '',
+        '## Acceptance Criteria',
+        '- `npm test` passes.',
+        '',
+        '## Verification Commands',
+        '- npm test',
+        '',
+        '## Rollback Notes',
+        'Revert src/index.ts.',
+        '',
+      ].join('\n'),
+    );
+    await writeJson(path.join(dir, '.agentloop/state.json'), {
+      version: 1,
+      activeTaskPath: taskPath,
+    });
+    await execa('git', ['add', '.'], { cwd: dir });
+    await execa(
+      'git',
+      [
+        '-c',
+        'user.name=AgentLoopKit Test',
+        '-c',
+        'user.email=test@example.com',
+        'commit',
+        '-m',
+        'baseline',
+        '-q',
+      ],
+      { cwd: dir },
+    );
+
+    const verifyResult = await execa(tsxPath, [cliPath, 'verify', '--json'], { cwd: dir });
+    expect(verifyResult.exitCode).toBe(0);
+
+    const freshStatus = JSON.parse(
+      (await execa(tsxPath, [cliPath, 'status', '--json'], { cwd: dir })).stdout,
+    );
+    expect(freshStatus.latestReport?.overallStatus).toBe('pass');
+
+    await writeFile(path.join(dir, 'src/index.ts'), 'export const value = 2;\n');
+
+    const [staleStatusResult, staleNextResult] = await Promise.all([
+      execa(tsxPath, [cliPath, 'status', '--json'], { cwd: dir }),
+      execa(tsxPath, [cliPath, 'next', '--json'], { cwd: dir }),
+    ]);
+    const staleStatus = JSON.parse(staleStatusResult.stdout);
+    const staleNext = JSON.parse(staleNextResult.stdout);
+
+    expect(staleStatus.latestReport).toBeUndefined();
+    expect(staleStatus.nextAction.command).toBe('agentloop verify');
+    expect(staleStatus.nextAction.reason).toContain('verified-state fingerprint');
+    expect(staleNext.latestReport).toBeNull();
+    expect(staleNext.nextAction.command).toBe('agentloop verify');
+    expect(staleNext.nextAction.reason).toContain('verified-state fingerprint');
+  });
 });
