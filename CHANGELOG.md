@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.2.1 — 2026-12-23
+
+- Fixed Baseframe v1 interop: `AgentFlightResultV1Schema` now accepts optional `source`, `summary`, `gates`, `proofGaps[].relatedFiles`, and `reviewFocus[].sources` emitted by AgentFlight, and `BaseframeAgentWorkflowV1Schema.tools` preserves additional suite tool entries.
+- Fixed `updateWorkflowManifest` mixing prior-task timestamps and tool paths across different `taskId`s, and fixed `evaluateAgentFlightResult` status transitions so `blocked` contracts recover to `active` when gates pass and `draft` contracts transition to `blocked` on failed gates.
+- Fixed `verify --post-verification-gates` executing default placeholder prose as a shell command.
+- Fixed `loop create` forbidden-file matching (`package.json`, `.github/workflows/`), `status`/`next` verified-state staleness checks, `criteria-coverage` fail precedence and fence skipping, `harden --json` structured error output, Windows `.exe`/`.cmd` denylist normalization, `task --redact-paths` cwd forwarding, `review-context` score `0` rendering, and cancelled `create-task` prompt handling.
+- Added a static, zero-network "Using this at work?" README section and post-run CLI hint (hidden in CI, via `BASEFRAME_NO_WORK_HINT=1`, via `--no-work-hint`, and on `--json`/MCP runs).
+
 ## 1.2.0 — 2026-07-14
 
 - `agentloop init` now writes a `.agentloop/.gitignore` that keeps per-machine harness state out of git — `state.json` (the active-task pointer), `loops/<instance>/` loop directories, and the local `runs/` ledger — while durable evidence (task contracts, reports, handoffs, policies, `loops/*.md` templates, `manifest.json`) stays tracked. This stops the harness's own writes from dirtying the working tree and being read as scope drift by tools that watch it. The `.gitignore` is scaffolded skip-if-exists like every other generated file, and `--json`/`--redact-paths` behavior is preserved.
