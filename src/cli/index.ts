@@ -39,6 +39,7 @@ import { readyCommand } from './commands/ready.js';
 import { hardenCommand } from './commands/harden.js';
 import { loopCommand } from './commands/loop.js';
 import { getPackageVersion } from '../core/version.js';
+import { shouldShowWorkHint, stripWorkHintFlag, WORK_HINT_LINE } from './work-hint.js';
 
 const program = new Command();
 
@@ -90,8 +91,26 @@ program.addCommand(listTemplatesCommand());
 program.addCommand(completionCommand());
 program.addCommand(versionCommand());
 
-program.parseAsync(process.argv).catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`agentloop: ${message}`);
-  process.exitCode = 1;
-});
+const rawArgs = process.argv.slice(2);
+const { args: strippedArgs, disabledByFlag } = stripWorkHintFlag(rawArgs);
+const parsedArgv = [...process.argv.slice(0, 2), ...strippedArgs];
+
+program
+  .parseAsync(parsedArgv)
+  .then(() => {
+    if (
+      shouldShowWorkHint({
+        args: rawArgs,
+        env: process.env,
+        exitCode: process.exitCode,
+        disabledByFlag,
+      })
+    ) {
+      console.log(WORK_HINT_LINE);
+    }
+  })
+  .catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`agentloop: ${message}`);
+    process.exitCode = 1;
+  });
