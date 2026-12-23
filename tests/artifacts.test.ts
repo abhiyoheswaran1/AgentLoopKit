@@ -1300,6 +1300,7 @@ describe('artifacts command', () => {
 
     const result = await execa(tsxPath, [cliPath, 'artifacts', '--type', 'run', '--latest'], {
       cwd: dir,
+      env: { BASEFRAME_NO_WORK_HINT: '1' },
       reject: false,
     });
 
@@ -1319,6 +1320,7 @@ describe('artifacts command', () => {
       [cliPath, 'artifacts', '--type', 'verification', '--latest'],
       {
         cwd: dir,
+        env: { BASEFRAME_NO_WORK_HINT: '1' },
         reject: false,
       },
     );
@@ -1339,6 +1341,7 @@ describe('artifacts command', () => {
       [cliPath, 'artifacts', '--type', 'ship-report', '--latest'],
       {
         cwd: dir,
+        env: { BASEFRAME_NO_WORK_HINT: '1' },
         reject: false,
       },
     );
@@ -1673,6 +1676,7 @@ describe('artifacts command', () => {
       [cliPath, 'artifacts', '--type', 'html-report', '--latest'],
       {
         cwd: dir,
+        env: { BASEFRAME_NO_WORK_HINT: '1' },
         reject: false,
       },
     );
@@ -1694,6 +1698,7 @@ Next step: run \`agentloop report\` to create a local HTML report.
 
     const result = await execa(tsxPath, [cliPath, 'artifacts', '--type', 'handoff', '--latest'], {
       cwd: dir,
+      env: { BASEFRAME_NO_WORK_HINT: '1' },
       reject: false,
     });
 
