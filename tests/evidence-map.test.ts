@@ -494,6 +494,50 @@ Revert the auth callback change.
     expect(callbackTest?.coveredByTask).toBe(true);
     expect(callbackTest?.explanation).toMatch(/exact/i);
   });
+
+  test('strips trailing parenthetical notes when matching forbidden and likely file scopes', async () => {
+    const { dir, config, taskPath } = await createEvidenceMapFixture();
+    await writeFile(
+      taskPath,
+      `# Scope notes test
+
+- Created date: 2026-06-11
+- Task type: bugfix
+- Status: in-progress
+
+## Likely Files or Areas
+- src/auth (auth handlers)
+
+## Files or Areas Not to Touch
+- .github/workflows/ (CI credentials and release pipelines)
+- \`package.json\` (publish and version fields)
+`,
+    );
+
+    const map = await buildEvidenceMap({
+      cwd: dir,
+      config,
+      changedFiles: [
+        { status: 'M', path: 'src/auth/callback.ts' },
+        { status: 'M', path: '.github/workflows/ci.yml' },
+        { status: 'M', path: 'package.json' },
+      ],
+    });
+
+    expect(map.files.find((f) => f.path === 'src/auth/callback.ts')).toMatchObject({
+      coveredByTask: true,
+      forbiddenByTask: false,
+    });
+    expect(map.files.find((f) => f.path === '.github/workflows/ci.yml')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
+    expect(map.files.find((f) => f.path === 'package.json')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
+    expect(map.coverage.forbiddenFileCount).toBe(2);
+  });
 });
 
 describe('taskCoverageKind', () => {

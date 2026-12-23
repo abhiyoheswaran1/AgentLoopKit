@@ -11,6 +11,7 @@ import {
   parseGitStatus,
   GitFileStatus,
 } from './git.js';
+import { resolveCurrentVerificationEvidence } from './evidence.js';
 import { isAgentLoopEvidenceFile } from './agentloop-evidence.js';
 import { analyzeContract, hardenNextAction } from './harden.js';
 import { latestMarkdownFile } from './artifacts.js';
@@ -84,10 +85,6 @@ export type AgentLoopStatusResult = {
   };
   brief: string;
   markdown: string;
-};
-
-type Timestamped<T> = T & {
-  modifiedAtMs: number;
 };
 
 export type StatusTaskListSummary = {
@@ -169,54 +166,22 @@ function extractTaskType(markdown: string) {
 async function readTask(
   cwd: string,
   filePath: string | undefined,
-): Promise<Timestamped<StatusTask> | undefined> {
+): Promise<StatusTask | undefined> {
   if (!filePath) return undefined;
-  const [task, fileStat] = await Promise.all([readTaskMetadata(cwd, filePath), stat(filePath)]);
-  return {
-    ...task,
-    modifiedAtMs: fileStat.mtimeMs,
-  };
+  return readTaskMetadata(cwd, filePath);
 }
 
 async function readReport(
   cwd: string,
   filePath: string | undefined,
-): Promise<Timestamped<StatusReport> | undefined> {
+): Promise<StatusReport | undefined> {
   if (!filePath) return undefined;
   const markdown = await readFile(filePath, 'utf8');
-  const fileStat = await stat(filePath);
   return {
     path: path.relative(cwd, filePath).split(path.sep).join('/'),
     title: extractHeading(markdown, path.basename(filePath, '.md')),
     overallStatus: extractOverallStatus(markdown),
-    modifiedAtMs: fileStat.mtimeMs,
   };
-}
-
-function stripTaskTimestamp(task: Timestamped<StatusTask> | undefined): StatusTask | undefined {
-  if (!task) return undefined;
-  return {
-    path: task.path,
-    title: task.title,
-    status: task.status,
-    ...(task.source ? { source: task.source } : {}),
-  };
-}
-
-function stripReportTimestamp(
-  report: Timestamped<StatusReport> | undefined,
-): StatusReport | undefined {
-  if (!report) return undefined;
-  return {
-    path: report.path,
-    title: report.title,
-    overallStatus: report.overallStatus,
-  };
-}
-
-function isPostVerificationTaskState(task: Timestamped<StatusTask> | undefined) {
-  const status = task?.status.trim().toLowerCase();
-  return status === 'review' || status === 'done';
 }
 
 async function isReleaseChannelTask(cwd: string, task: StatusTask) {
@@ -269,6 +234,7 @@ function chooseNextAction(input: {
   deferredTasks: StatusTask[];
   deferredTasksAreReleaseChannel: boolean;
   latestReport?: StatusReport;
+  staleVerificationReason?: string;
   latestRun?: RunSummary;
   dirty: boolean;
   nonEvidenceChangedFileCount: number;
@@ -360,7 +326,10 @@ function chooseNextAction(input: {
   if (!input.latestReport) {
     return {
       command: 'agentloop verify',
-      reason: 'A task exists, but no verification report was found.',
+      reason:
+        input.staleVerificationReason && /fingerprint/i.test(input.staleVerificationReason)
+          ? input.staleVerificationReason
+          : 'A task exists, but no verification report was found.',
     };
   }
   if (input.latestReport.overallStatus === 'fail') {
@@ -628,31 +597,29 @@ export async function getAgentLoopStatus(options: {
   const taskDoctorDiagnostics = (await inspectTaskDirectory(options)).diagnostics;
   const staleTaskState = pickStaleTaskStateDiagnostic(taskDoctorDiagnostics);
   const activeTaskPath = await getActiveTaskPath(options);
-  const timestampedPinnedActiveTask = await readTask(options.cwd, activeTaskPath);
-  const timestampedActiveTask =
-    timestampedPinnedActiveTask?.source === 'agentflight-placeholder'
-      ? undefined
-      : timestampedPinnedActiveTask;
-  const fallbackTaskPath = timestampedActiveTask ? undefined : await getFallbackTaskPath(options);
-  const timestampedLatestTask = await readTask(options.cwd, fallbackTaskPath);
+  const pinnedActiveTask = await readTask(options.cwd, activeTaskPath);
+  const resolvedActiveTask =
+    pinnedActiveTask?.source === 'agentflight-placeholder' ? undefined : pinnedActiveTask;
+  const fallbackTaskPath = resolvedActiveTask ? undefined : await getFallbackTaskPath(options);
+  const resolvedLatestTask = await readTask(options.cwd, fallbackTaskPath);
   const listedTasks = await listTasks(options);
-  const timestampedReport = await readReport(
-    options.cwd,
-    await latestMarkdownFile(path.join(options.cwd, options.config.paths.reportsDir), {
+  const latestReportPath = await latestMarkdownFile(
+    path.join(options.cwd, options.config.paths.reportsDir),
+    {
       pattern: verificationReportPattern,
       rootDir: options.cwd,
-    }),
+    },
   );
-  const taskForEvidence = timestampedActiveTask ?? timestampedLatestTask;
-  const currentReport =
-    taskForEvidence &&
-    timestampedReport &&
-    timestampedReport.modifiedAtMs < taskForEvidence.modifiedAtMs &&
-    !isPostVerificationTaskState(taskForEvidence)
-      ? undefined
-      : timestampedReport;
-  const activeTask = stripTaskTimestamp(timestampedActiveTask) ?? null;
-  const latestTask = stripTaskTimestamp(timestampedLatestTask) ?? null;
+  const taskPathForEvidence = resolvedActiveTask ? activeTaskPath : fallbackTaskPath;
+  const verificationEvidence = await resolveCurrentVerificationEvidence({
+    cwd: options.cwd,
+    taskPath: taskPathForEvidence,
+    reportPath: latestReportPath ?? undefined,
+    reportsDir: options.config.paths.reportsDir,
+    handoffsDir: options.config.paths.handoffsDir,
+  });
+  const activeTask = resolvedActiveTask ?? null;
+  const latestTask = resolvedLatestTask ?? null;
   const loopGuidance = await readLoopGuidanceForTask({
     cwd: options.cwd,
     config: options.config,
@@ -680,7 +647,7 @@ export async function getAgentLoopStatus(options: {
       status: task.status,
       source: task.source,
     }));
-  const latestReport = stripReportTimestamp(currentReport);
+  const latestReport = await readReport(options.cwd, verificationEvidence.currentReportPath);
   const latestHandoffPath = await latestMarkdownFile(
     path.join(options.cwd, options.config.paths.handoffsDir),
     {
@@ -709,6 +676,7 @@ export async function getAgentLoopStatus(options: {
     deferredTasks,
     deferredTasksAreReleaseChannel,
     latestReport,
+    staleVerificationReason: verificationEvidence.staleReport?.message,
     latestRun,
     dirty: changedFiles.length > 0,
     nonEvidenceChangedFileCount,

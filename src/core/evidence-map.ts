@@ -155,9 +155,13 @@ function unwrapInlineCode(value: string) {
   return match ? match[1].trim() : trimmed;
 }
 
+function stripTrailingNote(value: string) {
+  return value.replace(/\s+\([^)]*\)$/, '').trim();
+}
+
 function meaningfulSectionItems(markdown: string, heading: string) {
   return listItems(sectionContent(markdown, heading))
-    .map((item) => normalizePath(unwrapInlineCode(item)))
+    .map((item) => normalizePath(stripTrailingNote(unwrapInlineCode(stripTrailingNote(item)))))
     .filter((item) => item && !/^none recorded yet\.?$/i.test(item));
 }
 

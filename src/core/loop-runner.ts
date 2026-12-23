@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { execa } from 'execa';
 import { AgentLoopError } from './errors.js';
 import { getGitStatus, parseGitStatus } from './git.js';
@@ -41,7 +40,9 @@ function containsShellMetacharacter(command: string) {
 }
 
 function commandBaseName(executable: string) {
-  return path.basename(executable).toLowerCase();
+  const segments = executable.split(/[\\/]/).filter(Boolean);
+  const base = (segments[segments.length - 1] ?? '').toLowerCase();
+  return base.replace(/\.(exe|cmd|bat|com)$/, '');
 }
 
 function assertRunnerCommandAllowed(tokens: string[], command: string) {

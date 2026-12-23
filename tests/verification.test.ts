@@ -2541,4 +2541,53 @@ describe('verification', () => {
     await expect(access(path.join(dir, 'configured-test-ran.txt'))).rejects.toThrow();
     await expect(access(path.join(dir, '.agentloop/reports'))).rejects.toThrow();
   });
+
+  test('ignores default post-verification gate placeholder prose instead of executing it', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'generic',
+      packageManager: 'npm',
+      commands: {
+        test: 'node -e "console.log(\\"base-ok\\")"',
+        lint: '',
+        typecheck: '',
+        build: '',
+        format: '',
+      },
+    });
+    const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-default-task.md');
+    await mkdir(path.dirname(taskPath), { recursive: true });
+    await writeFile(
+      taskPath,
+      [
+        '# Default task',
+        '',
+        '## Post-Verification Gates',
+        '- No post-verification gate recorded. Use this for commands that need a fresh AgentLoop verification report.',
+        '',
+      ].join('\n'),
+    );
+
+    const result = await runVerification({
+      cwd: dir,
+      config,
+      taskPath,
+      postVerificationGates: true,
+      reportTimestamp: '2026-06-11-14-00',
+      nowIso: '2026-06-11T14:00:00.000Z',
+    });
+
+    expect(result.overallStatus).toBe('pass');
+    expect(result.postVerificationGates).toEqual({
+      requested: true,
+      foundCount: 0,
+      commands: [],
+      results: [],
+    });
+    expect(result.markdown).toContain(
+      'Post-verification gates were requested, but none were found in the task contract.',
+    );
+  });
 });

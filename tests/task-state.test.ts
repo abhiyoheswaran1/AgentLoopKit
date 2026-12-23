@@ -2600,4 +2600,29 @@ describe('task command', () => {
       },
     });
   });
+
+  test('redacts local workspace paths in TaskPathError JSON responses when --redact-paths is set', async () => {
+    const { dir } = await createTaskStateFixture();
+    const resolvedDir = await lstat(dir).then(() => path.resolve(dir));
+    const outsideAbsPath = path.join(dir, 'outside-task.md');
+    await writeFile(outsideAbsPath, '# Outside\n');
+
+    const invocations: string[][] = [
+      ['task', 'show', outsideAbsPath, '--json', '--redact-paths'],
+      ['task', 'set', outsideAbsPath, '--json', '--redact-paths'],
+      ['task', 'status', outsideAbsPath, 'review', '--json', '--redact-paths'],
+      ['task', 'done', outsideAbsPath, '--json', '--redact-paths'],
+      ['task', 'archive', outsideAbsPath, '--json', '--redact-paths'],
+    ];
+
+    for (const args of invocations) {
+      const result = await execa(tsxPath, [cliPath, ...args], { cwd: dir, reject: false });
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toBe('');
+      const parsed = JSON.parse(result.stdout);
+      expect(parsed.error.code).toBe('TASK_PATH_OUTSIDE_TASKS_DIR');
+      expect(parsed.error.requestedTask).toBe('[git-root]/outside-task.md');
+      expect(result.stdout).not.toContain(resolvedDir);
+    }
+  });
 });

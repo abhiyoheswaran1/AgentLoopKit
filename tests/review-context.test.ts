@@ -673,4 +673,22 @@ describe('review-context command', () => {
     expect(jsonResult.stdout).not.toContain(realRoot);
     expect(JSON.parse(jsonResult.stdout).safety.readOnly).toBe(true);
   });
+
+  test('renders a latest ship score of 0 as 0/100 instead of none', () => {
+    const context = {
+      ...makeMinimalReviewContext({}),
+      latestShip: {
+        id: '2026-06-20-12-00-ship',
+        score: 0,
+        shipReportPath: '.agentloop/reports/2026-06-20-12-00-ship-report.md',
+      },
+    } as Awaited<ReturnType<typeof getReviewContext>>;
+
+    const markdown = renderReviewContextMarkdown(context);
+
+    expect(markdown).toContain(
+      '- Latest ship score: `0`/100 - `.agentloop/reports/2026-06-20-12-00-ship-report.md`',
+    );
+    expect(markdown).not.toContain('- Latest ship score: none');
+  });
 });

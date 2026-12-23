@@ -19,7 +19,7 @@ import {
   TaskType,
 } from '../../core/task-contract.js';
 import { getActiveTask, setActiveTask } from '../../core/task-state.js';
-import { loadWorkspaceForJsonCommand } from '../json-errors.js';
+import { loadWorkspaceForJsonCommand, printAgentLoopJsonError } from '../json-errors.js';
 
 function lines(value: string | undefined, previous: string[]) {
   const current = value
@@ -456,7 +456,7 @@ export function createTaskCommand() {
           return;
         } catch (error) {
           if (options.json && error instanceof AgentLoopError) {
-            printJsonError(error);
+            printAgentLoopJsonError(error);
             return;
           }
           throw error;
@@ -464,9 +464,9 @@ export function createTaskCommand() {
       }
       const preCreateWarnings = await dirtyWorktreeWarnings(workspace.cwd);
       const input =
-        title && type
+        (title && type) || options.json === true
           ? {
-              title,
+              title: title ?? '',
               type,
               problemStatement: stringOption(options, 'problemStatement', 'problem'),
               desiredOutcome: stringOption(options, 'desiredOutcome', 'outcome'),
@@ -482,6 +482,39 @@ export function createTaskCommand() {
               rollbackNotes: stringOption(options, 'rollback'),
             }
           : await collectInteractive({ title, type });
+      const cleanTitle = typeof input.title === 'string' ? input.title.trim() : '';
+      if (!cleanTitle) {
+        const error = new AgentLoopError(
+          'Task title is required. Pass --title <title> and --type <type> for non-interactive use.',
+          'TASK_TITLE_REQUIRED',
+        );
+        if (options.json) {
+          printJsonError(error);
+          return;
+        }
+        throw error;
+      }
+      let resolvedType: TaskType | undefined;
+      try {
+        resolvedType = resolveTaskType(input.type);
+      } catch (error) {
+        if (options.json && error instanceof AgentLoopError) {
+          printJsonError(error, { supportedTaskTypes: TASK_TYPES });
+          return;
+        }
+        throw error;
+      }
+      if (!resolvedType) {
+        const error = new AgentLoopError(
+          `Task type is required. Pass --type <type> (${TASK_TYPES.join(', ')}).`,
+          'TASK_TYPE_REQUIRED',
+        );
+        if (options.json) {
+          printJsonError(error, { supportedTaskTypes: TASK_TYPES });
+          return;
+        }
+        throw error;
+      }
       let result: Awaited<ReturnType<typeof createTaskContractFile>>;
       try {
         result = await createTaskContractFile({
@@ -489,6 +522,8 @@ export function createTaskCommand() {
           config: workspace.config,
           input: {
             ...input,
+            title: cleanTitle,
+            type: resolvedType,
             riskNotes: [...(input.riskNotes ?? []), ...dirtyWorktreeRiskNotes(preCreateWarnings)],
           },
           out: typeof options.out === 'string' ? options.out : undefined,
@@ -517,7 +552,7 @@ export function createTaskCommand() {
       const loopGuidance = await loopGuidanceForTaskType({
         cwd: workspace.cwd,
         config: workspace.config,
-        taskType: input.type,
+        taskType: resolvedType,
       });
       const displayTaskPath = redactPathValue(result.path, workspace.cwd, redactPaths);
       if (options.json) {
