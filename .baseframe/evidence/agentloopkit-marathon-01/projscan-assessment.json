@@ -1,0 +1,548 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "projscan-assessment",
+  "producer": {
+    "name": "projscan",
+    "version": "5.1.1"
+  },
+  "taskId": "agentloopkit-marathon-01",
+  "intent": "Fix 18 Pass 1+2 security and reliability bugs and release agentloopkit 1.2.3",
+  "generatedAt": "2026-12-24T09:10:24.781Z",
+  "repository": {
+    "root": "/private/tmp/bf-assess-alk",
+    "commit": "f4b2796d733bfa3072d9aa4575024ede46b81c0e"
+  },
+  "verdict": "caution",
+  "summary": "caution: watch: 5 proof-backed action(s), projected risk delta +12",
+  "repositoryType": "TypeScript repository (Vitest; pnpm)",
+  "impactedAreas": [
+    {
+      "name": ".agentflight",
+      "paths": [
+        ".agentflight/config.json",
+        ".agentflight/current/session.json",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-1.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-2.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-3.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-4.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-5.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-6.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stdout.txt",
+        ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.json",
+        ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.md",
+        ".agentflight/sessions/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo.json"
+      ],
+      "reason": "Resolve preflight coordination signal"
+    },
+    {
+      "name": ".agentloop",
+      "paths": [
+        ".agentloop/tasks/2026-12-24-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloopkit.md"
+      ],
+      "reason": "Resolve preflight coordination signal"
+    },
+    {
+      "name": ".baseframe",
+      "paths": [
+        ".baseframe/agent-workflow.json",
+        ".baseframe/config.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentflight-result.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentloopkit-task.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/projscan-assessment.json"
+      ],
+      "reason": "Resolve preflight coordination signal"
+    },
+    {
+      "name": ".github",
+      "paths": [
+        ".github/workflows/baseframe-gate.yml"
+      ],
+      "reason": "Resolve preflight coordination signal"
+    },
+    {
+      "name": ".veris",
+      "paths": [
+        ".veris/.gitignore",
+        ".veris/config.json"
+      ],
+      "reason": "Resolve preflight coordination signal"
+    },
+    {
+      "name": "AGENTS.md",
+      "paths": [
+        "AGENTS.md"
+      ],
+      "reason": "Resolve preflight coordination signal"
+    },
+    {
+      "name": "eslint.config.js",
+      "paths": [
+        "eslint.config.js"
+      ],
+      "reason": "Resolve preflight coordination signal"
+    },
+    {
+      "name": "package.json",
+      "paths": [
+        "package.json"
+      ],
+      "reason": "Install lifecycle script present: prepublishOnly; Resolve preflight supply-chain signal"
+    },
+    {
+      "name": "src",
+      "paths": [
+        "src/core/status.ts",
+        "src/core/verification.ts"
+      ],
+      "reason": "Hotspot src/core/status.ts; Hotspot src/core/verification.ts"
+    }
+  ],
+  "reviewFocus": [
+    {
+      "path": ".agentflight/config.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/current/session.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-1.claim",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-2.claim",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-3.claim",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-4.claim",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-5.claim",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-6.claim",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stderr.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stdout.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stderr.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stdout.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stderr.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stdout.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stderr.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stdout.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stderr.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stdout.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stderr.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stdout.txt",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.md",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentflight/sessions/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".agentloop/tasks/2026-12-24-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloopkit.md",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".baseframe/agent-workflow.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".baseframe/config.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentflight-result.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentloopkit-task.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/projscan-assessment.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".github/workflows/baseframe-gate.yml",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".veris/.gitignore",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": ".veris/config.json",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": "AGENTS.md",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": "eslint.config.js",
+      "priority": "high",
+      "reasons": [
+        "Resolve preflight coordination signal",
+        "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+      ]
+    },
+    {
+      "path": "package.json",
+      "priority": "high",
+      "reasons": [
+        "Install lifecycle script present: prepublishOnly",
+        "The package manifest defines \"prepublishOnly\": \"node scripts/prepublish-check.mjs && npm run typecheck && npm test && npm run build\". Install lifecycle scripts execute during dependency installation and are a common supply-chain execution path; verify this script before release or install.",
+        "Resolve preflight supply-chain signal",
+        "Supply-chain gate flags supply-chain-lifecycle-prepublishOnly: Install lifecycle script present: prepublishOnly"
+      ]
+    },
+    {
+      "path": "src/core/status.ts",
+      "priority": "high",
+      "reasons": [
+        "Hotspot src/core/status.ts",
+        "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+      ]
+    },
+    {
+      "path": "src/core/verification.ts",
+      "priority": "high",
+      "reasons": [
+        "Hotspot src/core/verification.ts",
+        "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "id": "proof-bh-issue-supply-chain-lifecycle-prepublishOnly",
+      "severity": "warning",
+      "category": "doctor",
+      "message": "Install lifecycle script present: prepublishOnly",
+      "files": [
+        "package.json"
+      ],
+      "suggestedAction": "Address \"Install lifecycle script present: prepublishOnly\" with the smallest change that removes the finding."
+    },
+    {
+      "id": "proof-bh-preflight-1",
+      "severity": "warning",
+      "category": "preflight",
+      "message": "Resolve preflight supply-chain signal",
+      "files": [
+        "package.json"
+      ],
+      "suggestedAction": "Close the preflight blocker or document the required manual sign-off."
+    },
+    {
+      "id": "proof-bh-preflight-2",
+      "severity": "warning",
+      "category": "preflight",
+      "message": "Resolve preflight coordination signal",
+      "files": [
+        ".agentflight/config.json",
+        ".agentflight/current/session.json",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-1.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-2.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-3.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-4.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-5.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-6.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stdout.txt",
+        ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.json",
+        ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.md",
+        ".agentflight/sessions/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo.json",
+        ".agentloop/tasks/2026-12-24-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloopkit.md",
+        ".baseframe/agent-workflow.json",
+        ".baseframe/config.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentflight-result.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentloopkit-task.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/projscan-assessment.json",
+        ".github/workflows/baseframe-gate.yml",
+        ".veris/.gitignore",
+        ".veris/config.json",
+        "AGENTS.md",
+        "eslint.config.js"
+      ],
+      "suggestedAction": "Close the preflight blocker or document the required manual sign-off."
+    },
+    {
+      "id": "proof-qs-hotspot-src-core-status-ts",
+      "severity": "warning",
+      "category": "hotspot",
+      "message": "Hotspot src/core/status.ts",
+      "files": [
+        "src/core/status.ts"
+      ],
+      "suggestedAction": "Reduce the risk behind \"Hotspot src/core/status.ts\" with one focused extraction or test first."
+    },
+    {
+      "id": "proof-qs-hotspot-src-core-verification-ts",
+      "severity": "warning",
+      "category": "hotspot",
+      "message": "Hotspot src/core/verification.ts",
+      "files": [
+        "src/core/verification.ts"
+      ],
+      "suggestedAction": "Reduce the risk behind \"Hotspot src/core/verification.ts\" with one focused extraction or test first."
+    }
+  ],
+  "suggestedChecks": [
+    {
+      "command": "projscan doctor --format json",
+      "reason": "Proof-card verification for Resolve preflight coordination signal.",
+      "required": true
+    },
+    {
+      "command": "npm test",
+      "reason": "Proof-card verification for Install lifecycle script present: prepublishOnly.",
+      "required": true
+    },
+    {
+      "command": "projscan bug-hunt --format json",
+      "reason": "Proof-card verification for Resolve preflight coordination signal.",
+      "required": true
+    },
+    {
+      "command": "projscan preflight --mode before_commit --format json",
+      "reason": "Proof-card verification for Resolve preflight coordination signal.",
+      "required": true
+    },
+    {
+      "command": "projscan file src/core/status.ts --format json",
+      "reason": "Proof-card verification for Hotspot src/core/status.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/status.ts\" --format json",
+      "reason": "Proof-card verification for Hotspot src/core/status.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan quality-scorecard --format json",
+      "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan file src/core/verification.ts --format json",
+      "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/verification.ts\" --format json",
+      "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan assess --mode fix-first --format json",
+      "reason": "ProjScan assessment follow-up.",
+      "required": false
+    }
+  ]
+}

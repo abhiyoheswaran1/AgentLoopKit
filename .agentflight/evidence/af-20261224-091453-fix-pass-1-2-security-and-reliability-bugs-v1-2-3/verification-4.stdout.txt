@@ -1,0 +1,136 @@
+
+> agentloopkit@1.2.3 test:unit
+> vitest run tests/config.test.ts tests/slug.test.ts tests/template-renderer.test.ts tests/markdown-format.test.ts tests/package-manager.test.ts tests/project-detection.test.ts tests/schema.test.ts tests/schemastore.test.ts tests/policy-packs.test.ts tests/github-metadata.test.ts tests/github-action-runner.test.ts tests/release-proof.test.ts tests/readiness-score.test.ts tests/public-docs-hygiene.test.ts tests/product-positioning.test.ts tests/roadmap-channels.test.ts tests/autonomous-dogfood.test.ts tests/dogfood-start-script.test.ts tests/maintenance-check-script.test.ts tests/cli-docs-drift.test.ts tests/safety.test.ts tests/version.test.ts tests/package-metadata.test.ts tests/package-scripts.test.ts tests/post-verification-gates.test.ts tests/task-contract.test.ts tests/context-contract.test.ts tests/baseframe.test.ts tests/ready.test.ts tests/loop-contract.test.ts
+
+
+ RUN  v4.1.8 /Users/abhi/Local dev folder/dev tools/AgentLoopKit
+
+ ✓ tests/ready.test.ts (9 tests) 61660ms
+     ✓ marks review readiness when task scope, acceptance, verification, and drift gates pass  3871ms
+     ✓ blocks readiness when acceptance criteria still contain placeholders  5186ms
+     ✓ blocks readiness for missing, failed, and stale verification gates  8839ms
+     ✓ surfaces scope drift and forbidden files as readiness blockers  14138ms
+     ✓ returns non-zero in strict mode when readiness is blocked  4297ms
+     ✓ prints concise human readiness output with token-cost warning  4598ms
+     ✓ surfaces a contract-hardening failure for unresolved blocking soft spots by default, and a warning with --allow-soft-spots  8127ms
+     ✓ blocks readiness on a thin contract by default; --allow-soft-spots warns instead  7875ms
+     ✓ does not warn about context cost when the repo is idle with no task  4727ms
+ ✓ tests/baseframe.test.ts (20 tests) 62678ms
+     ✓ CLI import creates explicit unknown acceptance criteria when humans did not provide them  4206ms
+     ✓ rejects malformed ProjScan assessments without writing task artifacts  4070ms
+     ✓ rejects task ID mismatches between the assessment path and artifact body  4102ms
+     ✓ CLI check-gates can reconcile AgentFlight results without changing standalone check-gates  18100ms
+     ✓ CLI human mode prints the soft-spot report for --from-projscan; --json mode stays clean  7841ms
+     ✓ check-gates no longer accepts --task for AgentFlight reconciliation  7321ms
+     ✓ includes BaseframeArtifactError details in --json error envelopes  7509ms
+     ✓ wires --verify-command and --forbidden-file into create-task --from-projscan contracts  4201ms
+     ✓ returns a JSON error envelope when --from-projscan file does not exist  3944ms
+ ✓ tests/github-metadata.test.ts (13 tests) 37184ms
+     ✓ exposes read-only local JSON import through the CLI  4867ms
+     ✓ accepts redact-paths in GitHub import without changing JSON output  16055ms
+     ✓ emits a JSON error envelope when github import fails with --json  3878ms
+     ✓ keeps imported titles and output paths on one line in human output while preserving JSON values  6879ms
+     ✓ emits clean JSON error envelopes for missing or malformed in-repo JSON files  4796ms
+ ✓ tests/context-contract.test.ts (19 tests) 99638ms
+     ✓ prints a context budget with transparent heuristic estimates  5009ms
+     ✓ emits JSON context budget without changed-file detail  5164ms
+     ✓ redacts local roots in context budget, handles, and pack output  30251ms
+     ✓ prints a context handle inventory with availability and expansion commands  3935ms
+     ✓ emits JSON context handle inventory for agent discovery  4236ms
+     ✓ marks missing context handles unavailable without throwing  415ms
+     ✓ builds handle inventory without evidence-map run scans  1006ms
+     ✓ prints an auditable context pack with receipts and source handles  4481ms
+     ✓ emits JSON context packs for software agents  4675ms
+     ✓ builds context packs with bounded run ledger listings  828ms
+     ✓ uses current task metadata for run coverage when stored run metadata is stale  894ms
+     ✓ shows the latest run handle through a bounded run listing  891ms
+     ✓ does not label archived latest-run task evidence as active context  5941ms
+     ✓ shows local source truth by handle with optional local-path redaction  5393ms
+     ✓ supports read de-duplication by context handle digest  11256ms
+     ✓ refuses oversized verification handle expansion  5504ms
+     ✓ expands full changed-file detail through the evidence-map handle  4235ms
+     ✓ does not expand an archived active pointer through task active handle  2838ms
+     ✓ supports research as an explicit context-pack goal  2678ms
+ ✓ tests/policy-packs.test.ts (13 tests) 48436ms
+     ✓ applies a policy pack by creating missing policies and skipping existing files  433ms
+     ✓ exposes policy pack list, show, and apply through the CLI  13724ms
+     ✓ accepts redact-paths on policy pack commands without changing JSON output  20858ms
+     ✓ prints policy pack human output values containing line breaks on one Markdown line  11554ms
+ ✓ tests/schemastore.test.ts (5 tests) 16927ms
+     ✓ prints SchemaStore catalog entry from the CLI without writing files  2394ms
+     ✓ accepts redact-paths without changing SchemaStore output  14459ms
+ ✓ tests/version.test.ts (2 tests) 7515ms
+     ✓ prints the package version  4072ms
+     ✓ prints the package version as JSON when requested  3441ms
+ ✓ tests/cli-docs-drift.test.ts (1 test) 3294ms
+     ✓ public command surface is reflected in help, README, CLI reference, and completions  3293ms
+ ✓ tests/project-detection.test.ts (9 tests) 326ms
+ ✓ tests/public-docs-hygiene.test.ts (14 tests) 986ms
+ ✓ tests/autonomous-dogfood.test.ts (12 tests) 218ms
+ ✓ tests/roadmap-channels.test.ts (5 tests) 104ms
+ ✓ tests/safety.test.ts (6 tests) 386ms
+ ✓ tests/config.test.ts (8 tests) 161ms
+ ✓ tests/dogfood-start-script.test.ts (9 tests) 214ms
+ ✓ tests/package-manager.test.ts (4 tests) 123ms
+ ✓ tests/package-metadata.test.ts (3 tests) 133ms
+ ✓ tests/readiness-score.test.ts (7 tests) 10ms
+ ✓ tests/github-action-runner.test.ts (5 tests) 19ms
+ ✓ tests/product-positioning.test.ts (1 test) 40ms
+ ✓ tests/schema.test.ts (1 test) 13ms
+ ✓ tests/maintenance-check-script.test.ts (8 tests) 5ms
+ ✓ tests/package-scripts.test.ts (4 tests) 38ms
+ ✓ tests/template-renderer.test.ts (2 tests) 2ms
+ ✓ tests/task-contract.test.ts (1 test) 5ms
+ ✓ tests/post-verification-gates.test.ts (20 tests) 13ms
+ ✓ tests/markdown-format.test.ts (6 tests) 7ms
+ ✓ tests/slug.test.ts (1 test) 5ms
+ ✓ tests/release-proof.test.ts (17 tests) 30219ms
+     ✓ reports pass when captured release evidence matches the local version  900ms
+     ✓ reports when current HEAD differs from the local version tag  974ms
+     ✓ warns when a post-release channel is missing matching evidence  976ms
+     ✓ warns when the local release tag is missing even if channel proof matches  756ms
+     ✓ warns when the GitHub Marketplace listing is not published  1525ms
+     ✓ warns instead of crashing when MCP Registry metadata is not configured  1244ms
+     ✓ checks only the requested release proof channel  757ms
+     ✓ renders release proof package and channel values on one markdown line  1328ms
+     ✓ renders release proof channel URLs on one markdown line  649ms
+     ✓ CLI prints JSON release proof from captured fixture files  3812ms
+     ✓ CLI prints selected channel proof with --only  4602ms
+     ✓ CLI rejects invalid --only values before reading proof files  3577ms
+     ✓ CLI emits a JSON error envelope instead of crashing on an invalid npm package name  3416ms
+     ✓ CLI prints JSON warning instead of crashing when MCP metadata is absent  2630ms
+     ✓ CLI rejects captured proof files that look like env files without printing contents  1816ms
+     ✓ falls back cleanly instead of throwing SyntaxError on malformed package.json or server.json  572ms
+     ✓ supports string-form repository URL in package.json  680ms
+ ✓ tests/loop-contract.test.ts (27 tests) 175894ms
+     ✓ creates a local loop contract and a native AgentLoop task  4762ms
+     ✓ generated task contract has no blocking soft spots when the goal shares words with Non-Goals  5058ms
+     ✓ generated task contract has no blocking soft spots for a colliding goal with a configured runner  5372ms
+     ✓ creates dogfood loop presets without running their suggested commands  6166ms
+     ✓ records loop ticks with readiness, token ledger, and deterministic stop decisions  15966ms
+     ✓ blocks loop ticks when readiness gates need human scope review  7928ms
+     ✓ asks for human review (not continue) when the active task has a blocking soft spot and nothing else is dirty  7996ms
+     ✓ rejects ticks while a loop is blocked for human review  12799ms
+     ✓ runs an explicitly configured runner and records command evidence  10814ms
+     ✓ rejects loop run when no runner is configured  7783ms
+     ✓ rejects unconfigured runner command overrides  8963ms
+     ✓ rejects unsafe runner shell syntax and protected commands  6657ms
+     ✓ does not run configured runners after a loop reaches max iterations  9867ms
+     ✓ stops a loop when max iterations are exhausted  6731ms
+     ✓ rejects ticks after a loop reaches a terminal state  9258ms
+     ✓ prints a loop scorecard with autonomous continuation signals  4179ms
+     ✓ reports ready before iteration exhaustion when gates already pass  3632ms
+     ✓ keeps scorecard read-only by not executing configured runners  3933ms
+     ✓ routes scope drift to human review before another loop iteration  3853ms
+     ✓ prints a loop report with token ledger and next action  3968ms
+     ✓ rejects path traversal loop identifiers  3095ms
+     ✓ flags edits to forbidden files generated by loop create  4911ms
+     ✓ blocks Windows executable extensions and backslash paths in runner denylist  12949ms
+     ✓ returns clean JSON error envelope for invalid numeric loop create options  2695ms
+     ✓ does not contradict package.json in release-readiness preset, allocates unique same-minute loop ids, and skips stray loop directories  6550ms
+
+ Test Files  30 passed (30)
+      Tests  252 passed (252)
+   Start at  10:15:31
+   Duration  178.33s (transform 7.17s, setup 0ms, import 13.06s, tests 546.25s, environment 2ms)
+

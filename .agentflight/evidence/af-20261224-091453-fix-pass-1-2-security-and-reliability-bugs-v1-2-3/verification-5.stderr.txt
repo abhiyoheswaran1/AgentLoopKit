@@ -1,0 +1,16 @@
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/contract/json-shape.contract.test.ts [ tests/contract/json-shape.contract.test.ts ]
+Error: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".
+ ❯ tests/contract/json-shape.contract.test.ts:49:1
+     47| let repo: string;
+     48|
+     49| beforeAll(async () => {
+       | ^
+     50|   repo = await makeTempDir();
+     51|   await execa('git', ['init'], { cwd: repo });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

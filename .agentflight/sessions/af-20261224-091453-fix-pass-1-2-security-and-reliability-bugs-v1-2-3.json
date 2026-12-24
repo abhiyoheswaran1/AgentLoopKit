@@ -1,0 +1,4397 @@
+{
+  "id": "af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3",
+  "task": {
+    "title": "Fix Pass 1+2 security and reliability bugs (v1.2.3)"
+  },
+  "startedAt": "2026-12-24T09:14:53.133Z",
+  "repoRoot": "/Users/abhi/Local dev folder/dev tools/AgentLoopKit",
+  "git": {
+    "branch": "fix/marathon-pass1-security-and-bugs",
+    "commit": "ec184a33",
+    "dirty": true,
+    "changedFiles": [
+      ".agentloop/tasks/2026-12-24-fix-pass-1-2-security-and-reliability-bugs-v1-2-3.md",
+      ".baseframe/evidence/agentloopkit-marathon-01/agentloopkit-task.json",
+      ".baseframe/evidence/agentloopkit-marathon-01/projscan-assessment.json"
+    ]
+  },
+  "packageManager": "pnpm",
+  "verificationCommands": [
+    "npm run typecheck",
+    "npm run lint",
+    "npm run build",
+    "npm run test:unit",
+    "npm run contract:check",
+    "npm run check:public-docs",
+    "npm run check:links"
+  ],
+  "verificationRuns": [
+    {
+      "command": "npm run typecheck",
+      "startedAt": "2026-12-24T09:14:53.414Z",
+      "finishedAt": "2026-12-24T09:15:03.535Z",
+      "durationMs": 10121,
+      "exitCode": 0,
+      "status": "passed",
+      "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-1.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-1.stderr.txt",
+      "outputExcerpt": "\n> agentloopkit@1.2.3 typecheck\n> tsc --noEmit",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-24T09:15:03.535Z",
+        "gitCommit": "ec184a33",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "FINAL_HANDOFF.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/loop.ts",
+          "src/cli/commands/ready.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/start.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/work-hint.ts",
+          "src/core/artifact-paths.ts",
+          "src/core/baseframe.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/evidence-map.ts",
+          "src/core/file-system.ts",
+          "src/core/github-metadata.ts",
+          "src/core/guard.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/project-detection.ts",
+          "src/core/redaction.ts",
+          "src/core/release-proof.ts",
+          "src/core/runs.ts",
+          "src/core/verified-state.ts",
+          "tests/baseframe.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/github-metadata.test.ts",
+          "tests/guard.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/runs.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/verification.test.ts",
+          "tests/verified-state.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 104199,
+            "sha256": "8eb6bc10581022e2f03ce8204f40400697044e7c59e7fdb5bd9f99c04b4787bd"
+          },
+          {
+            "path": "FINAL_HANDOFF.md",
+            "state": "present",
+            "size": 146433,
+            "sha256": "5f56788468544e275d6cd0c94dcee133e5f1ab10b82d437a39461d9dffe6e99d"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "37dee11e04769cf82e661f067a6bf61386f4b266c9e18edd47a314a9dffebea8"
+          },
+          {
+            "path": "pnpm-lock.yaml",
+            "state": "present",
+            "size": 103191,
+            "sha256": "0570edc68735ec7b5ae7b388d42737eb447faf9ac78960d38208e682a25f14ae"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "d5c02de90cc67eff6a14190f2c68318a8cb070131ecf7b3ac8d549e32b9e6132"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "966fda88b41ae1a5c9f0bf7b14c280696f213b029baa839fe8211a0db2db6c9a"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6549,
+            "sha256": "236a1955d84868448cb89c73a0bdd88965df9601a01e247e4a7360f3b16972ea"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 6685,
+            "sha256": "05ab887638764f0bf1a46176fea5b37c1a411a764bc7c39ff0dae8a0617141a0"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6475,
+            "sha256": "680b8b5cf4c3dd93adf2f5e01e72b04206826f99afd8369f9c58c89aa96009b5"
+          },
+          {
+            "path": "src/cli/commands/loop.ts",
+            "state": "present",
+            "size": 8236,
+            "sha256": "5b22fed4e38fb0599169f9da8b569a5881f57e7db29028b1fa9cd29a6becefa7"
+          },
+          {
+            "path": "src/cli/commands/ready.ts",
+            "state": "present",
+            "size": 1683,
+            "sha256": "0f130acaa95b342b8f038b58611de665d5dea42eded49cd01b9355d71e8725fd"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 2839,
+            "sha256": "d88398b81382751c9722382a2f76a23f5db9cadb760140c718863783118f6ac3"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3425,
+            "sha256": "e3a51265547e35a03fafcb24f43cf2bb369c68b5e0b98c69fea7977a7c301566"
+          },
+          {
+            "path": "src/cli/commands/start.ts",
+            "state": "present",
+            "size": 3168,
+            "sha256": "4a8354703d4a216b3849f391d881e3d25106c486223fc74c0fa115a8ca3c0952"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 10931,
+            "sha256": "0716b575775f80991fb7712889f56f1295005b1e8105f7476b0eb6e85bc4cdef"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 3961,
+            "sha256": "50a58dcc65f40a1ed0b7a05b25e44c2e60af9392901d1aa30471422b72e32877"
+          },
+          {
+            "path": "src/core/artifact-paths.ts",
+            "state": "present",
+            "size": 3073,
+            "sha256": "363cc7e0a8dd6b0a369d2f57eb1a2e4610b69c27f958dc2d0bbb1b22709dd174"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 30750,
+            "sha256": "75273f600bbbdbecacaa74795ceb30c4ef09f0071755b2727b1968b268916354"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 5731,
+            "sha256": "d2fadedebee8053f5ab30bb4ae1de8acf7d260ce863abde46b4815f22124e6ba"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 23279,
+            "sha256": "4dde3a138ba46f23f21d2546cbd60cb498f14cbd35186874f5e193a37b7e0890"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 5200,
+            "sha256": "3146a1f81b657f76ab76369458fdc402a8c7945da5e7cdecf5135a5d4df163de"
+          },
+          {
+            "path": "src/core/github-metadata.ts",
+            "state": "present",
+            "size": 11247,
+            "sha256": "45b68d40b337ece7ae25cc02da0e56c9549a652566da8be49c5857d190235ae7"
+          },
+          {
+            "path": "src/core/guard.ts",
+            "state": "present",
+            "size": 17516,
+            "sha256": "38cdfa0a6db40bfff5217d65d503c8588d5ab9b617b8be35b31716913b07eb02"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 7868,
+            "sha256": "9fa65a45caa6d40c9b05fc5c07f97012c1f2f0108c450f65320fb5b47b73d80f"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17553,
+            "sha256": "036b3a4e51af2dab32bdec8c0e6e3df8f7b830a2702f2001d73027509ea6845a"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 42152,
+            "sha256": "8acbe359b6cc09ed063112e59f945a8b38a31269e17a06c5c9928c94bb920a3e"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10451,
+            "sha256": "5527b30fa4c15d44adfc2ab5b224f27a82d3de353cf2dae94d346a4e9cef752d"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 23647,
+            "sha256": "84271ae11810fbfe8249c355198e14ebc8979017a5111024191f88cb9d677bfd"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 1303,
+            "sha256": "c23d743ee52f81e74e56366e5ec8d3201cc4c885e0f05786feef216708a8dd81"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 10396,
+            "sha256": "77e3d42cdbcd6c8d644b5c7530f07873befaba48ede3df6af9737c99c357545a"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 5678,
+            "sha256": "c2b5e13be0a0a33c412531841394743079746cadc703eb0213a0d52f72695917"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3135,
+            "sha256": "6b556aeabbb70b3bddbd0e603e708b33be1498761c56db25199d91e66c05ef6f"
+          },
+          {
+            "path": "src/core/release-proof.ts",
+            "state": "present",
+            "size": 25195,
+            "sha256": "9b9510a6fa2a243493574e2f7a7123c6fa6662bf463a8959615a9ea128177051"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 22524,
+            "sha256": "abe523d8d1386d419d911ecfa6a92eb6caf26b924935a092e695d88f98d20cb8"
+          },
+          {
+            "path": "src/core/verified-state.ts",
+            "state": "present",
+            "size": 8309,
+            "sha256": "b037ec4904e877f06ed80a9bbaf9c3b430f1ee1297cd551e8a1a1a0af88e1628"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 33111,
+            "sha256": "dd2b64a3cfff541b8c6b788cc00da5e2ff2eb2c1504a2f6bd8b5948d50961113"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 18472,
+            "sha256": "70831be0b8789b7b0c4dc5ccbf821f8a0a9b87d25c544b537e436f4c994a0035"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 7515,
+            "sha256": "7ddf2503ed121a7aac58cd936500b2bbe77f7f124fbe862387237a60b88a8377"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 21302,
+            "sha256": "c78647175170b6572c85cd6a7e56a7d2e8fb7210e4dd15e6c4eb14c254414a3d"
+          },
+          {
+            "path": "tests/github-metadata.test.ts",
+            "state": "present",
+            "size": 14733,
+            "sha256": "88de23e104320bfd02c1b6f32b91d57763a63108530485d3928aded836ab90c5"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 15298,
+            "sha256": "a707ffb70c8d5ccdc861c9ac3417e386cfff89fa504d0912d695775dcc5d4985"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 38051,
+            "sha256": "c895729ce4042b053ebba67e8b7b392fc18c83616f83ad3fe725b81721acc253"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 32942,
+            "sha256": "4bc94e899a090c6cbc99cc82265c560f726a11083d5f900c3cb6910ed9f9c297"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 34055,
+            "sha256": "ff83bb65a4c9772cdfabd736b81e7ca2c0a50f9994acb2bf5a3ded703f23e4e6"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 2237,
+            "sha256": "17ea074a5555ffe8ed6c6a04e4a7300e631dac8cdbf7d838c1e6fde057e95def"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 15819,
+            "sha256": "1427114e43b0514de1618b8bb49e1bad2db19570a25da4377704010cc351377a"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 3695,
+            "sha256": "ac9199e220f07db3df60f09c2f3f599b043c30643fba8f0363b489f23628e154"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 25029,
+            "sha256": "9730141201188435926468f6d1942226c40bd4e97e0f7f002a08f1ffe4f35ef8"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 22125,
+            "sha256": "bff48cfeb31e785f70164cd5ff1988b6fb49cd142648447098a0a9222d30b43b"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 52791,
+            "sha256": "d64360b32d749de8f1a9d34d12fd03afc6a203f192ea03ccc48f10365fa7ca31"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 7082,
+            "sha256": "a65a4afc7036444f6c624e6c5c8532f6c6336e9f3800a99e4f76ce734e4fd00f"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 36644,
+            "sha256": "b286f0dc3d0ed7c789aadb0d0a8920f3acf27ccda078cd754d1dbf030bdf5f0a"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 87292,
+            "sha256": "7f6f28ecddb9f23d5dfe9dd45ad0a99faf0eb223a1012dda8365ee211a714ad8"
+          },
+          {
+            "path": "tests/verified-state.test.ts",
+            "state": "present",
+            "size": 7872,
+            "sha256": "c0fc9427c2976e508eb550aa63f0780b25b0aa0c7e6bd994213f9028e874ac2b"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 12525,
+            "sha256": "515f5089cd89000db7d33ad8517cc0687a25abd9a4158b4c2f06cd1a40b0150d"
+          }
+        ],
+        "fingerprintHash": "006e75b14df2591f2538183e6074c1e8ca364913538ac343df766c1cd815d192"
+      }
+    },
+    {
+      "command": "npm run lint",
+      "startedAt": "2026-12-24T09:15:04.845Z",
+      "finishedAt": "2026-12-24T09:15:16.786Z",
+      "durationMs": 11941,
+      "exitCode": 0,
+      "status": "passed",
+      "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-2.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-2.stderr.txt",
+      "outputExcerpt": "\n> agentloopkit@1.2.3 lint\n> eslint .",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-24T09:15:16.786Z",
+        "gitCommit": "ec184a33",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "FINAL_HANDOFF.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/loop.ts",
+          "src/cli/commands/ready.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/start.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/work-hint.ts",
+          "src/core/artifact-paths.ts",
+          "src/core/baseframe.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/evidence-map.ts",
+          "src/core/file-system.ts",
+          "src/core/github-metadata.ts",
+          "src/core/guard.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/project-detection.ts",
+          "src/core/redaction.ts",
+          "src/core/release-proof.ts",
+          "src/core/runs.ts",
+          "src/core/verified-state.ts",
+          "tests/baseframe.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/github-metadata.test.ts",
+          "tests/guard.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/runs.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/verification.test.ts",
+          "tests/verified-state.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 104199,
+            "sha256": "8eb6bc10581022e2f03ce8204f40400697044e7c59e7fdb5bd9f99c04b4787bd"
+          },
+          {
+            "path": "FINAL_HANDOFF.md",
+            "state": "present",
+            "size": 146433,
+            "sha256": "5f56788468544e275d6cd0c94dcee133e5f1ab10b82d437a39461d9dffe6e99d"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "37dee11e04769cf82e661f067a6bf61386f4b266c9e18edd47a314a9dffebea8"
+          },
+          {
+            "path": "pnpm-lock.yaml",
+            "state": "present",
+            "size": 103191,
+            "sha256": "0570edc68735ec7b5ae7b388d42737eb447faf9ac78960d38208e682a25f14ae"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "d5c02de90cc67eff6a14190f2c68318a8cb070131ecf7b3ac8d549e32b9e6132"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "966fda88b41ae1a5c9f0bf7b14c280696f213b029baa839fe8211a0db2db6c9a"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6549,
+            "sha256": "236a1955d84868448cb89c73a0bdd88965df9601a01e247e4a7360f3b16972ea"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 6685,
+            "sha256": "05ab887638764f0bf1a46176fea5b37c1a411a764bc7c39ff0dae8a0617141a0"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6475,
+            "sha256": "680b8b5cf4c3dd93adf2f5e01e72b04206826f99afd8369f9c58c89aa96009b5"
+          },
+          {
+            "path": "src/cli/commands/loop.ts",
+            "state": "present",
+            "size": 8236,
+            "sha256": "5b22fed4e38fb0599169f9da8b569a5881f57e7db29028b1fa9cd29a6becefa7"
+          },
+          {
+            "path": "src/cli/commands/ready.ts",
+            "state": "present",
+            "size": 1683,
+            "sha256": "0f130acaa95b342b8f038b58611de665d5dea42eded49cd01b9355d71e8725fd"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 2839,
+            "sha256": "d88398b81382751c9722382a2f76a23f5db9cadb760140c718863783118f6ac3"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3425,
+            "sha256": "e3a51265547e35a03fafcb24f43cf2bb369c68b5e0b98c69fea7977a7c301566"
+          },
+          {
+            "path": "src/cli/commands/start.ts",
+            "state": "present",
+            "size": 3168,
+            "sha256": "4a8354703d4a216b3849f391d881e3d25106c486223fc74c0fa115a8ca3c0952"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 10931,
+            "sha256": "0716b575775f80991fb7712889f56f1295005b1e8105f7476b0eb6e85bc4cdef"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 3961,
+            "sha256": "50a58dcc65f40a1ed0b7a05b25e44c2e60af9392901d1aa30471422b72e32877"
+          },
+          {
+            "path": "src/core/artifact-paths.ts",
+            "state": "present",
+            "size": 3073,
+            "sha256": "363cc7e0a8dd6b0a369d2f57eb1a2e4610b69c27f958dc2d0bbb1b22709dd174"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 30750,
+            "sha256": "75273f600bbbdbecacaa74795ceb30c4ef09f0071755b2727b1968b268916354"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 5731,
+            "sha256": "d2fadedebee8053f5ab30bb4ae1de8acf7d260ce863abde46b4815f22124e6ba"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 23279,
+            "sha256": "4dde3a138ba46f23f21d2546cbd60cb498f14cbd35186874f5e193a37b7e0890"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 5200,
+            "sha256": "3146a1f81b657f76ab76369458fdc402a8c7945da5e7cdecf5135a5d4df163de"
+          },
+          {
+            "path": "src/core/github-metadata.ts",
+            "state": "present",
+            "size": 11247,
+            "sha256": "45b68d40b337ece7ae25cc02da0e56c9549a652566da8be49c5857d190235ae7"
+          },
+          {
+            "path": "src/core/guard.ts",
+            "state": "present",
+            "size": 17516,
+            "sha256": "38cdfa0a6db40bfff5217d65d503c8588d5ab9b617b8be35b31716913b07eb02"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 7868,
+            "sha256": "9fa65a45caa6d40c9b05fc5c07f97012c1f2f0108c450f65320fb5b47b73d80f"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17553,
+            "sha256": "036b3a4e51af2dab32bdec8c0e6e3df8f7b830a2702f2001d73027509ea6845a"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 42152,
+            "sha256": "8acbe359b6cc09ed063112e59f945a8b38a31269e17a06c5c9928c94bb920a3e"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10451,
+            "sha256": "5527b30fa4c15d44adfc2ab5b224f27a82d3de353cf2dae94d346a4e9cef752d"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 23647,
+            "sha256": "84271ae11810fbfe8249c355198e14ebc8979017a5111024191f88cb9d677bfd"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 1303,
+            "sha256": "c23d743ee52f81e74e56366e5ec8d3201cc4c885e0f05786feef216708a8dd81"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 10396,
+            "sha256": "77e3d42cdbcd6c8d644b5c7530f07873befaba48ede3df6af9737c99c357545a"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 5678,
+            "sha256": "c2b5e13be0a0a33c412531841394743079746cadc703eb0213a0d52f72695917"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3135,
+            "sha256": "6b556aeabbb70b3bddbd0e603e708b33be1498761c56db25199d91e66c05ef6f"
+          },
+          {
+            "path": "src/core/release-proof.ts",
+            "state": "present",
+            "size": 25195,
+            "sha256": "9b9510a6fa2a243493574e2f7a7123c6fa6662bf463a8959615a9ea128177051"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 22524,
+            "sha256": "abe523d8d1386d419d911ecfa6a92eb6caf26b924935a092e695d88f98d20cb8"
+          },
+          {
+            "path": "src/core/verified-state.ts",
+            "state": "present",
+            "size": 8309,
+            "sha256": "b037ec4904e877f06ed80a9bbaf9c3b430f1ee1297cd551e8a1a1a0af88e1628"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 33111,
+            "sha256": "dd2b64a3cfff541b8c6b788cc00da5e2ff2eb2c1504a2f6bd8b5948d50961113"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 18472,
+            "sha256": "70831be0b8789b7b0c4dc5ccbf821f8a0a9b87d25c544b537e436f4c994a0035"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 7515,
+            "sha256": "7ddf2503ed121a7aac58cd936500b2bbe77f7f124fbe862387237a60b88a8377"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 21302,
+            "sha256": "c78647175170b6572c85cd6a7e56a7d2e8fb7210e4dd15e6c4eb14c254414a3d"
+          },
+          {
+            "path": "tests/github-metadata.test.ts",
+            "state": "present",
+            "size": 14733,
+            "sha256": "88de23e104320bfd02c1b6f32b91d57763a63108530485d3928aded836ab90c5"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 15298,
+            "sha256": "a707ffb70c8d5ccdc861c9ac3417e386cfff89fa504d0912d695775dcc5d4985"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 38051,
+            "sha256": "c895729ce4042b053ebba67e8b7b392fc18c83616f83ad3fe725b81721acc253"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 32942,
+            "sha256": "4bc94e899a090c6cbc99cc82265c560f726a11083d5f900c3cb6910ed9f9c297"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 34055,
+            "sha256": "ff83bb65a4c9772cdfabd736b81e7ca2c0a50f9994acb2bf5a3ded703f23e4e6"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 2237,
+            "sha256": "17ea074a5555ffe8ed6c6a04e4a7300e631dac8cdbf7d838c1e6fde057e95def"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 15819,
+            "sha256": "1427114e43b0514de1618b8bb49e1bad2db19570a25da4377704010cc351377a"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 3695,
+            "sha256": "ac9199e220f07db3df60f09c2f3f599b043c30643fba8f0363b489f23628e154"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 25029,
+            "sha256": "9730141201188435926468f6d1942226c40bd4e97e0f7f002a08f1ffe4f35ef8"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 22125,
+            "sha256": "bff48cfeb31e785f70164cd5ff1988b6fb49cd142648447098a0a9222d30b43b"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 52791,
+            "sha256": "d64360b32d749de8f1a9d34d12fd03afc6a203f192ea03ccc48f10365fa7ca31"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 7082,
+            "sha256": "a65a4afc7036444f6c624e6c5c8532f6c6336e9f3800a99e4f76ce734e4fd00f"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 36644,
+            "sha256": "b286f0dc3d0ed7c789aadb0d0a8920f3acf27ccda078cd754d1dbf030bdf5f0a"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 87292,
+            "sha256": "7f6f28ecddb9f23d5dfe9dd45ad0a99faf0eb223a1012dda8365ee211a714ad8"
+          },
+          {
+            "path": "tests/verified-state.test.ts",
+            "state": "present",
+            "size": 7872,
+            "sha256": "c0fc9427c2976e508eb550aa63f0780b25b0aa0c7e6bd994213f9028e874ac2b"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 12525,
+            "sha256": "515f5089cd89000db7d33ad8517cc0687a25abd9a4158b4c2f06cd1a40b0150d"
+          }
+        ],
+        "fingerprintHash": "006e75b14df2591f2538183e6074c1e8ca364913538ac343df766c1cd815d192"
+      }
+    },
+    {
+      "command": "npm run build",
+      "startedAt": "2026-12-24T09:15:17.865Z",
+      "finishedAt": "2026-12-24T09:15:26.843Z",
+      "durationMs": 8978,
+      "exitCode": 0,
+      "status": "passed",
+      "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-3.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-3.stderr.txt",
+      "outputExcerpt": "CLI tsup v8.5.1\nCLI Using tsup config: /Users/abhi/Local dev folder/dev tools/AgentLoopKit/tsup.config.ts\nCLI Target: node20\nCLI Cleaning output folder\nESM Build start\nESM dist/index.js         162.97 KB\nESM dist/cli/index.js     783.85 KB\nESM dist/index.js.map     424.37 KB\nESM dist/cli/index.js.map 1.45 MB\nESM ⚡️ Build success in 270ms\nDTS Build start\nDTS ⚡️ Build success in 6786ms\nDTS dist/cli/index.d.ts 13.00 B\nDTS dist/index.d.ts     21.54 KB",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-24T09:15:26.843Z",
+        "gitCommit": "ec184a33",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "FINAL_HANDOFF.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/loop.ts",
+          "src/cli/commands/ready.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/start.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/work-hint.ts",
+          "src/core/artifact-paths.ts",
+          "src/core/baseframe.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/evidence-map.ts",
+          "src/core/file-system.ts",
+          "src/core/github-metadata.ts",
+          "src/core/guard.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/project-detection.ts",
+          "src/core/redaction.ts",
+          "src/core/release-proof.ts",
+          "src/core/runs.ts",
+          "src/core/verified-state.ts",
+          "tests/baseframe.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/github-metadata.test.ts",
+          "tests/guard.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/runs.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/verification.test.ts",
+          "tests/verified-state.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 104199,
+            "sha256": "8eb6bc10581022e2f03ce8204f40400697044e7c59e7fdb5bd9f99c04b4787bd"
+          },
+          {
+            "path": "FINAL_HANDOFF.md",
+            "state": "present",
+            "size": 146433,
+            "sha256": "5f56788468544e275d6cd0c94dcee133e5f1ab10b82d437a39461d9dffe6e99d"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "37dee11e04769cf82e661f067a6bf61386f4b266c9e18edd47a314a9dffebea8"
+          },
+          {
+            "path": "pnpm-lock.yaml",
+            "state": "present",
+            "size": 103191,
+            "sha256": "0570edc68735ec7b5ae7b388d42737eb447faf9ac78960d38208e682a25f14ae"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "d5c02de90cc67eff6a14190f2c68318a8cb070131ecf7b3ac8d549e32b9e6132"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "966fda88b41ae1a5c9f0bf7b14c280696f213b029baa839fe8211a0db2db6c9a"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6549,
+            "sha256": "236a1955d84868448cb89c73a0bdd88965df9601a01e247e4a7360f3b16972ea"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 6685,
+            "sha256": "05ab887638764f0bf1a46176fea5b37c1a411a764bc7c39ff0dae8a0617141a0"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6475,
+            "sha256": "680b8b5cf4c3dd93adf2f5e01e72b04206826f99afd8369f9c58c89aa96009b5"
+          },
+          {
+            "path": "src/cli/commands/loop.ts",
+            "state": "present",
+            "size": 8236,
+            "sha256": "5b22fed4e38fb0599169f9da8b569a5881f57e7db29028b1fa9cd29a6becefa7"
+          },
+          {
+            "path": "src/cli/commands/ready.ts",
+            "state": "present",
+            "size": 1683,
+            "sha256": "0f130acaa95b342b8f038b58611de665d5dea42eded49cd01b9355d71e8725fd"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 2839,
+            "sha256": "d88398b81382751c9722382a2f76a23f5db9cadb760140c718863783118f6ac3"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3425,
+            "sha256": "e3a51265547e35a03fafcb24f43cf2bb369c68b5e0b98c69fea7977a7c301566"
+          },
+          {
+            "path": "src/cli/commands/start.ts",
+            "state": "present",
+            "size": 3168,
+            "sha256": "4a8354703d4a216b3849f391d881e3d25106c486223fc74c0fa115a8ca3c0952"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 10931,
+            "sha256": "0716b575775f80991fb7712889f56f1295005b1e8105f7476b0eb6e85bc4cdef"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 3961,
+            "sha256": "50a58dcc65f40a1ed0b7a05b25e44c2e60af9392901d1aa30471422b72e32877"
+          },
+          {
+            "path": "src/core/artifact-paths.ts",
+            "state": "present",
+            "size": 3073,
+            "sha256": "363cc7e0a8dd6b0a369d2f57eb1a2e4610b69c27f958dc2d0bbb1b22709dd174"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 30750,
+            "sha256": "75273f600bbbdbecacaa74795ceb30c4ef09f0071755b2727b1968b268916354"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 5731,
+            "sha256": "d2fadedebee8053f5ab30bb4ae1de8acf7d260ce863abde46b4815f22124e6ba"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 23279,
+            "sha256": "4dde3a138ba46f23f21d2546cbd60cb498f14cbd35186874f5e193a37b7e0890"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 5200,
+            "sha256": "3146a1f81b657f76ab76369458fdc402a8c7945da5e7cdecf5135a5d4df163de"
+          },
+          {
+            "path": "src/core/github-metadata.ts",
+            "state": "present",
+            "size": 11247,
+            "sha256": "45b68d40b337ece7ae25cc02da0e56c9549a652566da8be49c5857d190235ae7"
+          },
+          {
+            "path": "src/core/guard.ts",
+            "state": "present",
+            "size": 17516,
+            "sha256": "38cdfa0a6db40bfff5217d65d503c8588d5ab9b617b8be35b31716913b07eb02"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 7868,
+            "sha256": "9fa65a45caa6d40c9b05fc5c07f97012c1f2f0108c450f65320fb5b47b73d80f"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17553,
+            "sha256": "036b3a4e51af2dab32bdec8c0e6e3df8f7b830a2702f2001d73027509ea6845a"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 42152,
+            "sha256": "8acbe359b6cc09ed063112e59f945a8b38a31269e17a06c5c9928c94bb920a3e"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10451,
+            "sha256": "5527b30fa4c15d44adfc2ab5b224f27a82d3de353cf2dae94d346a4e9cef752d"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 23647,
+            "sha256": "84271ae11810fbfe8249c355198e14ebc8979017a5111024191f88cb9d677bfd"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 1303,
+            "sha256": "c23d743ee52f81e74e56366e5ec8d3201cc4c885e0f05786feef216708a8dd81"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 10396,
+            "sha256": "77e3d42cdbcd6c8d644b5c7530f07873befaba48ede3df6af9737c99c357545a"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 5678,
+            "sha256": "c2b5e13be0a0a33c412531841394743079746cadc703eb0213a0d52f72695917"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3135,
+            "sha256": "6b556aeabbb70b3bddbd0e603e708b33be1498761c56db25199d91e66c05ef6f"
+          },
+          {
+            "path": "src/core/release-proof.ts",
+            "state": "present",
+            "size": 25195,
+            "sha256": "9b9510a6fa2a243493574e2f7a7123c6fa6662bf463a8959615a9ea128177051"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 22524,
+            "sha256": "abe523d8d1386d419d911ecfa6a92eb6caf26b924935a092e695d88f98d20cb8"
+          },
+          {
+            "path": "src/core/verified-state.ts",
+            "state": "present",
+            "size": 8309,
+            "sha256": "b037ec4904e877f06ed80a9bbaf9c3b430f1ee1297cd551e8a1a1a0af88e1628"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 33111,
+            "sha256": "dd2b64a3cfff541b8c6b788cc00da5e2ff2eb2c1504a2f6bd8b5948d50961113"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 18472,
+            "sha256": "70831be0b8789b7b0c4dc5ccbf821f8a0a9b87d25c544b537e436f4c994a0035"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 7515,
+            "sha256": "7ddf2503ed121a7aac58cd936500b2bbe77f7f124fbe862387237a60b88a8377"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 21302,
+            "sha256": "c78647175170b6572c85cd6a7e56a7d2e8fb7210e4dd15e6c4eb14c254414a3d"
+          },
+          {
+            "path": "tests/github-metadata.test.ts",
+            "state": "present",
+            "size": 14733,
+            "sha256": "88de23e104320bfd02c1b6f32b91d57763a63108530485d3928aded836ab90c5"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 15298,
+            "sha256": "a707ffb70c8d5ccdc861c9ac3417e386cfff89fa504d0912d695775dcc5d4985"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 38051,
+            "sha256": "c895729ce4042b053ebba67e8b7b392fc18c83616f83ad3fe725b81721acc253"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 32942,
+            "sha256": "4bc94e899a090c6cbc99cc82265c560f726a11083d5f900c3cb6910ed9f9c297"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 34055,
+            "sha256": "ff83bb65a4c9772cdfabd736b81e7ca2c0a50f9994acb2bf5a3ded703f23e4e6"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 2237,
+            "sha256": "17ea074a5555ffe8ed6c6a04e4a7300e631dac8cdbf7d838c1e6fde057e95def"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 15819,
+            "sha256": "1427114e43b0514de1618b8bb49e1bad2db19570a25da4377704010cc351377a"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 3695,
+            "sha256": "ac9199e220f07db3df60f09c2f3f599b043c30643fba8f0363b489f23628e154"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 25029,
+            "sha256": "9730141201188435926468f6d1942226c40bd4e97e0f7f002a08f1ffe4f35ef8"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 22125,
+            "sha256": "bff48cfeb31e785f70164cd5ff1988b6fb49cd142648447098a0a9222d30b43b"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 52791,
+            "sha256": "d64360b32d749de8f1a9d34d12fd03afc6a203f192ea03ccc48f10365fa7ca31"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 7082,
+            "sha256": "a65a4afc7036444f6c624e6c5c8532f6c6336e9f3800a99e4f76ce734e4fd00f"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 36644,
+            "sha256": "b286f0dc3d0ed7c789aadb0d0a8920f3acf27ccda078cd754d1dbf030bdf5f0a"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 87292,
+            "sha256": "7f6f28ecddb9f23d5dfe9dd45ad0a99faf0eb223a1012dda8365ee211a714ad8"
+          },
+          {
+            "path": "tests/verified-state.test.ts",
+            "state": "present",
+            "size": 7872,
+            "sha256": "c0fc9427c2976e508eb550aa63f0780b25b0aa0c7e6bd994213f9028e874ac2b"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 12525,
+            "sha256": "515f5089cd89000db7d33ad8517cc0687a25abd9a4158b4c2f06cd1a40b0150d"
+          }
+        ],
+        "fingerprintHash": "006e75b14df2591f2538183e6074c1e8ca364913538ac343df766c1cd815d192"
+      }
+    },
+    {
+      "command": "npm run test:unit",
+      "startedAt": "2026-12-24T09:15:28.432Z",
+      "finishedAt": "2026-12-24T09:18:29.714Z",
+      "durationMs": 181282,
+      "exitCode": 0,
+      "status": "passed",
+      "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-4.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-4.stderr.txt",
+      "outputExcerpt": "     ✓ reports ready before iteration exhaustion when gates already pass  3632ms\n     ✓ keeps scorecard read-only by not executing configured runners  3933ms\n     ✓ routes scope drift to human review before another loop iteration  3853ms\n     ✓ prints a loop report with token ledger and next action  3968ms\n     ✓ rejects path traversal loop identifiers  3095ms\n     ✓ flags edits to forbidden files generated by loop create  4911ms\n     ✓ blocks Windows executable extensions and backslash paths in runner denylist  12949ms\n     ✓ returns clean JSON error envelope for invalid numeric loop create options  2695ms\n     ✓ does not contradict package.json in release-readiness preset, allocates unique same-minute loop ids, and skips stray loop directories  6550ms\n\n Test Files  30 passed (30)\n      Tests  252 passed (252)\n   Start at  10:15:31\n   Duration  178.33s (transform 7.17s, setup 0ms, import 13.06s, tests 546.25s, environment 2ms)",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-24T09:18:29.714Z",
+        "gitCommit": "ec184a33",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "FINAL_HANDOFF.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/loop.ts",
+          "src/cli/commands/ready.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/start.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/work-hint.ts",
+          "src/core/artifact-paths.ts",
+          "src/core/baseframe.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/evidence-map.ts",
+          "src/core/file-system.ts",
+          "src/core/github-metadata.ts",
+          "src/core/guard.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/project-detection.ts",
+          "src/core/redaction.ts",
+          "src/core/release-proof.ts",
+          "src/core/runs.ts",
+          "src/core/verified-state.ts",
+          "tests/baseframe.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/github-metadata.test.ts",
+          "tests/guard.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/runs.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/verification.test.ts",
+          "tests/verified-state.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 104199,
+            "sha256": "8eb6bc10581022e2f03ce8204f40400697044e7c59e7fdb5bd9f99c04b4787bd"
+          },
+          {
+            "path": "FINAL_HANDOFF.md",
+            "state": "present",
+            "size": 146433,
+            "sha256": "5f56788468544e275d6cd0c94dcee133e5f1ab10b82d437a39461d9dffe6e99d"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "37dee11e04769cf82e661f067a6bf61386f4b266c9e18edd47a314a9dffebea8"
+          },
+          {
+            "path": "pnpm-lock.yaml",
+            "state": "present",
+            "size": 103191,
+            "sha256": "0570edc68735ec7b5ae7b388d42737eb447faf9ac78960d38208e682a25f14ae"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "d5c02de90cc67eff6a14190f2c68318a8cb070131ecf7b3ac8d549e32b9e6132"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "966fda88b41ae1a5c9f0bf7b14c280696f213b029baa839fe8211a0db2db6c9a"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6549,
+            "sha256": "236a1955d84868448cb89c73a0bdd88965df9601a01e247e4a7360f3b16972ea"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 6685,
+            "sha256": "05ab887638764f0bf1a46176fea5b37c1a411a764bc7c39ff0dae8a0617141a0"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6475,
+            "sha256": "680b8b5cf4c3dd93adf2f5e01e72b04206826f99afd8369f9c58c89aa96009b5"
+          },
+          {
+            "path": "src/cli/commands/loop.ts",
+            "state": "present",
+            "size": 8236,
+            "sha256": "5b22fed4e38fb0599169f9da8b569a5881f57e7db29028b1fa9cd29a6becefa7"
+          },
+          {
+            "path": "src/cli/commands/ready.ts",
+            "state": "present",
+            "size": 1683,
+            "sha256": "0f130acaa95b342b8f038b58611de665d5dea42eded49cd01b9355d71e8725fd"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 2839,
+            "sha256": "d88398b81382751c9722382a2f76a23f5db9cadb760140c718863783118f6ac3"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3425,
+            "sha256": "e3a51265547e35a03fafcb24f43cf2bb369c68b5e0b98c69fea7977a7c301566"
+          },
+          {
+            "path": "src/cli/commands/start.ts",
+            "state": "present",
+            "size": 3168,
+            "sha256": "4a8354703d4a216b3849f391d881e3d25106c486223fc74c0fa115a8ca3c0952"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 10931,
+            "sha256": "0716b575775f80991fb7712889f56f1295005b1e8105f7476b0eb6e85bc4cdef"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 3961,
+            "sha256": "50a58dcc65f40a1ed0b7a05b25e44c2e60af9392901d1aa30471422b72e32877"
+          },
+          {
+            "path": "src/core/artifact-paths.ts",
+            "state": "present",
+            "size": 3073,
+            "sha256": "363cc7e0a8dd6b0a369d2f57eb1a2e4610b69c27f958dc2d0bbb1b22709dd174"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 30750,
+            "sha256": "75273f600bbbdbecacaa74795ceb30c4ef09f0071755b2727b1968b268916354"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 5731,
+            "sha256": "d2fadedebee8053f5ab30bb4ae1de8acf7d260ce863abde46b4815f22124e6ba"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 23279,
+            "sha256": "4dde3a138ba46f23f21d2546cbd60cb498f14cbd35186874f5e193a37b7e0890"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 5200,
+            "sha256": "3146a1f81b657f76ab76369458fdc402a8c7945da5e7cdecf5135a5d4df163de"
+          },
+          {
+            "path": "src/core/github-metadata.ts",
+            "state": "present",
+            "size": 11247,
+            "sha256": "45b68d40b337ece7ae25cc02da0e56c9549a652566da8be49c5857d190235ae7"
+          },
+          {
+            "path": "src/core/guard.ts",
+            "state": "present",
+            "size": 17516,
+            "sha256": "38cdfa0a6db40bfff5217d65d503c8588d5ab9b617b8be35b31716913b07eb02"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 7868,
+            "sha256": "9fa65a45caa6d40c9b05fc5c07f97012c1f2f0108c450f65320fb5b47b73d80f"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17553,
+            "sha256": "036b3a4e51af2dab32bdec8c0e6e3df8f7b830a2702f2001d73027509ea6845a"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 42152,
+            "sha256": "8acbe359b6cc09ed063112e59f945a8b38a31269e17a06c5c9928c94bb920a3e"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10451,
+            "sha256": "5527b30fa4c15d44adfc2ab5b224f27a82d3de353cf2dae94d346a4e9cef752d"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 23647,
+            "sha256": "84271ae11810fbfe8249c355198e14ebc8979017a5111024191f88cb9d677bfd"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 1303,
+            "sha256": "c23d743ee52f81e74e56366e5ec8d3201cc4c885e0f05786feef216708a8dd81"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 10396,
+            "sha256": "77e3d42cdbcd6c8d644b5c7530f07873befaba48ede3df6af9737c99c357545a"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 5678,
+            "sha256": "c2b5e13be0a0a33c412531841394743079746cadc703eb0213a0d52f72695917"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3135,
+            "sha256": "6b556aeabbb70b3bddbd0e603e708b33be1498761c56db25199d91e66c05ef6f"
+          },
+          {
+            "path": "src/core/release-proof.ts",
+            "state": "present",
+            "size": 25195,
+            "sha256": "9b9510a6fa2a243493574e2f7a7123c6fa6662bf463a8959615a9ea128177051"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 22524,
+            "sha256": "abe523d8d1386d419d911ecfa6a92eb6caf26b924935a092e695d88f98d20cb8"
+          },
+          {
+            "path": "src/core/verified-state.ts",
+            "state": "present",
+            "size": 8309,
+            "sha256": "b037ec4904e877f06ed80a9bbaf9c3b430f1ee1297cd551e8a1a1a0af88e1628"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 33111,
+            "sha256": "dd2b64a3cfff541b8c6b788cc00da5e2ff2eb2c1504a2f6bd8b5948d50961113"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 18472,
+            "sha256": "70831be0b8789b7b0c4dc5ccbf821f8a0a9b87d25c544b537e436f4c994a0035"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 7515,
+            "sha256": "7ddf2503ed121a7aac58cd936500b2bbe77f7f124fbe862387237a60b88a8377"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 21302,
+            "sha256": "c78647175170b6572c85cd6a7e56a7d2e8fb7210e4dd15e6c4eb14c254414a3d"
+          },
+          {
+            "path": "tests/github-metadata.test.ts",
+            "state": "present",
+            "size": 14733,
+            "sha256": "88de23e104320bfd02c1b6f32b91d57763a63108530485d3928aded836ab90c5"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 15298,
+            "sha256": "a707ffb70c8d5ccdc861c9ac3417e386cfff89fa504d0912d695775dcc5d4985"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 38051,
+            "sha256": "c895729ce4042b053ebba67e8b7b392fc18c83616f83ad3fe725b81721acc253"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 32942,
+            "sha256": "4bc94e899a090c6cbc99cc82265c560f726a11083d5f900c3cb6910ed9f9c297"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 34055,
+            "sha256": "ff83bb65a4c9772cdfabd736b81e7ca2c0a50f9994acb2bf5a3ded703f23e4e6"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 2237,
+            "sha256": "17ea074a5555ffe8ed6c6a04e4a7300e631dac8cdbf7d838c1e6fde057e95def"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 15819,
+            "sha256": "1427114e43b0514de1618b8bb49e1bad2db19570a25da4377704010cc351377a"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 3695,
+            "sha256": "ac9199e220f07db3df60f09c2f3f599b043c30643fba8f0363b489f23628e154"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 25029,
+            "sha256": "9730141201188435926468f6d1942226c40bd4e97e0f7f002a08f1ffe4f35ef8"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 22125,
+            "sha256": "bff48cfeb31e785f70164cd5ff1988b6fb49cd142648447098a0a9222d30b43b"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 52791,
+            "sha256": "d64360b32d749de8f1a9d34d12fd03afc6a203f192ea03ccc48f10365fa7ca31"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 7082,
+            "sha256": "a65a4afc7036444f6c624e6c5c8532f6c6336e9f3800a99e4f76ce734e4fd00f"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 36644,
+            "sha256": "b286f0dc3d0ed7c789aadb0d0a8920f3acf27ccda078cd754d1dbf030bdf5f0a"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 87292,
+            "sha256": "7f6f28ecddb9f23d5dfe9dd45ad0a99faf0eb223a1012dda8365ee211a714ad8"
+          },
+          {
+            "path": "tests/verified-state.test.ts",
+            "state": "present",
+            "size": 7872,
+            "sha256": "c0fc9427c2976e508eb550aa63f0780b25b0aa0c7e6bd994213f9028e874ac2b"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 12525,
+            "sha256": "515f5089cd89000db7d33ad8517cc0687a25abd9a4158b4c2f06cd1a40b0150d"
+          }
+        ],
+        "fingerprintHash": "006e75b14df2591f2538183e6074c1e8ca364913538ac343df766c1cd815d192"
+      }
+    },
+    {
+      "command": "npm run contract:check",
+      "startedAt": "2026-12-24T09:18:31.164Z",
+      "finishedAt": "2026-12-24T09:19:45.478Z",
+      "durationMs": 74314,
+      "exitCode": 1,
+      "status": "failed",
+      "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-5.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-5.stderr.txt",
+      "outputExcerpt": "⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  tests/contract/json-shape.contract.test.ts [ tests/contract/json-shape.contract.test.ts ]\nError: Hook timed out in 10000ms.\nIf this is a long-running hook, pass a timeout value as the last argument or configure it globally with \"hookTimeout\".\n ❯ tests/contract/json-shape.contract.test.ts:49:1\n     47| let repo: string;\n     48|\n     49| beforeAll(async () => {\n       | ^\n     50|   repo = await makeTempDir();\n     51|   await execa('git', ['init'], { cwd: repo });\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-24T09:19:45.478Z",
+        "gitCommit": "ec184a33",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "FINAL_HANDOFF.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/loop.ts",
+          "src/cli/commands/ready.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/start.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/work-hint.ts",
+          "src/core/artifact-paths.ts",
+          "src/core/baseframe.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/evidence-map.ts",
+          "src/core/file-system.ts",
+          "src/core/github-metadata.ts",
+          "src/core/guard.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/project-detection.ts",
+          "src/core/redaction.ts",
+          "src/core/release-proof.ts",
+          "src/core/runs.ts",
+          "src/core/verified-state.ts",
+          "tests/baseframe.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/github-metadata.test.ts",
+          "tests/guard.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/runs.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/verification.test.ts",
+          "tests/verified-state.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 104199,
+            "sha256": "8eb6bc10581022e2f03ce8204f40400697044e7c59e7fdb5bd9f99c04b4787bd"
+          },
+          {
+            "path": "FINAL_HANDOFF.md",
+            "state": "present",
+            "size": 146433,
+            "sha256": "5f56788468544e275d6cd0c94dcee133e5f1ab10b82d437a39461d9dffe6e99d"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "37dee11e04769cf82e661f067a6bf61386f4b266c9e18edd47a314a9dffebea8"
+          },
+          {
+            "path": "pnpm-lock.yaml",
+            "state": "present",
+            "size": 103191,
+            "sha256": "0570edc68735ec7b5ae7b388d42737eb447faf9ac78960d38208e682a25f14ae"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "d5c02de90cc67eff6a14190f2c68318a8cb070131ecf7b3ac8d549e32b9e6132"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "966fda88b41ae1a5c9f0bf7b14c280696f213b029baa839fe8211a0db2db6c9a"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6549,
+            "sha256": "236a1955d84868448cb89c73a0bdd88965df9601a01e247e4a7360f3b16972ea"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 6685,
+            "sha256": "05ab887638764f0bf1a46176fea5b37c1a411a764bc7c39ff0dae8a0617141a0"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6475,
+            "sha256": "680b8b5cf4c3dd93adf2f5e01e72b04206826f99afd8369f9c58c89aa96009b5"
+          },
+          {
+            "path": "src/cli/commands/loop.ts",
+            "state": "present",
+            "size": 8236,
+            "sha256": "5b22fed4e38fb0599169f9da8b569a5881f57e7db29028b1fa9cd29a6becefa7"
+          },
+          {
+            "path": "src/cli/commands/ready.ts",
+            "state": "present",
+            "size": 1683,
+            "sha256": "0f130acaa95b342b8f038b58611de665d5dea42eded49cd01b9355d71e8725fd"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 2839,
+            "sha256": "d88398b81382751c9722382a2f76a23f5db9cadb760140c718863783118f6ac3"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3425,
+            "sha256": "e3a51265547e35a03fafcb24f43cf2bb369c68b5e0b98c69fea7977a7c301566"
+          },
+          {
+            "path": "src/cli/commands/start.ts",
+            "state": "present",
+            "size": 3168,
+            "sha256": "4a8354703d4a216b3849f391d881e3d25106c486223fc74c0fa115a8ca3c0952"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 10931,
+            "sha256": "0716b575775f80991fb7712889f56f1295005b1e8105f7476b0eb6e85bc4cdef"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 3961,
+            "sha256": "50a58dcc65f40a1ed0b7a05b25e44c2e60af9392901d1aa30471422b72e32877"
+          },
+          {
+            "path": "src/core/artifact-paths.ts",
+            "state": "present",
+            "size": 3073,
+            "sha256": "363cc7e0a8dd6b0a369d2f57eb1a2e4610b69c27f958dc2d0bbb1b22709dd174"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 30750,
+            "sha256": "75273f600bbbdbecacaa74795ceb30c4ef09f0071755b2727b1968b268916354"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 5731,
+            "sha256": "d2fadedebee8053f5ab30bb4ae1de8acf7d260ce863abde46b4815f22124e6ba"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 23279,
+            "sha256": "4dde3a138ba46f23f21d2546cbd60cb498f14cbd35186874f5e193a37b7e0890"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 5200,
+            "sha256": "3146a1f81b657f76ab76369458fdc402a8c7945da5e7cdecf5135a5d4df163de"
+          },
+          {
+            "path": "src/core/github-metadata.ts",
+            "state": "present",
+            "size": 11247,
+            "sha256": "45b68d40b337ece7ae25cc02da0e56c9549a652566da8be49c5857d190235ae7"
+          },
+          {
+            "path": "src/core/guard.ts",
+            "state": "present",
+            "size": 17516,
+            "sha256": "38cdfa0a6db40bfff5217d65d503c8588d5ab9b617b8be35b31716913b07eb02"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 7868,
+            "sha256": "9fa65a45caa6d40c9b05fc5c07f97012c1f2f0108c450f65320fb5b47b73d80f"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17553,
+            "sha256": "036b3a4e51af2dab32bdec8c0e6e3df8f7b830a2702f2001d73027509ea6845a"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 42152,
+            "sha256": "8acbe359b6cc09ed063112e59f945a8b38a31269e17a06c5c9928c94bb920a3e"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10451,
+            "sha256": "5527b30fa4c15d44adfc2ab5b224f27a82d3de353cf2dae94d346a4e9cef752d"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 23647,
+            "sha256": "84271ae11810fbfe8249c355198e14ebc8979017a5111024191f88cb9d677bfd"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 1303,
+            "sha256": "c23d743ee52f81e74e56366e5ec8d3201cc4c885e0f05786feef216708a8dd81"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 10396,
+            "sha256": "77e3d42cdbcd6c8d644b5c7530f07873befaba48ede3df6af9737c99c357545a"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 5678,
+            "sha256": "c2b5e13be0a0a33c412531841394743079746cadc703eb0213a0d52f72695917"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3135,
+            "sha256": "6b556aeabbb70b3bddbd0e603e708b33be1498761c56db25199d91e66c05ef6f"
+          },
+          {
+            "path": "src/core/release-proof.ts",
+            "state": "present",
+            "size": 25195,
+            "sha256": "9b9510a6fa2a243493574e2f7a7123c6fa6662bf463a8959615a9ea128177051"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 22524,
+            "sha256": "abe523d8d1386d419d911ecfa6a92eb6caf26b924935a092e695d88f98d20cb8"
+          },
+          {
+            "path": "src/core/verified-state.ts",
+            "state": "present",
+            "size": 8309,
+            "sha256": "b037ec4904e877f06ed80a9bbaf9c3b430f1ee1297cd551e8a1a1a0af88e1628"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 33111,
+            "sha256": "dd2b64a3cfff541b8c6b788cc00da5e2ff2eb2c1504a2f6bd8b5948d50961113"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 18472,
+            "sha256": "70831be0b8789b7b0c4dc5ccbf821f8a0a9b87d25c544b537e436f4c994a0035"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 7515,
+            "sha256": "7ddf2503ed121a7aac58cd936500b2bbe77f7f124fbe862387237a60b88a8377"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 21302,
+            "sha256": "c78647175170b6572c85cd6a7e56a7d2e8fb7210e4dd15e6c4eb14c254414a3d"
+          },
+          {
+            "path": "tests/github-metadata.test.ts",
+            "state": "present",
+            "size": 14733,
+            "sha256": "88de23e104320bfd02c1b6f32b91d57763a63108530485d3928aded836ab90c5"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 15298,
+            "sha256": "a707ffb70c8d5ccdc861c9ac3417e386cfff89fa504d0912d695775dcc5d4985"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 38051,
+            "sha256": "c895729ce4042b053ebba67e8b7b392fc18c83616f83ad3fe725b81721acc253"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 32942,
+            "sha256": "4bc94e899a090c6cbc99cc82265c560f726a11083d5f900c3cb6910ed9f9c297"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 34055,
+            "sha256": "ff83bb65a4c9772cdfabd736b81e7ca2c0a50f9994acb2bf5a3ded703f23e4e6"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 2237,
+            "sha256": "17ea074a5555ffe8ed6c6a04e4a7300e631dac8cdbf7d838c1e6fde057e95def"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 15819,
+            "sha256": "1427114e43b0514de1618b8bb49e1bad2db19570a25da4377704010cc351377a"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 3695,
+            "sha256": "ac9199e220f07db3df60f09c2f3f599b043c30643fba8f0363b489f23628e154"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 25029,
+            "sha256": "9730141201188435926468f6d1942226c40bd4e97e0f7f002a08f1ffe4f35ef8"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 22125,
+            "sha256": "bff48cfeb31e785f70164cd5ff1988b6fb49cd142648447098a0a9222d30b43b"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 52791,
+            "sha256": "d64360b32d749de8f1a9d34d12fd03afc6a203f192ea03ccc48f10365fa7ca31"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 7082,
+            "sha256": "a65a4afc7036444f6c624e6c5c8532f6c6336e9f3800a99e4f76ce734e4fd00f"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 36644,
+            "sha256": "b286f0dc3d0ed7c789aadb0d0a8920f3acf27ccda078cd754d1dbf030bdf5f0a"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 87292,
+            "sha256": "7f6f28ecddb9f23d5dfe9dd45ad0a99faf0eb223a1012dda8365ee211a714ad8"
+          },
+          {
+            "path": "tests/verified-state.test.ts",
+            "state": "present",
+            "size": 7872,
+            "sha256": "c0fc9427c2976e508eb550aa63f0780b25b0aa0c7e6bd994213f9028e874ac2b"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 12525,
+            "sha256": "515f5089cd89000db7d33ad8517cc0687a25abd9a4158b4c2f06cd1a40b0150d"
+          }
+        ],
+        "fingerprintHash": "006e75b14df2591f2538183e6074c1e8ca364913538ac343df766c1cd815d192"
+      }
+    },
+    {
+      "command": "npm run contract:check",
+      "startedAt": "2026-12-24T17:46:26.327Z",
+      "finishedAt": "2026-12-24T17:46:56.886Z",
+      "durationMs": 30559,
+      "exitCode": 0,
+      "status": "passed",
+      "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-6.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-6.stderr.txt",
+      "outputExcerpt": "     ✓ --json shape for \"release-notes\" is locked  491ms\n     ✓ --json shape for \"release-check\" is locked  687ms\n     ✓ --json shape for \"release-proof --only github-release --github-release-json github-release-fixture.json\" is locked  456ms\n     ✓ --json shape for \"schemastore\" is locked  432ms\n     ✓ --json shape for \"upgrade-harness\" is locked  487ms\n     ✓ --json shape for \"npm-status --package-name agentloopkit-fixture --local-version 1.0.0 --registry-json npm-registry-fixture.json\" is locked  951ms\n     ✓ --json shape for \"install-agent claude-code\" is locked  493ms\n     ✓ --json shape for \"list-templates\" is locked  886ms\n     ✓ --json shape for \"version\" is locked  1137ms\n\n Test Files  7 passed (7)\n      Tests  97 passed | 1 skipped (98)\n   Start at  18:46:26\n   Duration  29.97s (transform 419ms, setup 0ms, import 909ms, tests 50.80s, environment 0ms)",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-24T17:46:56.886Z",
+        "gitCommit": "ec184a33",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "FINAL_HANDOFF.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/loop.ts",
+          "src/cli/commands/ready.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/start.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/work-hint.ts",
+          "src/core/artifact-paths.ts",
+          "src/core/baseframe.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/evidence-map.ts",
+          "src/core/file-system.ts",
+          "src/core/github-metadata.ts",
+          "src/core/guard.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/project-detection.ts",
+          "src/core/redaction.ts",
+          "src/core/release-proof.ts",
+          "src/core/runs.ts",
+          "src/core/verified-state.ts",
+          "tests/baseframe.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/github-metadata.test.ts",
+          "tests/guard.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/runs.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/verification.test.ts",
+          "tests/verified-state.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 104199,
+            "sha256": "8eb6bc10581022e2f03ce8204f40400697044e7c59e7fdb5bd9f99c04b4787bd"
+          },
+          {
+            "path": "FINAL_HANDOFF.md",
+            "state": "present",
+            "size": 146433,
+            "sha256": "5f56788468544e275d6cd0c94dcee133e5f1ab10b82d437a39461d9dffe6e99d"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "37dee11e04769cf82e661f067a6bf61386f4b266c9e18edd47a314a9dffebea8"
+          },
+          {
+            "path": "pnpm-lock.yaml",
+            "state": "present",
+            "size": 103191,
+            "sha256": "0570edc68735ec7b5ae7b388d42737eb447faf9ac78960d38208e682a25f14ae"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "d5c02de90cc67eff6a14190f2c68318a8cb070131ecf7b3ac8d549e32b9e6132"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "966fda88b41ae1a5c9f0bf7b14c280696f213b029baa839fe8211a0db2db6c9a"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6549,
+            "sha256": "236a1955d84868448cb89c73a0bdd88965df9601a01e247e4a7360f3b16972ea"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 6685,
+            "sha256": "05ab887638764f0bf1a46176fea5b37c1a411a764bc7c39ff0dae8a0617141a0"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6475,
+            "sha256": "680b8b5cf4c3dd93adf2f5e01e72b04206826f99afd8369f9c58c89aa96009b5"
+          },
+          {
+            "path": "src/cli/commands/loop.ts",
+            "state": "present",
+            "size": 8236,
+            "sha256": "5b22fed4e38fb0599169f9da8b569a5881f57e7db29028b1fa9cd29a6becefa7"
+          },
+          {
+            "path": "src/cli/commands/ready.ts",
+            "state": "present",
+            "size": 1683,
+            "sha256": "0f130acaa95b342b8f038b58611de665d5dea42eded49cd01b9355d71e8725fd"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 2839,
+            "sha256": "d88398b81382751c9722382a2f76a23f5db9cadb760140c718863783118f6ac3"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3425,
+            "sha256": "e3a51265547e35a03fafcb24f43cf2bb369c68b5e0b98c69fea7977a7c301566"
+          },
+          {
+            "path": "src/cli/commands/start.ts",
+            "state": "present",
+            "size": 3168,
+            "sha256": "4a8354703d4a216b3849f391d881e3d25106c486223fc74c0fa115a8ca3c0952"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 10931,
+            "sha256": "0716b575775f80991fb7712889f56f1295005b1e8105f7476b0eb6e85bc4cdef"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 3961,
+            "sha256": "50a58dcc65f40a1ed0b7a05b25e44c2e60af9392901d1aa30471422b72e32877"
+          },
+          {
+            "path": "src/core/artifact-paths.ts",
+            "state": "present",
+            "size": 3073,
+            "sha256": "363cc7e0a8dd6b0a369d2f57eb1a2e4610b69c27f958dc2d0bbb1b22709dd174"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 30750,
+            "sha256": "75273f600bbbdbecacaa74795ceb30c4ef09f0071755b2727b1968b268916354"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 5731,
+            "sha256": "d2fadedebee8053f5ab30bb4ae1de8acf7d260ce863abde46b4815f22124e6ba"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 23279,
+            "sha256": "4dde3a138ba46f23f21d2546cbd60cb498f14cbd35186874f5e193a37b7e0890"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 5200,
+            "sha256": "3146a1f81b657f76ab76369458fdc402a8c7945da5e7cdecf5135a5d4df163de"
+          },
+          {
+            "path": "src/core/github-metadata.ts",
+            "state": "present",
+            "size": 11247,
+            "sha256": "45b68d40b337ece7ae25cc02da0e56c9549a652566da8be49c5857d190235ae7"
+          },
+          {
+            "path": "src/core/guard.ts",
+            "state": "present",
+            "size": 17516,
+            "sha256": "38cdfa0a6db40bfff5217d65d503c8588d5ab9b617b8be35b31716913b07eb02"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 7868,
+            "sha256": "9fa65a45caa6d40c9b05fc5c07f97012c1f2f0108c450f65320fb5b47b73d80f"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17553,
+            "sha256": "036b3a4e51af2dab32bdec8c0e6e3df8f7b830a2702f2001d73027509ea6845a"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 42152,
+            "sha256": "8acbe359b6cc09ed063112e59f945a8b38a31269e17a06c5c9928c94bb920a3e"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10451,
+            "sha256": "5527b30fa4c15d44adfc2ab5b224f27a82d3de353cf2dae94d346a4e9cef752d"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 23647,
+            "sha256": "84271ae11810fbfe8249c355198e14ebc8979017a5111024191f88cb9d677bfd"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 1303,
+            "sha256": "c23d743ee52f81e74e56366e5ec8d3201cc4c885e0f05786feef216708a8dd81"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 10396,
+            "sha256": "77e3d42cdbcd6c8d644b5c7530f07873befaba48ede3df6af9737c99c357545a"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 5678,
+            "sha256": "c2b5e13be0a0a33c412531841394743079746cadc703eb0213a0d52f72695917"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3135,
+            "sha256": "6b556aeabbb70b3bddbd0e603e708b33be1498761c56db25199d91e66c05ef6f"
+          },
+          {
+            "path": "src/core/release-proof.ts",
+            "state": "present",
+            "size": 25195,
+            "sha256": "9b9510a6fa2a243493574e2f7a7123c6fa6662bf463a8959615a9ea128177051"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 22524,
+            "sha256": "abe523d8d1386d419d911ecfa6a92eb6caf26b924935a092e695d88f98d20cb8"
+          },
+          {
+            "path": "src/core/verified-state.ts",
+            "state": "present",
+            "size": 8309,
+            "sha256": "b037ec4904e877f06ed80a9bbaf9c3b430f1ee1297cd551e8a1a1a0af88e1628"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 33111,
+            "sha256": "dd2b64a3cfff541b8c6b788cc00da5e2ff2eb2c1504a2f6bd8b5948d50961113"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 18472,
+            "sha256": "70831be0b8789b7b0c4dc5ccbf821f8a0a9b87d25c544b537e436f4c994a0035"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 7515,
+            "sha256": "7ddf2503ed121a7aac58cd936500b2bbe77f7f124fbe862387237a60b88a8377"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 21302,
+            "sha256": "c78647175170b6572c85cd6a7e56a7d2e8fb7210e4dd15e6c4eb14c254414a3d"
+          },
+          {
+            "path": "tests/github-metadata.test.ts",
+            "state": "present",
+            "size": 14733,
+            "sha256": "88de23e104320bfd02c1b6f32b91d57763a63108530485d3928aded836ab90c5"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 15298,
+            "sha256": "a707ffb70c8d5ccdc861c9ac3417e386cfff89fa504d0912d695775dcc5d4985"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 38051,
+            "sha256": "c895729ce4042b053ebba67e8b7b392fc18c83616f83ad3fe725b81721acc253"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 32942,
+            "sha256": "4bc94e899a090c6cbc99cc82265c560f726a11083d5f900c3cb6910ed9f9c297"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 34055,
+            "sha256": "ff83bb65a4c9772cdfabd736b81e7ca2c0a50f9994acb2bf5a3ded703f23e4e6"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 2237,
+            "sha256": "17ea074a5555ffe8ed6c6a04e4a7300e631dac8cdbf7d838c1e6fde057e95def"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 15819,
+            "sha256": "1427114e43b0514de1618b8bb49e1bad2db19570a25da4377704010cc351377a"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 3695,
+            "sha256": "ac9199e220f07db3df60f09c2f3f599b043c30643fba8f0363b489f23628e154"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 25029,
+            "sha256": "9730141201188435926468f6d1942226c40bd4e97e0f7f002a08f1ffe4f35ef8"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 22125,
+            "sha256": "bff48cfeb31e785f70164cd5ff1988b6fb49cd142648447098a0a9222d30b43b"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 52791,
+            "sha256": "d64360b32d749de8f1a9d34d12fd03afc6a203f192ea03ccc48f10365fa7ca31"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 7082,
+            "sha256": "a65a4afc7036444f6c624e6c5c8532f6c6336e9f3800a99e4f76ce734e4fd00f"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 36644,
+            "sha256": "b286f0dc3d0ed7c789aadb0d0a8920f3acf27ccda078cd754d1dbf030bdf5f0a"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 87292,
+            "sha256": "7f6f28ecddb9f23d5dfe9dd45ad0a99faf0eb223a1012dda8365ee211a714ad8"
+          },
+          {
+            "path": "tests/verified-state.test.ts",
+            "state": "present",
+            "size": 7872,
+            "sha256": "c0fc9427c2976e508eb550aa63f0780b25b0aa0c7e6bd994213f9028e874ac2b"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 12525,
+            "sha256": "515f5089cd89000db7d33ad8517cc0687a25abd9a4158b4c2f06cd1a40b0150d"
+          }
+        ],
+        "fingerprintHash": "006e75b14df2591f2538183e6074c1e8ca364913538ac343df766c1cd815d192"
+      }
+    },
+    {
+      "command": "npm run check:public-docs",
+      "startedAt": "2026-12-24T17:46:57.354Z",
+      "finishedAt": "2026-12-24T17:46:57.649Z",
+      "durationMs": 295,
+      "exitCode": 0,
+      "status": "passed",
+      "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-7.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-7.stderr.txt",
+      "outputExcerpt": "\n> agentloopkit@1.2.3 check:public-docs\n> node scripts/public-docs-hygiene.mjs\n\n# AgentLoopKit Public Docs Hygiene\nVersion: 1.2.3\nPublic docs checked: 84\nRepo harness files checked: 2\nPublic docs hygiene passed.",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-24T17:46:57.649Z",
+        "gitCommit": "ec184a33",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "FINAL_HANDOFF.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/loop.ts",
+          "src/cli/commands/ready.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/start.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/work-hint.ts",
+          "src/core/artifact-paths.ts",
+          "src/core/baseframe.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/evidence-map.ts",
+          "src/core/file-system.ts",
+          "src/core/github-metadata.ts",
+          "src/core/guard.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/project-detection.ts",
+          "src/core/redaction.ts",
+          "src/core/release-proof.ts",
+          "src/core/runs.ts",
+          "src/core/verified-state.ts",
+          "tests/baseframe.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/github-metadata.test.ts",
+          "tests/guard.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/runs.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/verification.test.ts",
+          "tests/verified-state.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 104199,
+            "sha256": "8eb6bc10581022e2f03ce8204f40400697044e7c59e7fdb5bd9f99c04b4787bd"
+          },
+          {
+            "path": "FINAL_HANDOFF.md",
+            "state": "present",
+            "size": 146433,
+            "sha256": "5f56788468544e275d6cd0c94dcee133e5f1ab10b82d437a39461d9dffe6e99d"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "37dee11e04769cf82e661f067a6bf61386f4b266c9e18edd47a314a9dffebea8"
+          },
+          {
+            "path": "pnpm-lock.yaml",
+            "state": "present",
+            "size": 103191,
+            "sha256": "0570edc68735ec7b5ae7b388d42737eb447faf9ac78960d38208e682a25f14ae"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "d5c02de90cc67eff6a14190f2c68318a8cb070131ecf7b3ac8d549e32b9e6132"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "966fda88b41ae1a5c9f0bf7b14c280696f213b029baa839fe8211a0db2db6c9a"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6549,
+            "sha256": "236a1955d84868448cb89c73a0bdd88965df9601a01e247e4a7360f3b16972ea"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 6685,
+            "sha256": "05ab887638764f0bf1a46176fea5b37c1a411a764bc7c39ff0dae8a0617141a0"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6475,
+            "sha256": "680b8b5cf4c3dd93adf2f5e01e72b04206826f99afd8369f9c58c89aa96009b5"
+          },
+          {
+            "path": "src/cli/commands/loop.ts",
+            "state": "present",
+            "size": 8236,
+            "sha256": "5b22fed4e38fb0599169f9da8b569a5881f57e7db29028b1fa9cd29a6becefa7"
+          },
+          {
+            "path": "src/cli/commands/ready.ts",
+            "state": "present",
+            "size": 1683,
+            "sha256": "0f130acaa95b342b8f038b58611de665d5dea42eded49cd01b9355d71e8725fd"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 2839,
+            "sha256": "d88398b81382751c9722382a2f76a23f5db9cadb760140c718863783118f6ac3"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3425,
+            "sha256": "e3a51265547e35a03fafcb24f43cf2bb369c68b5e0b98c69fea7977a7c301566"
+          },
+          {
+            "path": "src/cli/commands/start.ts",
+            "state": "present",
+            "size": 3168,
+            "sha256": "4a8354703d4a216b3849f391d881e3d25106c486223fc74c0fa115a8ca3c0952"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 10931,
+            "sha256": "0716b575775f80991fb7712889f56f1295005b1e8105f7476b0eb6e85bc4cdef"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 3961,
+            "sha256": "50a58dcc65f40a1ed0b7a05b25e44c2e60af9392901d1aa30471422b72e32877"
+          },
+          {
+            "path": "src/core/artifact-paths.ts",
+            "state": "present",
+            "size": 3073,
+            "sha256": "363cc7e0a8dd6b0a369d2f57eb1a2e4610b69c27f958dc2d0bbb1b22709dd174"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 30750,
+            "sha256": "75273f600bbbdbecacaa74795ceb30c4ef09f0071755b2727b1968b268916354"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 5731,
+            "sha256": "d2fadedebee8053f5ab30bb4ae1de8acf7d260ce863abde46b4815f22124e6ba"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 23279,
+            "sha256": "4dde3a138ba46f23f21d2546cbd60cb498f14cbd35186874f5e193a37b7e0890"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 5200,
+            "sha256": "3146a1f81b657f76ab76369458fdc402a8c7945da5e7cdecf5135a5d4df163de"
+          },
+          {
+            "path": "src/core/github-metadata.ts",
+            "state": "present",
+            "size": 11247,
+            "sha256": "45b68d40b337ece7ae25cc02da0e56c9549a652566da8be49c5857d190235ae7"
+          },
+          {
+            "path": "src/core/guard.ts",
+            "state": "present",
+            "size": 17516,
+            "sha256": "38cdfa0a6db40bfff5217d65d503c8588d5ab9b617b8be35b31716913b07eb02"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 7868,
+            "sha256": "9fa65a45caa6d40c9b05fc5c07f97012c1f2f0108c450f65320fb5b47b73d80f"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17553,
+            "sha256": "036b3a4e51af2dab32bdec8c0e6e3df8f7b830a2702f2001d73027509ea6845a"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 42152,
+            "sha256": "8acbe359b6cc09ed063112e59f945a8b38a31269e17a06c5c9928c94bb920a3e"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10451,
+            "sha256": "5527b30fa4c15d44adfc2ab5b224f27a82d3de353cf2dae94d346a4e9cef752d"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 23647,
+            "sha256": "84271ae11810fbfe8249c355198e14ebc8979017a5111024191f88cb9d677bfd"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 1303,
+            "sha256": "c23d743ee52f81e74e56366e5ec8d3201cc4c885e0f05786feef216708a8dd81"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 10396,
+            "sha256": "77e3d42cdbcd6c8d644b5c7530f07873befaba48ede3df6af9737c99c357545a"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 5678,
+            "sha256": "c2b5e13be0a0a33c412531841394743079746cadc703eb0213a0d52f72695917"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3135,
+            "sha256": "6b556aeabbb70b3bddbd0e603e708b33be1498761c56db25199d91e66c05ef6f"
+          },
+          {
+            "path": "src/core/release-proof.ts",
+            "state": "present",
+            "size": 25195,
+            "sha256": "9b9510a6fa2a243493574e2f7a7123c6fa6662bf463a8959615a9ea128177051"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 22524,
+            "sha256": "abe523d8d1386d419d911ecfa6a92eb6caf26b924935a092e695d88f98d20cb8"
+          },
+          {
+            "path": "src/core/verified-state.ts",
+            "state": "present",
+            "size": 8309,
+            "sha256": "b037ec4904e877f06ed80a9bbaf9c3b430f1ee1297cd551e8a1a1a0af88e1628"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 33111,
+            "sha256": "dd2b64a3cfff541b8c6b788cc00da5e2ff2eb2c1504a2f6bd8b5948d50961113"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 18472,
+            "sha256": "70831be0b8789b7b0c4dc5ccbf821f8a0a9b87d25c544b537e436f4c994a0035"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 7515,
+            "sha256": "7ddf2503ed121a7aac58cd936500b2bbe77f7f124fbe862387237a60b88a8377"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 21302,
+            "sha256": "c78647175170b6572c85cd6a7e56a7d2e8fb7210e4dd15e6c4eb14c254414a3d"
+          },
+          {
+            "path": "tests/github-metadata.test.ts",
+            "state": "present",
+            "size": 14733,
+            "sha256": "88de23e104320bfd02c1b6f32b91d57763a63108530485d3928aded836ab90c5"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 15298,
+            "sha256": "a707ffb70c8d5ccdc861c9ac3417e386cfff89fa504d0912d695775dcc5d4985"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 38051,
+            "sha256": "c895729ce4042b053ebba67e8b7b392fc18c83616f83ad3fe725b81721acc253"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 32942,
+            "sha256": "4bc94e899a090c6cbc99cc82265c560f726a11083d5f900c3cb6910ed9f9c297"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 34055,
+            "sha256": "ff83bb65a4c9772cdfabd736b81e7ca2c0a50f9994acb2bf5a3ded703f23e4e6"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 2237,
+            "sha256": "17ea074a5555ffe8ed6c6a04e4a7300e631dac8cdbf7d838c1e6fde057e95def"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 15819,
+            "sha256": "1427114e43b0514de1618b8bb49e1bad2db19570a25da4377704010cc351377a"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 3695,
+            "sha256": "ac9199e220f07db3df60f09c2f3f599b043c30643fba8f0363b489f23628e154"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 25029,
+            "sha256": "9730141201188435926468f6d1942226c40bd4e97e0f7f002a08f1ffe4f35ef8"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 22125,
+            "sha256": "bff48cfeb31e785f70164cd5ff1988b6fb49cd142648447098a0a9222d30b43b"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 52791,
+            "sha256": "d64360b32d749de8f1a9d34d12fd03afc6a203f192ea03ccc48f10365fa7ca31"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 7082,
+            "sha256": "a65a4afc7036444f6c624e6c5c8532f6c6336e9f3800a99e4f76ce734e4fd00f"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 36644,
+            "sha256": "b286f0dc3d0ed7c789aadb0d0a8920f3acf27ccda078cd754d1dbf030bdf5f0a"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 87292,
+            "sha256": "7f6f28ecddb9f23d5dfe9dd45ad0a99faf0eb223a1012dda8365ee211a714ad8"
+          },
+          {
+            "path": "tests/verified-state.test.ts",
+            "state": "present",
+            "size": 7872,
+            "sha256": "c0fc9427c2976e508eb550aa63f0780b25b0aa0c7e6bd994213f9028e874ac2b"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 12525,
+            "sha256": "515f5089cd89000db7d33ad8517cc0687a25abd9a4158b4c2f06cd1a40b0150d"
+          }
+        ],
+        "fingerprintHash": "006e75b14df2591f2538183e6074c1e8ca364913538ac343df766c1cd815d192"
+      }
+    },
+    {
+      "command": "npm run check:links",
+      "startedAt": "2026-12-24T17:46:57.989Z",
+      "finishedAt": "2026-12-24T17:46:59.381Z",
+      "durationMs": 1392,
+      "exitCode": 0,
+      "status": "passed",
+      "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-8.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-8.stderr.txt",
+      "outputExcerpt": "\n> agentloopkit@1.2.3 check:links\n> tsx scripts/check-markdown-links.ts\n\nMarkdown links OK (5267 file(s) checked).",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-24T17:46:59.381Z",
+        "gitCommit": "ec184a33",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "FINAL_HANDOFF.md",
+          "package.json",
+          "pnpm-lock.yaml",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/loop.ts",
+          "src/cli/commands/ready.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/start.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/work-hint.ts",
+          "src/core/artifact-paths.ts",
+          "src/core/baseframe.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/evidence-map.ts",
+          "src/core/file-system.ts",
+          "src/core/github-metadata.ts",
+          "src/core/guard.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/project-detection.ts",
+          "src/core/redaction.ts",
+          "src/core/release-proof.ts",
+          "src/core/runs.ts",
+          "src/core/verified-state.ts",
+          "tests/baseframe.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/github-metadata.test.ts",
+          "tests/guard.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/runs.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/verification.test.ts",
+          "tests/verified-state.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 104199,
+            "sha256": "8eb6bc10581022e2f03ce8204f40400697044e7c59e7fdb5bd9f99c04b4787bd"
+          },
+          {
+            "path": "FINAL_HANDOFF.md",
+            "state": "present",
+            "size": 146433,
+            "sha256": "5f56788468544e275d6cd0c94dcee133e5f1ab10b82d437a39461d9dffe6e99d"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "37dee11e04769cf82e661f067a6bf61386f4b266c9e18edd47a314a9dffebea8"
+          },
+          {
+            "path": "pnpm-lock.yaml",
+            "state": "present",
+            "size": 103191,
+            "sha256": "0570edc68735ec7b5ae7b388d42737eb447faf9ac78960d38208e682a25f14ae"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "d5c02de90cc67eff6a14190f2c68318a8cb070131ecf7b3ac8d549e32b9e6132"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "966fda88b41ae1a5c9f0bf7b14c280696f213b029baa839fe8211a0db2db6c9a"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6549,
+            "sha256": "236a1955d84868448cb89c73a0bdd88965df9601a01e247e4a7360f3b16972ea"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 6685,
+            "sha256": "05ab887638764f0bf1a46176fea5b37c1a411a764bc7c39ff0dae8a0617141a0"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6475,
+            "sha256": "680b8b5cf4c3dd93adf2f5e01e72b04206826f99afd8369f9c58c89aa96009b5"
+          },
+          {
+            "path": "src/cli/commands/loop.ts",
+            "state": "present",
+            "size": 8236,
+            "sha256": "5b22fed4e38fb0599169f9da8b569a5881f57e7db29028b1fa9cd29a6becefa7"
+          },
+          {
+            "path": "src/cli/commands/ready.ts",
+            "state": "present",
+            "size": 1683,
+            "sha256": "0f130acaa95b342b8f038b58611de665d5dea42eded49cd01b9355d71e8725fd"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 2839,
+            "sha256": "d88398b81382751c9722382a2f76a23f5db9cadb760140c718863783118f6ac3"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3425,
+            "sha256": "e3a51265547e35a03fafcb24f43cf2bb369c68b5e0b98c69fea7977a7c301566"
+          },
+          {
+            "path": "src/cli/commands/start.ts",
+            "state": "present",
+            "size": 3168,
+            "sha256": "4a8354703d4a216b3849f391d881e3d25106c486223fc74c0fa115a8ca3c0952"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 10931,
+            "sha256": "0716b575775f80991fb7712889f56f1295005b1e8105f7476b0eb6e85bc4cdef"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 3961,
+            "sha256": "50a58dcc65f40a1ed0b7a05b25e44c2e60af9392901d1aa30471422b72e32877"
+          },
+          {
+            "path": "src/core/artifact-paths.ts",
+            "state": "present",
+            "size": 3073,
+            "sha256": "363cc7e0a8dd6b0a369d2f57eb1a2e4610b69c27f958dc2d0bbb1b22709dd174"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 30750,
+            "sha256": "75273f600bbbdbecacaa74795ceb30c4ef09f0071755b2727b1968b268916354"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 5731,
+            "sha256": "d2fadedebee8053f5ab30bb4ae1de8acf7d260ce863abde46b4815f22124e6ba"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 23279,
+            "sha256": "4dde3a138ba46f23f21d2546cbd60cb498f14cbd35186874f5e193a37b7e0890"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 5200,
+            "sha256": "3146a1f81b657f76ab76369458fdc402a8c7945da5e7cdecf5135a5d4df163de"
+          },
+          {
+            "path": "src/core/github-metadata.ts",
+            "state": "present",
+            "size": 11247,
+            "sha256": "45b68d40b337ece7ae25cc02da0e56c9549a652566da8be49c5857d190235ae7"
+          },
+          {
+            "path": "src/core/guard.ts",
+            "state": "present",
+            "size": 17516,
+            "sha256": "38cdfa0a6db40bfff5217d65d503c8588d5ab9b617b8be35b31716913b07eb02"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 7868,
+            "sha256": "9fa65a45caa6d40c9b05fc5c07f97012c1f2f0108c450f65320fb5b47b73d80f"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17553,
+            "sha256": "036b3a4e51af2dab32bdec8c0e6e3df8f7b830a2702f2001d73027509ea6845a"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 42152,
+            "sha256": "8acbe359b6cc09ed063112e59f945a8b38a31269e17a06c5c9928c94bb920a3e"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10451,
+            "sha256": "5527b30fa4c15d44adfc2ab5b224f27a82d3de353cf2dae94d346a4e9cef752d"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 23647,
+            "sha256": "84271ae11810fbfe8249c355198e14ebc8979017a5111024191f88cb9d677bfd"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 1303,
+            "sha256": "c23d743ee52f81e74e56366e5ec8d3201cc4c885e0f05786feef216708a8dd81"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 10396,
+            "sha256": "77e3d42cdbcd6c8d644b5c7530f07873befaba48ede3df6af9737c99c357545a"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 5678,
+            "sha256": "c2b5e13be0a0a33c412531841394743079746cadc703eb0213a0d52f72695917"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3135,
+            "sha256": "6b556aeabbb70b3bddbd0e603e708b33be1498761c56db25199d91e66c05ef6f"
+          },
+          {
+            "path": "src/core/release-proof.ts",
+            "state": "present",
+            "size": 25195,
+            "sha256": "9b9510a6fa2a243493574e2f7a7123c6fa6662bf463a8959615a9ea128177051"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 22524,
+            "sha256": "abe523d8d1386d419d911ecfa6a92eb6caf26b924935a092e695d88f98d20cb8"
+          },
+          {
+            "path": "src/core/verified-state.ts",
+            "state": "present",
+            "size": 8309,
+            "sha256": "b037ec4904e877f06ed80a9bbaf9c3b430f1ee1297cd551e8a1a1a0af88e1628"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 33111,
+            "sha256": "dd2b64a3cfff541b8c6b788cc00da5e2ff2eb2c1504a2f6bd8b5948d50961113"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 18472,
+            "sha256": "70831be0b8789b7b0c4dc5ccbf821f8a0a9b87d25c544b537e436f4c994a0035"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 7515,
+            "sha256": "7ddf2503ed121a7aac58cd936500b2bbe77f7f124fbe862387237a60b88a8377"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 21302,
+            "sha256": "c78647175170b6572c85cd6a7e56a7d2e8fb7210e4dd15e6c4eb14c254414a3d"
+          },
+          {
+            "path": "tests/github-metadata.test.ts",
+            "state": "present",
+            "size": 14733,
+            "sha256": "88de23e104320bfd02c1b6f32b91d57763a63108530485d3928aded836ab90c5"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 15298,
+            "sha256": "a707ffb70c8d5ccdc861c9ac3417e386cfff89fa504d0912d695775dcc5d4985"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 38051,
+            "sha256": "c895729ce4042b053ebba67e8b7b392fc18c83616f83ad3fe725b81721acc253"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 32942,
+            "sha256": "4bc94e899a090c6cbc99cc82265c560f726a11083d5f900c3cb6910ed9f9c297"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 34055,
+            "sha256": "ff83bb65a4c9772cdfabd736b81e7ca2c0a50f9994acb2bf5a3ded703f23e4e6"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 2237,
+            "sha256": "17ea074a5555ffe8ed6c6a04e4a7300e631dac8cdbf7d838c1e6fde057e95def"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 15819,
+            "sha256": "1427114e43b0514de1618b8bb49e1bad2db19570a25da4377704010cc351377a"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 3695,
+            "sha256": "ac9199e220f07db3df60f09c2f3f599b043c30643fba8f0363b489f23628e154"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 25029,
+            "sha256": "9730141201188435926468f6d1942226c40bd4e97e0f7f002a08f1ffe4f35ef8"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 22125,
+            "sha256": "bff48cfeb31e785f70164cd5ff1988b6fb49cd142648447098a0a9222d30b43b"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 52791,
+            "sha256": "d64360b32d749de8f1a9d34d12fd03afc6a203f192ea03ccc48f10365fa7ca31"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 7082,
+            "sha256": "a65a4afc7036444f6c624e6c5c8532f6c6336e9f3800a99e4f76ce734e4fd00f"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 36644,
+            "sha256": "b286f0dc3d0ed7c789aadb0d0a8920f3acf27ccda078cd754d1dbf030bdf5f0a"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 87292,
+            "sha256": "7f6f28ecddb9f23d5dfe9dd45ad0a99faf0eb223a1012dda8365ee211a714ad8"
+          },
+          {
+            "path": "tests/verified-state.test.ts",
+            "state": "present",
+            "size": 7872,
+            "sha256": "c0fc9427c2976e508eb550aa63f0780b25b0aa0c7e6bd994213f9028e874ac2b"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 12525,
+            "sha256": "515f5089cd89000db7d33ad8517cc0687a25abd9a4158b4c2f06cd1a40b0150d"
+          }
+        ],
+        "fingerprintHash": "006e75b14df2591f2538183e6074c1e8ca364913538ac343df766c1cd815d192"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "evt-20261224-091453-session-started-001",
+      "type": "session_started",
+      "timestamp": "2026-12-24T09:14:53.133Z",
+      "title": "Session started",
+      "metadata": {
+        "git": {
+          "branch": "fix/marathon-pass1-security-and-bugs",
+          "commit": "ec184a33",
+          "dirty": true,
+          "changedFiles": [
+            ".agentloop/tasks/2026-12-24-fix-pass-1-2-security-and-reliability-bugs-v1-2-3.md",
+            ".baseframe/evidence/agentloopkit-marathon-01/agentloopkit-task.json",
+            ".baseframe/evidence/agentloopkit-marathon-01/projscan-assessment.json"
+          ]
+        },
+        "packageManager": "pnpm"
+      }
+    },
+    {
+      "id": "evt-20261224-091453-verification-started-002",
+      "type": "verification_started",
+      "timestamp": "2026-12-24T09:14:53.398Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npm run typecheck"
+      }
+    },
+    {
+      "id": "evt-20261224-091503-verification-passed-003",
+      "type": "verification_passed",
+      "timestamp": "2026-12-24T09:15:03.535Z",
+      "title": "Verification passed",
+      "metadata": {
+        "command": "npm run typecheck",
+        "exitCode": 0,
+        "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-1.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-1.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261224-091504-verification-started-004",
+      "type": "verification_started",
+      "timestamp": "2026-12-24T09:15:04.786Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npm run lint"
+      }
+    },
+    {
+      "id": "evt-20261224-091516-verification-passed-005",
+      "type": "verification_passed",
+      "timestamp": "2026-12-24T09:15:16.786Z",
+      "title": "Verification passed",
+      "metadata": {
+        "command": "npm run lint",
+        "exitCode": 0,
+        "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-2.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-2.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261224-091517-verification-started-006",
+      "type": "verification_started",
+      "timestamp": "2026-12-24T09:15:17.809Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npm run build"
+      }
+    },
+    {
+      "id": "evt-20261224-091526-verification-passed-007",
+      "type": "verification_passed",
+      "timestamp": "2026-12-24T09:15:26.843Z",
+      "title": "Verification passed",
+      "metadata": {
+        "command": "npm run build",
+        "exitCode": 0,
+        "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-3.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-3.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261224-091528-verification-started-008",
+      "type": "verification_started",
+      "timestamp": "2026-12-24T09:15:28.300Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npm run test:unit"
+      }
+    },
+    {
+      "id": "evt-20261224-091829-verification-passed-009",
+      "type": "verification_passed",
+      "timestamp": "2026-12-24T09:18:29.714Z",
+      "title": "Verification passed",
+      "metadata": {
+        "command": "npm run test:unit",
+        "exitCode": 0,
+        "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-4.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-4.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261224-091831-verification-started-010",
+      "type": "verification_started",
+      "timestamp": "2026-12-24T09:18:31.130Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npm run contract:check"
+      }
+    },
+    {
+      "id": "evt-20261224-091945-verification-failed-011",
+      "type": "verification_failed",
+      "timestamp": "2026-12-24T09:19:45.478Z",
+      "title": "Verification failed",
+      "metadata": {
+        "command": "npm run contract:check",
+        "exitCode": 1,
+        "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-5.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-5.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261224-174626-verification-started-012",
+      "type": "verification_started",
+      "timestamp": "2026-12-24T17:46:26.315Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npm run contract:check"
+      }
+    },
+    {
+      "id": "evt-20261224-174656-verification-passed-013",
+      "type": "verification_passed",
+      "timestamp": "2026-12-24T17:46:56.886Z",
+      "title": "Verification passed",
+      "metadata": {
+        "command": "npm run contract:check",
+        "exitCode": 0,
+        "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-6.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-6.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261224-174657-verification-started-014",
+      "type": "verification_started",
+      "timestamp": "2026-12-24T17:46:57.347Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npm run check:public-docs"
+      }
+    },
+    {
+      "id": "evt-20261224-174657-verification-passed-015",
+      "type": "verification_passed",
+      "timestamp": "2026-12-24T17:46:57.649Z",
+      "title": "Verification passed",
+      "metadata": {
+        "command": "npm run check:public-docs",
+        "exitCode": 0,
+        "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-7.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-7.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261224-174657-verification-started-016",
+      "type": "verification_started",
+      "timestamp": "2026-12-24T17:46:57.980Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npm run check:links"
+      }
+    },
+    {
+      "id": "evt-20261224-174659-verification-passed-017",
+      "type": "verification_passed",
+      "timestamp": "2026-12-24T17:46:59.381Z",
+      "title": "Verification passed",
+      "metadata": {
+        "command": "npm run check:links",
+        "exitCode": 0,
+        "stdoutPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-8.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3/verification-8.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261224-174659-report-generated-018",
+      "type": "report_generated",
+      "timestamp": "2026-12-24T17:46:59.956Z",
+      "title": "Report generated",
+      "metadata": {
+        "path": ".agentflight/reports/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3-proof.md",
+        "readiness": {
+          "state": "ready_for_review",
+          "label": "Ready for review",
+          "riskLevel": "medium",
+          "changedFiles": 55,
+          "verificationPassed": 7,
+          "verificationFailed": 1
+        }
+      }
+    },
+    {
+      "id": "evt-20261224-174659-replay-generated-019",
+      "type": "replay_generated",
+      "timestamp": "2026-12-24T17:46:59.956Z",
+      "title": "Replay generated",
+      "metadata": {
+        "path": ".agentflight/reports/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3-replay.html",
+        "readiness": {
+          "state": "ready_for_review",
+          "label": "Ready for review",
+          "riskLevel": "medium",
+          "changedFiles": 55,
+          "verificationPassed": 7,
+          "verificationFailed": 1
+        }
+      }
+    },
+    {
+      "id": "evt-20261224-174659-resume-generated-020",
+      "type": "resume_generated",
+      "timestamp": "2026-12-24T17:46:59.956Z",
+      "title": "Resume prompt generated",
+      "metadata": {
+        "path": ".agentflight/current/resume-prompt.md"
+      }
+    },
+    {
+      "id": "evt-20261224-174659-baseframe-result-generated-021",
+      "type": "baseframe_result_generated",
+      "timestamp": "2026-12-24T17:46:59.956Z",
+      "title": "Baseframe result generated",
+      "metadata": {
+        "path": ".baseframe/evidence/agentloopkit-marathon-01/agentflight-result.json",
+        "readiness": "ready_for_review",
+        "taskId": "agentloopkit-marathon-01"
+      }
+    },
+    {
+      "id": "evt-20261224-174659-review-passport-generated-022",
+      "type": "review_passport_generated",
+      "timestamp": "2026-12-24T17:46:59.956Z",
+      "title": "Review Passport generated",
+      "metadata": {
+        "path": ".agentflight/reports/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3-review-passport.json",
+        "markdownPath": ".agentflight/reports/af-20261224-091453-fix-pass-1-2-security-and-reliability-bugs-v1-2-3-review-passport.md",
+        "readiness": "ready_for_review"
+      }
+    }
+  ],
+  "tools": {
+    "projscan": {
+      "available": true,
+      "version": "5.0.3",
+      "summary": "ProjScan available for repo intelligence and risk analysis.",
+      "warnings": []
+    },
+    "agentloopkit": {
+      "available": true,
+      "version": "1.2.0",
+      "summary": "Using active AgentLoopKit task. Active task: .agentloop/tasks/2026-12-24-fix-pass-1-2-security-and-reliability-bugs-v1-2-3.md",
+      "taskLinked": true,
+      "warnings": []
+    }
+  },
+  "baseRef": "main",
+  "baseframeIntegration": {
+    "schemaVersion": "1.0",
+    "taskId": "agentloopkit-marathon-01",
+    "projscanAssessmentPath": ".baseframe/evidence/agentloopkit-marathon-01/projscan-assessment.json",
+    "agentloopkitTaskPath": ".baseframe/evidence/agentloopkit-marathon-01/agentloopkit-task.json",
+    "expectedScope": {
+      "allowedPaths": [
+        ".agentflight/config.json",
+        ".agentflight/current/session.json",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-1.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-2.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-3.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-4.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-5.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-6.claim",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stdout.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stderr.txt",
+        ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stdout.txt",
+        ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.json",
+        ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.md",
+        ".agentflight/sessions/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo.json",
+        ".agentloop/tasks/2026-12-24-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloopkit.md",
+        ".baseframe/agent-workflow.json",
+        ".baseframe/config.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentflight-result.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentloopkit-task.json",
+        ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/projscan-assessment.json",
+        ".github/workflows/baseframe-gate.yml",
+        ".veris/.gitignore",
+        ".veris/config.json",
+        "AGENTS.md",
+        "eslint.config.js",
+        "package.json",
+        "src/core/status.ts",
+        "src/core/verification.ts",
+        "src/**",
+        "tests/**",
+        "CHANGELOG.md",
+        "ROADMAP.md",
+        "FINAL_HANDOFF.md",
+        "pnpm-lock.yaml",
+        "server.json"
+      ],
+      "excludedPaths": [
+        ".github/workflows/**"
+      ]
+    },
+    "requiredVerification": [
+      {
+        "id": "VG-1",
+        "command": "npm run typecheck",
+        "reason": "Explicit task verification command.",
+        "required": true
+      },
+      {
+        "id": "VG-2",
+        "command": "npm run lint",
+        "reason": "Explicit task verification command.",
+        "required": true
+      },
+      {
+        "id": "VG-3",
+        "command": "npm run build",
+        "reason": "Explicit task verification command.",
+        "required": true
+      },
+      {
+        "id": "VG-4",
+        "command": "npm run test:unit",
+        "reason": "Explicit task verification command.",
+        "required": true
+      },
+      {
+        "id": "VG-5",
+        "command": "npm run contract:check",
+        "reason": "Explicit task verification command.",
+        "required": true
+      },
+      {
+        "id": "VG-6",
+        "command": "npm run check:public-docs",
+        "reason": "Explicit task verification command.",
+        "required": true
+      },
+      {
+        "id": "VG-7",
+        "command": "npm run check:links",
+        "reason": "Explicit task verification command.",
+        "required": true
+      },
+      {
+        "id": "VG-8",
+        "command": "projscan doctor --format json",
+        "reason": "Proof-card verification for Resolve preflight coordination signal.",
+        "required": false
+      },
+      {
+        "id": "VG-9",
+        "command": "npm test",
+        "reason": "Proof-card verification for Install lifecycle script present: prepublishOnly.",
+        "required": false
+      },
+      {
+        "id": "VG-10",
+        "command": "projscan bug-hunt --format json",
+        "reason": "Proof-card verification for Resolve preflight coordination signal.",
+        "required": false
+      },
+      {
+        "id": "VG-11",
+        "command": "projscan preflight --mode before_commit --format json",
+        "reason": "Proof-card verification for Resolve preflight coordination signal.",
+        "required": false
+      },
+      {
+        "id": "VG-12",
+        "command": "projscan file src/core/status.ts --format json",
+        "reason": "Proof-card verification for Hotspot src/core/status.ts.",
+        "required": false
+      },
+      {
+        "id": "VG-13",
+        "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/status.ts\" --format json",
+        "reason": "Proof-card verification for Hotspot src/core/status.ts.",
+        "required": false
+      },
+      {
+        "id": "VG-14",
+        "command": "projscan quality-scorecard --format json",
+        "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+        "required": false
+      },
+      {
+        "id": "VG-15",
+        "command": "projscan file src/core/verification.ts --format json",
+        "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+        "required": false
+      },
+      {
+        "id": "VG-16",
+        "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/verification.ts\" --format json",
+        "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+        "required": false
+      },
+      {
+        "id": "VG-17",
+        "command": "projscan assess --mode fix-first --format json",
+        "reason": "ProjScan assessment follow-up.",
+        "required": false
+      }
+    ],
+    "importedReviewFocus": [
+      {
+        "path": ".agentflight/config.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/current/session.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-1.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-2.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-3.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-4.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-5.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-6.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.md",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/sessions/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentloop/tasks/2026-12-24-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloopkit.md",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".baseframe/agent-workflow.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".baseframe/config.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentflight-result.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentloopkit-task.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/projscan-assessment.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".github/workflows/baseframe-gate.yml",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".veris/.gitignore",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".veris/config.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": "AGENTS.md",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": "eslint.config.js",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": "package.json",
+        "priority": "high",
+        "reasons": [
+          "Install lifecycle script present: prepublishOnly",
+          "The package manifest defines \"prepublishOnly\": \"node scripts/prepublish-check.mjs && npm run typecheck && npm test && npm run build\". Install lifecycle scripts execute during dependency installation and are a common supply-chain execution path; verify this script before release or install.",
+          "Resolve preflight supply-chain signal",
+          "Supply-chain gate flags supply-chain-lifecycle-prepublishOnly: Install lifecycle script present: prepublishOnly"
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": "src/core/status.ts",
+        "priority": "high",
+        "reasons": [
+          "Hotspot src/core/status.ts",
+          "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": "src/core/verification.ts",
+        "priority": "high",
+        "reasons": [
+          "Hotspot src/core/verification.ts",
+          "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+        ],
+        "source": "projscan"
+      },
+      {
+        "path": ".agentflight/config.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/current/session.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-1.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-2.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-3.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-4.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-5.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/.verification-6.claim",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-1.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-2.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-3.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-4.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-5.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stderr.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/evidence/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo/verification-6.stdout.txt",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/reports/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo-review-passport.md",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentflight/sessions/af-20261224-075718-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloo.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".agentloop/tasks/2026-12-24-dogfood-baseframe-verify-suite-and-merge-gate-action-on-agentloopkit.md",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".baseframe/agent-workflow.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".baseframe/config.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentflight-result.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentloopkit-task.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/projscan-assessment.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".github/workflows/baseframe-gate.yml",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".veris/.gitignore",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": ".veris/config.json",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": "AGENTS.md",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": "eslint.config.js",
+        "priority": "high",
+        "reasons": [
+          "Resolve preflight coordination signal",
+          "Swarm collision risk across 2 in-flight worktrees: 2 high / 0 medium. Run `projscan coordinate` before merging."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": "package.json",
+        "priority": "high",
+        "reasons": [
+          "Install lifecycle script present: prepublishOnly",
+          "The package manifest defines \"prepublishOnly\": \"node scripts/prepublish-check.mjs && npm run typecheck && npm test && npm run build\". Install lifecycle scripts execute during dependency installation and are a common supply-chain execution path; verify this script before release or install.",
+          "Resolve preflight supply-chain signal",
+          "Supply-chain gate flags supply-chain-lifecycle-prepublishOnly: Install lifecycle script present: prepublishOnly"
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": "src/core/status.ts",
+        "priority": "high",
+        "reasons": [
+          "Hotspot src/core/status.ts",
+          "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+        ],
+        "source": "agentloopkit"
+      },
+      {
+        "path": "src/core/verification.ts",
+        "priority": "high",
+        "reasons": [
+          "Hotspot src/core/verification.ts",
+          "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+        ],
+        "source": "agentloopkit"
+      }
+    ]
+  }
+}

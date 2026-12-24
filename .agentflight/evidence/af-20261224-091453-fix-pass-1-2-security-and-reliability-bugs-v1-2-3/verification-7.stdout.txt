@@ -1,0 +1,9 @@
+
+> agentloopkit@1.2.3 check:public-docs
+> node scripts/public-docs-hygiene.mjs
+
+# AgentLoopKit Public Docs Hygiene
+Version: 1.2.3
+Public docs checked: 84
+Repo harness files checked: 2
+Public docs hygiene passed.

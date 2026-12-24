@@ -1,0 +1,107 @@
+
+> agentloopkit@1.2.3 contract:check
+> vitest run tests/contract tests/stable-surface.test.ts tests/stability-docs.test.ts
+
+
+ RUN  v4.1.8 /Users/abhi/Local dev folder/dev tools/AgentLoopKit
+
+ ✓ tests/stability-docs.test.ts (5 tests) 6ms
+ ✓ tests/contract/config-schema.contract.test.ts (1 test) 6ms
+ ✓ tests/contract/mcp-tools.contract.test.ts (1 test) 3ms
+ ✓ tests/stable-surface.test.ts (2 tests) 874ms
+     ✓ every stable command appears in top-level --help  871ms
+ ✓ tests/contract/shape.test.ts (1 test) 2ms
+ ✓ tests/contract/cli-help.contract.test.ts (41 tests) 20219ms
+     ✓ top-level --help is locked  868ms
+     ✓ help for "init" is locked  602ms
+     ✓ help for "doctor" is locked  590ms
+     ✓ help for "create-task" is locked  500ms
+     ✓ help for "verify" is locked  530ms
+     ✓ help for "summarize" is locked  568ms
+     ✓ help for "handoff" is locked  518ms
+     ✓ help for "status" is locked  468ms
+     ✓ help for "next" is locked  461ms
+     ✓ help for "start" is locked  452ms
+     ✓ help for "review-context" is locked  547ms
+     ✓ help for "context" is locked  479ms
+     ✓ help for "ready" is locked  502ms
+     ✓ help for "harden" is locked  496ms
+     ✓ help for "loop" is locked  477ms
+     ✓ help for "guard" is locked  471ms
+     ✓ help for "check-gates" is locked  455ms
+     ✓ help for "ship" is locked  451ms
+     ✓ help for "prepare-pr" is locked  470ms
+     ✓ help for "runs" is locked  459ms
+     ✓ help for "show-run" is locked  469ms
+     ✓ help for "intent" is locked  475ms
+     ✓ help for "maintainer-check" is locked  467ms
+     ✓ help for "report" is locked  481ms
+     ✓ help for "badge" is locked  471ms
+     ✓ help for "artifacts" is locked  450ms
+     ✓ help for "upgrade-harness" is locked  455ms
+     ✓ help for "ci-summary" is locked  460ms
+     ✓ help for "release-notes" is locked  461ms
+     ✓ help for "release-check" is locked  459ms
+     ✓ help for "release-proof" is locked  465ms
+     ✓ help for "npm-status" is locked  456ms
+     ✓ help for "mcp-server" is locked  509ms
+     ✓ help for "schemastore" is locked  457ms
+     ✓ help for "github" is locked  453ms
+     ✓ help for "policy" is locked  488ms
+     ✓ help for "task" is locked  476ms
+     ✓ help for "install-agent" is locked  481ms
+     ✓ help for "list-templates" is locked  464ms
+     ✓ help for "completion" is locked  487ms
+     ✓ help for "version" is locked  468ms
+ ✓ tests/contract/json-shape.contract.test.ts (47 tests | 1 skipped) 29691ms
+     ✓ --json shape for "status" is locked  667ms
+     ✓ --json shape for "next" is locked  646ms
+     ✓ --json shape for "start" is locked  514ms
+     ✓ --json shape for "ready" is locked  547ms
+     ✓ --json shape for "guard" is locked  592ms
+     ✓ --json shape for "check-gates" is locked  560ms
+     ✓ --json shape for "review-context" is locked  548ms
+     ✓ --json shape for "artifacts" is locked  454ms
+     ✓ --json shape for "init" is locked  603ms
+     ✓ --json shape for "doctor" is locked  535ms
+     ✓ --json shape for "create-task --type feature --title contract-lock-fixture" is locked  522ms
+     ✓ --json shape for "harden harden-fixture.md" is locked  960ms
+     ✓ --json shape for "task list" is locked  465ms
+     ✓ --json shape for "task doctor" is locked  454ms
+     ✓ --json shape for "task current" is locked  905ms
+     ✓ --json shape for "policy list" is locked  472ms
+     ✓ --json shape for "policy status" is locked  467ms
+     ✓ --json shape for "policy packs" is locked  473ms
+     ✓ --json shape for "context budget" is locked  490ms
+     ✓ --json shape for "context handles" is locked  480ms
+     ✓ --json shape for "context pack" is locked  488ms
+     ✓ --json shape for "loop create --goal contract-lock-fixture --preset agentloopkit-maintenance" is locked  477ms
+     ✓ --json shape for "loop status" is locked  455ms
+     ✓ --json shape for "loop report" is locked  459ms
+     ✓ --json shape for "github import --issue-json github-issue-fixture.json --dry-run" is locked  460ms
+     ✓ --json shape for "runs" is locked  453ms
+     ✓ --json shape for "intent AGENTS.md" is locked  455ms
+     ✓ --json shape for "verify --write-run" is locked  862ms
+     ✓ --json shape for "summarize" is locked  663ms
+     ✓ --json shape for "handoff" is locked  681ms
+     ✓ --json shape for "ship" is locked  1926ms
+     ✓ --json shape for "prepare-pr" is locked  1540ms
+     ✓ --json shape for "maintainer-check" is locked  740ms
+     ✓ --json shape for "report" is locked  495ms
+     ✓ --json shape for "badge" is locked  440ms
+     ✓ --json shape for "ci-summary" is locked  753ms
+     ✓ --json shape for "release-notes" is locked  491ms
+     ✓ --json shape for "release-check" is locked  687ms
+     ✓ --json shape for "release-proof --only github-release --github-release-json github-release-fixture.json" is locked  456ms
+     ✓ --json shape for "schemastore" is locked  432ms
+     ✓ --json shape for "upgrade-harness" is locked  487ms
+     ✓ --json shape for "npm-status --package-name agentloopkit-fixture --local-version 1.0.0 --registry-json npm-registry-fixture.json" is locked  951ms
+     ✓ --json shape for "install-agent claude-code" is locked  493ms
+     ✓ --json shape for "list-templates" is locked  886ms
+     ✓ --json shape for "version" is locked  1137ms
+
+ Test Files  7 passed (7)
+      Tests  97 passed | 1 skipped (98)
+   Start at  18:46:26
+   Duration  29.97s (transform 419ms, setup 0ms, import 909ms, tests 50.80s, environment 0ms)
+
