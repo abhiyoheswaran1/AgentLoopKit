@@ -261,7 +261,9 @@ export type CreateTaskFromProjScanOptions = {
   assessmentPath: string;
   title?: string;
   allowedPaths?: string[];
+  excludedPaths?: string[];
   acceptanceCriteria?: string[];
+  verificationCommands?: string[];
   now?: string;
 };
 
@@ -494,7 +496,42 @@ function acceptanceCriteria(values: string[] | undefined) {
   }));
 }
 
-function verificationGates(assessment: ProjScanAssessmentV1) {
+function verificationGates(
+  assessment: ProjScanAssessmentV1,
+  explicitCommands?: string[],
+) {
+  const custom = uniqueValues(explicitCommands ?? []);
+  if (custom.length > 0) {
+    const seen = new Set<string>();
+    const gates: AgentLoopKitTaskContractV1['verificationGates'] = [];
+    for (const command of custom) {
+      const normalized = normalizeCommand(command);
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      gates.push({
+        id: `VG-${gates.length + 1}`,
+        command,
+        reason: 'Explicit task verification command.',
+        required: true,
+        status: 'pending' as const,
+      });
+    }
+    for (const check of assessment.suggestedChecks) {
+      const trimmed = check.command.trim();
+      const normalized = normalizeCommand(trimmed);
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      gates.push({
+        id: `VG-${gates.length + 1}`,
+        command: trimmed,
+        reason: check.reason,
+        required: false,
+        status: 'pending' as const,
+      });
+    }
+    return gates;
+  }
+
   return assessment.suggestedChecks.map((check, index) => ({
     id: `VG-${index + 1}`,
     command: check.command.trim(),
@@ -552,6 +589,8 @@ function nativeTaskInput(input: {
   assessment: ProjScanAssessmentV1;
   criteria: AgentLoopKitTaskContractV1['acceptanceCriteria'];
   allowedPaths: string[];
+  excludedPaths: string[];
+  gates: AgentLoopKitTaskContractV1['verificationGates'];
   status: AgentLoopKitTaskContractV1['status'];
 }): TaskContractInput {
   return {
@@ -576,9 +615,9 @@ function nativeTaskInput(input: {
         : []),
     ],
     likelyFiles: input.allowedPaths,
-    forbiddenFiles: [],
+    forbiddenFiles: input.excludedPaths,
     acceptanceCriteria: input.criteria.map((criterion) => criterion.text),
-    verificationCommands: input.assessment.suggestedChecks.map((check) => check.command),
+    verificationCommands: input.gates.map((gate) => gate.command),
     riskNotes: nativeRiskNotes(input.assessment),
     rollbackNotes:
       'Revert changes made for this task and regenerate Baseframe evidence if scope changes.',
@@ -662,6 +701,7 @@ export async function createTaskFromProjScan(
     );
   }
   assertSafeRelativePaths(options.allowedPaths, 'allowed path override');
+  assertSafeRelativePaths(options.excludedPaths, 'excluded path override');
 
   const now = options.now ?? new Date().toISOString();
   const title = options.title?.trim() || assessment.intent;
@@ -669,13 +709,23 @@ export async function createTaskFromProjScan(
     ...assessment.impactedAreas.flatMap((area) => area.paths),
     ...(options.allowedPaths ?? []),
   ]);
+  const excludedPaths = uniqueValues(options.excludedPaths ?? []);
   const criteria = acceptanceCriteria(options.acceptanceCriteria);
+  const gates = verificationGates(assessment, options.verificationCommands);
   const status = contractStatus({ assessment, criteria });
   const existing = await readExistingContract(options.cwd, assessment.taskId);
   const taskResult = await createTaskContractFile({
     cwd: options.cwd,
     config: options.config,
-    input: nativeTaskInput({ title, assessment, criteria, allowedPaths, status }),
+    input: nativeTaskInput({
+      title,
+      assessment,
+      criteria,
+      allowedPaths,
+      excludedPaths,
+      gates,
+      status,
+    }),
     out: existing?.nativeTaskPath,
   });
   const activeTask = await setActiveTask({
@@ -707,10 +757,10 @@ export async function createTaskFromProjScan(
         path: focus.path,
         reasons: focus.reasons,
       })),
-      excludedPaths: [],
+      excludedPaths,
     },
     acceptanceCriteria: criteria,
-    verificationGates: verificationGates(assessment),
+    verificationGates: gates,
     risks: mappedRisks(assessment),
     status,
     nativeTaskPath,

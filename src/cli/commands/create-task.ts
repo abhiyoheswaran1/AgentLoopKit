@@ -401,7 +401,12 @@ export function createTaskCommand() {
             assessmentPath: fromProjScan,
             title,
             allowedPaths: listOption(options, 'allow'),
+            excludedPaths: listOption(options, 'forbiddenFile'),
             acceptanceCriteria: listOption(options, 'acceptance'),
+            verificationCommands: [
+              ...listOption(options, 'verifyCommand'),
+              ...listOption(options, 'verification'),
+            ],
           });
           const warnings = baseframeAcceptanceWarnings(contract);
           const activeTask = await getActiveTask({
