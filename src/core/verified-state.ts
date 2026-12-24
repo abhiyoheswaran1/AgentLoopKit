@@ -76,6 +76,11 @@ async function hasGitHead(cwd: string): Promise<boolean> {
   return result.exitCode === 0;
 }
 
+async function resolveGitTopLevel(cwd: string): Promise<string> {
+  const topLevel = (await runGit(['rev-parse', '--show-toplevel'], cwd)).trim();
+  return topLevel || cwd;
+}
+
 function parsePorcelainZ(output: string): Array<{ status: string; path: string }> {
   const entries: Array<{ status: string; path: string }> = [];
   const parts = output.split('\0');
@@ -127,12 +132,13 @@ export async function computeVerifiedStateFingerprint(options: {
   handoffsDir?: string;
 }): Promise<string> {
   const pathspecArgs = ['--', '.', ...buildExclusionPathspec(options)];
-  const [headExists, status] = await Promise.all([
+  const [headExists, status, gitTopLevel] = await Promise.all([
     hasGitHead(options.cwd),
     runGit(
       ['status', '--porcelain', '--untracked-files=all', '-z', ...pathspecArgs],
       options.cwd,
     ),
+    resolveGitTopLevel(options.cwd),
   ]);
   const entries = parsePorcelainZ(status);
   const pathsToHash = [
@@ -147,7 +153,7 @@ export async function computeVerifiedStateFingerprint(options: {
   if (headExists) {
     const [diff, fileHashes] = await Promise.all([
       runGit(['diff', 'HEAD', ...pathspecArgs], options.cwd),
-      computeContentHashes(options.cwd, pathsToHash),
+      computeContentHashes(gitTopLevel, pathsToHash),
     ]);
     hasher.update(`diff\0${diff}\0status\0${status}`);
     for (const { filePath, hash } of fileHashes) {
@@ -157,7 +163,7 @@ export async function computeVerifiedStateFingerprint(options: {
     const [cachedDiff, workingDiff, fileHashes] = await Promise.all([
       runGit(['diff', '--cached', ...pathspecArgs], options.cwd),
       runGit(['diff', ...pathspecArgs], options.cwd),
-      computeContentHashes(options.cwd, pathsToHash),
+      computeContentHashes(gitTopLevel, pathsToHash),
     ]);
     hasher.update(`unborn\0cached\0${cachedDiff}\0working\0${workingDiff}\0status\0${status}`);
     for (const { filePath, hash } of fileHashes) {

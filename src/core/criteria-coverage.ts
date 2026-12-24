@@ -3,14 +3,46 @@ import { escapeMarkdownProse } from './markdown-format.js';
 
 const ACCEPTANCE_PLACEHOLDER = 'add acceptance criteria before implementation starts.';
 
+function parseFenceMarker(
+  line: string,
+): { char: '`' | '~'; length: number; trailing: string } | undefined {
+  if (!isFenceDelimiterLine(line)) return undefined;
+  const match = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+  if (!match) return undefined;
+  return {
+    char: match[1][0] as '`' | '~',
+    length: match[1].length,
+    trailing: match[2],
+  };
+}
+
 export function parseVerificationCommandResults(
   reportMarkdown: string | undefined,
 ): Map<string, 'pass' | 'fail'> {
   const results = new Map<string, 'pass' | 'fail'>();
   if (!reportMarkdown) return results;
-  const lines = reportMarkdown.split('\n');
+  const lines = reportMarkdown.split(/\r?\n/);
   let currentKey: string | undefined;
+  let openFence: { char: '`' | '~'; length: number } | undefined;
   for (const line of lines) {
+    const fence = parseFenceMarker(line);
+    if (fence) {
+      if (!openFence) {
+        if (fence.char !== '`' || !fence.trailing.includes('`')) {
+          openFence = { char: fence.char, length: fence.length };
+          continue;
+        }
+      } else if (
+        fence.char === openFence.char &&
+        fence.length >= openFence.length &&
+        fence.trailing.trim() === ''
+      ) {
+        openFence = undefined;
+        continue;
+      }
+    }
+    if (openFence) continue;
+
     const heading = line.match(/^###\s+([^:]+):/);
     if (heading) {
       currentKey = heading[1].trim().toLowerCase();

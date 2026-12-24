@@ -99,22 +99,27 @@ function valueAsStringArray(value: unknown) {
 }
 
 async function readPackageMetadata(cwd: string): Promise<PackageMetadata> {
+  const fallback: PackageMetadata = { name: path.basename(cwd), version: '0.0.0' };
   const packagePath = path.join(cwd, 'package.json');
   if (!(await pathExists(packagePath))) {
-    return { name: path.basename(cwd), version: '0.0.0' };
+    return fallback;
   }
 
-  const parsed = JSON.parse(await readFile(packagePath, 'utf8')) as {
-    name?: unknown;
-    version?: unknown;
-    repository?: unknown;
-    mcpName?: unknown;
-  };
-  const repository = valueAsRecord(parsed.repository);
+  let parsedValue: unknown;
+  try {
+    parsedValue = JSON.parse(await readFile(packagePath, 'utf8')) as unknown;
+  } catch {
+    return fallback;
+  }
+  const parsed = valueAsRecord(parsedValue);
+  if (!parsed) {
+    return fallback;
+  }
   return {
-    name: valueAsString(parsed.name) ?? path.basename(cwd),
-    version: valueAsString(parsed.version) ?? '0.0.0',
-    repositoryUrl: valueAsString(repository?.url),
+    name: valueAsString(parsed.name) ?? fallback.name,
+    version: valueAsString(parsed.version) ?? fallback.version,
+    repositoryUrl:
+      valueAsString(parsed.repository) ?? valueAsString(valueAsRecord(parsed.repository)?.url),
     mcpName: valueAsString(parsed.mcpName),
   };
 }
@@ -122,8 +127,12 @@ async function readPackageMetadata(cwd: string): Promise<PackageMetadata> {
 async function readServerMcpName(cwd: string) {
   const serverPath = path.join(cwd, 'server.json');
   if (!(await pathExists(serverPath))) return undefined;
-  const parsed = JSON.parse(await readFile(serverPath, 'utf8')) as { name?: unknown };
-  return valueAsString(parsed.name);
+  try {
+    const parsed = valueAsRecord(JSON.parse(await readFile(serverPath, 'utf8')) as unknown);
+    return valueAsString(parsed?.name);
+  } catch {
+    return undefined;
+  }
 }
 
 async function readActionName(cwd: string) {

@@ -190,6 +190,25 @@ describe('policy packs', () => {
     ).resolves.toContain('Local customized rule.');
   });
 
+  test('rejects malformed policy pack manifest JSON with PolicyPackManifestError', async () => {
+    const { dir, config } = await createPolicyPackFixture();
+    await writeFile(
+      path.join(dir, '.agentloop/policy-packs/org-review/manifest.json'),
+      '{not valid json',
+    );
+
+    await expect(listPolicyPacks({ cwd: dir, config })).rejects.toMatchObject({
+      name: 'PolicyPackManifestError',
+      code: 'POLICY_PACK_MANIFEST_INVALID',
+    });
+    await expect(readPolicyPack({ cwd: dir, config, packName: 'org-review' })).rejects.toThrow(
+      PolicyPackManifestError,
+    );
+    await expect(applyPolicyPack({ cwd: dir, config, packName: 'org-review' })).rejects.toThrow(
+      PolicyPackManifestError,
+    );
+  });
+
   test('rejects policy pack manifest entries that escape the policies directory', async () => {
     const { dir, config } = await createPolicyPackFixture();
     await writeJson(path.join(dir, '.agentloop/policy-packs/org-review/manifest.json'), {

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
 import { singleLineInlineCode } from '../src/core/markdown-format.js';
 import { checkReleaseProof } from '../src/core/release-proof.js';
@@ -110,6 +110,7 @@ async function writeFixtureFiles(dir: string, fixtures = proofFixtures()) {
 
 describe('release proof', () => {
   afterEach(async () => {
+    vi.restoreAllMocks();
     await Promise.all(tempDirs.map(removeTempDir));
     tempDirs = [];
   });
@@ -560,5 +561,77 @@ describe('release proof', () => {
         reason: 'env-file',
       },
     });
+  });
+
+  test('falls back cleanly instead of throwing SyntaxError on malformed package.json or server.json', async () => {
+    const dir = await createReleaseProofRepo();
+    await writeFile(path.join(dir, 'package.json'), '{not valid json');
+    await writeFile(path.join(dir, 'server.json'), '{also invalid json');
+
+    const malformedBoth = await checkReleaseProof({
+      cwd: dir,
+      only: 'mcp-registry',
+    });
+
+    expect(malformedBoth.overallStatus).toBe('warn');
+    expect(malformedBoth.package).toEqual({ name: path.basename(dir), version: '0.0.0' });
+    expect(malformedBoth.channels).toEqual([
+      expect.objectContaining({
+        id: 'mcp-registry',
+        status: 'warn',
+        message: expect.stringContaining('MCP Registry proof is not configured'),
+      }),
+    ]);
+
+    await writeJson(path.join(dir, 'package.json'), {
+      name: 'agentloopkit',
+      version: '1.2.3',
+    });
+    const malformedServerOnly = await checkReleaseProof({
+      cwd: dir,
+      only: 'mcp-registry',
+    });
+
+    expect(malformedServerOnly.overallStatus).toBe('warn');
+    expect(malformedServerOnly.package).toEqual({ name: 'agentloopkit', version: '1.2.3' });
+    expect(malformedServerOnly.channels).toEqual([
+      expect.objectContaining({
+        id: 'mcp-registry',
+        status: 'warn',
+      }),
+    ]);
+  });
+
+  test('supports string-form repository URL in package.json', async () => {
+    const dir = await createReleaseProofRepo('1.2.3');
+    await writeJson(path.join(dir, 'package.json'), {
+      name: 'agentloopkit',
+      version: '1.2.3',
+      repository: 'https://github.com/abhiyoheswaran1/AgentLoopKit',
+    });
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(proofFixtures('1.2.3').githubReleaseJson, {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    const result = await checkReleaseProof({
+      cwd: dir,
+      only: 'github-release',
+    });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.github.com/repos/abhiyoheswaran1/AgentLoopKit/releases/tags/v1.2.3',
+      expect.any(Object),
+    );
+    expect(result.overallStatus).toBe('pass');
+    expect(result.channels).toEqual([
+      expect.objectContaining({
+        id: 'github-release',
+        status: 'pass',
+      }),
+    ]);
   });
 });

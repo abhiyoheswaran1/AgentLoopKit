@@ -160,7 +160,17 @@ async function readPackAt(options: {
   expectedName?: string;
 }): Promise<PolicyPack> {
   const manifestPath = path.join(options.packRoot, 'manifest.json');
-  const manifest = normalizeManifest(await readJsonFile<unknown>(manifestPath), manifestPath);
+  let rawManifest: unknown;
+  try {
+    rawManifest = await readJsonFile<unknown>(manifestPath);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new PolicyPackManifestError(
+      manifestPath,
+      `failed to read or parse manifest JSON: ${detail}`,
+    );
+  }
+  const manifest = normalizeManifest(rawManifest, manifestPath);
   if (
     options.expectedName !== undefined &&
     normalizePackName(manifest.name) !== normalizePackName(options.expectedName)
@@ -189,7 +199,16 @@ async function readPackAt(options: {
           `policy file must stay inside the pack policies directory: ${fileName}`,
         );
       }
-      const content = await readFile(policyPath, 'utf8');
+      let content: string;
+      try {
+        content = await readFile(policyPath, 'utf8');
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new PolicyPackManifestError(
+          manifestPath,
+          `failed to read policy file ${fileName}: ${detail}`,
+        );
+      }
       return {
         fileName,
         title: extractHeading(content, path.basename(fileName, '.md')),

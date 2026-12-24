@@ -939,6 +939,32 @@ describe('run ledger commands', () => {
     ]);
   });
 
+  test('skips non-run, empty, and corrupted directories when listing bounded runs', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const runsDir = path.join(dir, '.agentloop/runs');
+    const validRunDir = path.join(runsDir, '2026-06-12-00-00-valid-ship');
+    await mkdir(path.join(runsDir, 'tmp'), { recursive: true });
+    await mkdir(path.join(runsDir, '2026-06-14-00-00-empty-verify'), { recursive: true });
+    await mkdir(path.join(runsDir, '2026-06-13-00-00-corrupt-verify'), { recursive: true });
+    await mkdir(validRunDir, { recursive: true });
+
+    await writeFile(path.join(runsDir, '2026-06-13-00-00-corrupt-verify/metadata.json'), '{bad');
+    await writeJson(path.join(validRunDir, 'metadata.json'), {
+      id: '2026-06-12-00-00-valid-ship',
+      command: 'ship',
+      createdAt: '2026-06-12-00-00',
+      createdAtEpochMs: 1_000,
+      task: null,
+      score: 95,
+      changedFileCount: 1,
+    });
+
+    await expect(listRuns(dir, { limit: 1 })).resolves.toEqual([
+      expect.objectContaining({ id: '2026-06-12-00-00-valid-ship', command: 'ship' }),
+    ]);
+  });
+
   test('normalizes bounded run summary limit edge cases', async () => {
     const dir = await makeTempDir();
     tempDirs.push(dir);

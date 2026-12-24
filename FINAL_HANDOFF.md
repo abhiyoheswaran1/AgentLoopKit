@@ -1434,10 +1434,10 @@ The first manual publish for `agentloopkit@0.1.0` was completed with npm browser
 
 Current publish state:
 
-- GitHub release `v1.1.0` is public.
-- npm latest is `agentloopkit@1.1.0`.
-- GHCR tags include `latest`, `1.1`, and `1.1.0`.
-- MCP Registry lists `1.1.0` as latest.
+- GitHub release `v1.2.3` is public.
+- npm latest is `agentloopkit@1.2.3`.
+- GHCR tags include `latest`, `1.2`, and `1.2.3`.
+- MCP Registry lists `1.2.3` as latest.
 - GitHub Marketplace listing is not live; <https://github.com/marketplace/actions/agentloopkit> returned 404 during post-release proof.
 - npm trusted publishing is configured for `abhiyoheswaran1/AgentLoopKit` and `.github/workflows/publish.yml`.
 - Releases now publish through GitHub Releases and trusted publishing.

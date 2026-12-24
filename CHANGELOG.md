@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.2.3 — 2026-12-24
+
+### Security
+- Hardened `assertRunnerCommandAllowed` against wrapper launchers (`env`, `sudo`, `doas`, `nohup`, `nice`, `timeout`, `xargs`, `command`, `exec`, `stdbuf`), alternate shells (`dash`, `ksh`, `csh`, `tcsh`, `ash`, `cscript`, `wscript`, `mshta`), and leading global option flags before `git`/`npm`/`pnpm`/`yarn`/`bun`/`gh`/`docker` subcommands.
+- Fixed dangling symlink escapes and symlink loops in `normalizeExistingAncestor`, `resolvesInsidePath`, `resolveOutputArtifactPath`, `writeTextFile`, and `writeFileIfMissing`, and checked resolved real paths against `isEnvFilePath` in `github import`.
+- Upgraded `@modelcontextprotocol/sdk` (`^1.32.3`), `zod` (`^4.6.7`), and `cross-spawn` (`>=7.1.1`) to clear all production `pnpm audit` advisories (0 prod vulnerabilities).
+
+### Fixed
+- Added `redactJsonValue` to redact string leaves prior to `JSON.stringify` across MCP tools and CLI `--json --redact-paths` commands, preventing JSON corruption and Windows root leaks.
+- Hardened `computeVerifiedStateFingerprint` to hash untracked files individually (`--untracked-files=all -z`), handle unborn-HEAD repos, and resolve git toplevel (`--show-toplevel`) for monorepo subdirectories.
+- Rejected empty/whitespace answers in `harden --resolve`, unescaped Markdown path escapes in `evidence-map` scope matching, kept shell commands unescaped in `Verification Commands`, suppressed `WORK_HINT_LINE` on `--format json`, and ensured clean JSON error envelopes across `baseframe`, `guard`, `github`, `loop`, `verify`, `ship`, and `release-notes`.
+- Fixed Windows path backslash preservation in `parseLoopRunnerCommand`, `release-readiness` loop preset `package.json` contradiction, same-minute loop ID collisions, stray `.agentloop/loops/` and `.agentloop/runs/` directories, `init --local-only --dry-run` duplicate `created` entries and `--redact-paths` coverage, `harden-playbook.md` pre-validation, fenced code blocks in `parseVerificationCommandResults`, malformed `package.json`/`server.json`/string `repository` handling in `package-manager`/`project-detection`/`release-proof`, and `PolicyPackManifestError` wrapping in `policy-packs`.
+
 ## 1.2.2 — 2026-12-24
 
 - Wired `--verify-command`/`--verification` and `--forbidden-file` flags through `agentloop create-task --from-projscan`: explicit verification commands become required Baseframe `verificationGates` (demoting extra assessment suggestions to optional), and forbidden files populate `scope.excludedPaths` and the native task contract.
