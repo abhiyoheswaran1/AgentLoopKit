@@ -86,3 +86,46 @@ Safety rules:
 - Preserve existing user work. Do not revert unrelated changes.
 - Update DECISIONS.md when architecture or public behavior changes.
 <!-- agentloopkit:end -->
+
+## Baseframe Verify Dogfood Loop (Required for Pull Requests)
+
+This repository dogfoods the full **Baseframe Verify** suite configured in
+`.baseframe/config.json` and enforced on pull requests by
+`.github/workflows/baseframe-gate.yml` (`abhiyoheswaran1/projscan/gate@v5.1.0`).
+
+Before opening a pull request, run the local verification loop and attach the
+session proof + Review Passport so the merge gate passes in CI:
+
+```sh
+TASK_ID="agentloopkit-<short-slug>"
+
+npx --yes projscan@latest assess --intent "<intent>" --task-id "$TASK_ID" --emit-baseframe
+node dist/cli/index.js create-task \
+  --from-projscan ".baseframe/evidence/$TASK_ID/projscan-assessment.json" \
+  --acceptance "<checkable acceptance criterion>" \
+  --forbidden-file "pnpm-lock.yaml" \
+  --verify-command "pnpm typecheck" \
+  --verify-command "pnpm lint" \
+  --verify-command "pnpm test" \
+  --verify-command "pnpm build"
+npx --yes agentflight@latest start --from-task ".baseframe/evidence/$TASK_ID/agentloopkit-task.json"
+# ... make edits ...
+npx --yes agentflight@latest verify -- pnpm typecheck
+npx --yes agentflight@latest verify -- pnpm lint
+npx --yes agentflight@latest verify -- pnpm test
+npx --yes agentflight@latest verify -- pnpm build
+npx --yes agentflight@latest guard --once --base main
+npx --yes agentflight@latest finish
+node dist/cli/index.js check-gates \
+  --baseframe-task-id "$TASK_ID" \
+  --from-agentflight ".baseframe/evidence/$TASK_ID/agentflight-result.json"
+npx --yes veriskit@latest verify
+```
+
+Stage the PR's Review Passport and session proof before pushing:
+
+```sh
+git add -f .agentflight/current/session.json .agentflight/sessions/*.json \
+  .agentflight/reports/*-review-passport.* .agentflight/evidence/ \
+  .baseframe/agent-workflow.json ".baseframe/evidence/$TASK_ID/"
+```

@@ -1,0 +1,30 @@
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/autonomous-dogfood.test.ts > AgentLoopKit autonomous dogfood harness > keeps AgentFlight configured as a local-first companion tool
+AssertionError: expected [ 'pnpm typecheck', 'pnpm lint', …(2) ] to deeply equal [ 'npm run typecheck', …(3) ]
+
+- Expected
++ Received
+
+  [
+-   "npm run typecheck",
+-   "npm run lint",
+-   "npm test",
+-   "npm run build",
++   "pnpm typecheck",
++   "pnpm lint",
++   "pnpm test",
++   "pnpm build",
+  ]
+
+ ❯ tests/autonomous-dogfood.test.ts:24:42
+     22|     expect(config.engines.projscan).toEqual({ enabled: true, mode: 'np…
+     23|     expect(config.engines.agentloopkit).toEqual({ enabled: true, mode:…
+     24|     expect(config.verification.commands).toEqual([
+       |                                          ^
+     25|       'npm run typecheck',
+     26|       'npm run lint',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

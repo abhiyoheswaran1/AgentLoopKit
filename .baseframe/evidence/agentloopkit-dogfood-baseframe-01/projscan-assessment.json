@@ -1,0 +1,170 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "projscan-assessment",
+  "producer": {
+    "name": "projscan",
+    "version": "5.1.0"
+  },
+  "taskId": "agentloopkit-dogfood-baseframe-01",
+  "intent": "Dogfood Baseframe Verify suite and merge-gate Action on AgentLoopKit",
+  "generatedAt": "2026-12-24T07:56:17.367Z",
+  "repository": {
+    "root": "/Users/abhi/Local dev folder/dev tools/AgentLoopKit",
+    "branch": "chore/dogfood-baseframe-verify",
+    "commit": "f608404f95b1424213f45cc34d179a418ece5d01"
+  },
+  "verdict": "caution",
+  "summary": "caution: watch: 5 proof-backed action(s), projected risk delta +12",
+  "repositoryType": "TypeScript repository (Vitest; pnpm)",
+  "impactedAreas": [
+    {
+      "name": "package.json",
+      "paths": [
+        "package.json"
+      ],
+      "reason": "Install lifecycle script present: prepublishOnly; Resolve preflight doctor signal; Resolve preflight supply-chain signal"
+    },
+    {
+      "name": "src",
+      "paths": [
+        "src/core/status.ts",
+        "src/core/verification.ts"
+      ],
+      "reason": "Hotspot src/core/status.ts; Hotspot src/core/verification.ts"
+    }
+  ],
+  "reviewFocus": [
+    {
+      "path": "package.json",
+      "priority": "high",
+      "reasons": [
+        "Install lifecycle script present: prepublishOnly",
+        "The package manifest defines \"prepublishOnly\": \"node scripts/prepublish-check.mjs && npm run typecheck && npm test && npm run build\". Install lifecycle scripts execute during dependency installation and are a common supply-chain execution path; verify this script before release or install.",
+        "Resolve preflight supply-chain signal",
+        "Supply-chain gate flags supply-chain-lifecycle-prepublishOnly: Install lifecycle script present: prepublishOnly",
+        "Resolve preflight doctor signal",
+        "Health warning on changed file: Install lifecycle script present: prepublishOnly"
+      ]
+    },
+    {
+      "path": "src/core/status.ts",
+      "priority": "high",
+      "reasons": [
+        "Hotspot src/core/status.ts",
+        "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+      ]
+    },
+    {
+      "path": "src/core/verification.ts",
+      "priority": "high",
+      "reasons": [
+        "Hotspot src/core/verification.ts",
+        "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "id": "proof-bh-issue-supply-chain-lifecycle-prepublishOnly",
+      "severity": "warning",
+      "category": "doctor",
+      "message": "Install lifecycle script present: prepublishOnly",
+      "files": [
+        "package.json"
+      ],
+      "suggestedAction": "Address \"Install lifecycle script present: prepublishOnly\" with the smallest change that removes the finding."
+    },
+    {
+      "id": "proof-bh-preflight-1",
+      "severity": "warning",
+      "category": "preflight",
+      "message": "Resolve preflight supply-chain signal",
+      "files": [
+        "package.json"
+      ],
+      "suggestedAction": "Close the preflight blocker or document the required manual sign-off."
+    },
+    {
+      "id": "proof-bh-preflight-2",
+      "severity": "warning",
+      "category": "preflight",
+      "message": "Resolve preflight doctor signal",
+      "files": [
+        "package.json"
+      ],
+      "suggestedAction": "Close the preflight blocker or document the required manual sign-off."
+    },
+    {
+      "id": "proof-qs-hotspot-src-core-status-ts",
+      "severity": "warning",
+      "category": "hotspot",
+      "message": "Hotspot src/core/status.ts",
+      "files": [
+        "src/core/status.ts"
+      ],
+      "suggestedAction": "Reduce the risk behind \"Hotspot src/core/status.ts\" with one focused extraction or test first."
+    },
+    {
+      "id": "proof-qs-hotspot-src-core-verification-ts",
+      "severity": "warning",
+      "category": "hotspot",
+      "message": "Hotspot src/core/verification.ts",
+      "files": [
+        "src/core/verification.ts"
+      ],
+      "suggestedAction": "Reduce the risk behind \"Hotspot src/core/verification.ts\" with one focused extraction or test first."
+    }
+  ],
+  "suggestedChecks": [
+    {
+      "command": "projscan doctor --format json",
+      "reason": "Proof-card verification for Resolve preflight doctor signal.",
+      "required": true
+    },
+    {
+      "command": "npm test",
+      "reason": "Proof-card verification for Install lifecycle script present: prepublishOnly.",
+      "required": true
+    },
+    {
+      "command": "projscan bug-hunt --format json",
+      "reason": "Proof-card verification for Resolve preflight doctor signal.",
+      "required": true
+    },
+    {
+      "command": "projscan preflight --mode before_commit --format json",
+      "reason": "Proof-card verification for Resolve preflight doctor signal.",
+      "required": true
+    },
+    {
+      "command": "projscan file src/core/status.ts --format json",
+      "reason": "Proof-card verification for Hotspot src/core/status.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/status.ts\" --format json",
+      "reason": "Proof-card verification for Hotspot src/core/status.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan quality-scorecard --format json",
+      "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan file src/core/verification.ts --format json",
+      "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/verification.ts\" --format json",
+      "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+      "required": false
+    },
+    {
+      "command": "projscan assess --mode fix-first --format json",
+      "reason": "ProjScan assessment follow-up.",
+      "required": false
+    }
+  ]
+}

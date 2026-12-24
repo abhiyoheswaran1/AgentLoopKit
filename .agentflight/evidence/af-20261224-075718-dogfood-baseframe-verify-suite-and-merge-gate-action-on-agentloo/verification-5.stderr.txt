@@ -1,0 +1,33 @@
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/autonomous-dogfood.test.ts > AgentLoopKit autonomous dogfood harness > keeps AgentFlight configured as a local-first companion tool
+AssertionError: expected [ '.projscan-memory/**', …(8) ] to deeply equal ArrayContaining{…}
+
+- Expected
++ Received
+
+- ArrayContaining [
++ [
++   ".projscan-memory/**",
++   ".projscan-cache/**",
++   ".veris/**",
++   ".baseframe/evidence/**",
++   ".agentflight/current/**",
+    ".agentloop/handoffs/**",
+    ".agentloop/reports/**",
+    ".agentloop/runs/**",
+-   ".agentloop/tasks/archive/**",
++   ".agentloop/tasks/**",
+  ]
+
+ ❯ tests/autonomous-dogfood.test.ts:33:46
+     31|       expect.arrayContaining(['.projscan-memory/**', '.projscan-cache/…
+     32|     );
+     33|     expect(config.changedFileFilters.ignore).toEqual(
+       |                                              ^
+     34|       expect.arrayContaining([
+     35|         '.agentloop/handoffs/**',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+

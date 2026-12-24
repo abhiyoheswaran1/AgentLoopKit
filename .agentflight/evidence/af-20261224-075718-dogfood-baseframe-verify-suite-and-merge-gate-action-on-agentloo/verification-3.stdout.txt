@@ -1,0 +1,20 @@
+
+> agentloopkit@1.2.2 build
+> tsup && node scripts/copy-assets.mjs
+
+CLI Building entry: {"index":"src/index.ts","cli/index":"src/cli/index.ts"}
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Using tsup config: /Users/abhi/Local dev folder/dev tools/AgentLoopKit/tsup.config.ts
+CLI Target: node20
+CLI Cleaning output folder
+ESM Build start
+ESM dist/index.js         155.83 KB
+ESM dist/cli/index.js     770.54 KB
+ESM dist/index.js.map     409.41 KB
+ESM dist/cli/index.js.map 1.42 MB
+ESM ⚡️ Build success in 51ms
+DTS Build start
+DTS ⚡️ Build success in 2909ms
+DTS dist/cli/index.d.ts 13.00 B
+DTS dist/index.d.ts     21.54 KB
