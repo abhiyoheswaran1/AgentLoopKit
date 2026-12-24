@@ -1,0 +1,32 @@
+
+ RUN  v4.1.8 /Users/abhi/Local dev folder/dev tools/AgentLoopKit
+
+ ❯ tests/autonomous-dogfood.test.ts (12 tests | 1 failed) 110ms
+     × keeps AgentFlight configured as a local-first companion tool 23ms
+     ✓ keeps ProjScan focused on source while ignoring generated evidence 3ms
+     ✓ tells future Codex sessions to use AgentLoopKit, ProjScan, AgentFlight, personas, and research cycles 7ms
+     ✓ tells autonomous sessions to cross-check backlog rows before creating tasks 1ms
+     ✓ records stale task-state recovery implementation in dogfood log 5ms
+     ✓ documents dogfood-start task setup preflight to avoid generic task races 1ms
+     ✓ documents raw AgentFlight active-task recovery when the helper is not used 11ms
+     ✓ documents strict dogfood after fresh handoff or ship evidence exists 5ms
+     ✓ documents safe AgentFlight verify command syntax 2ms
+     ✓ documents that dogfood start uses the source CLI before a build exists 0ms
+     ✓ keeps near-term maintenance duties tied to explicit guardrails 22ms
+     ✓ uses concise human local-check output in normal dogfood logs 28ms
+ ✓ tests/public-docs-hygiene.test.ts (14 tests) 227ms
+ ✓ tests/baseframe.test.ts (19 tests) 36205ms
+     ✓ CLI import creates explicit unknown acceptance criteria when humans did not provide them  1836ms
+     ✓ rejects malformed ProjScan assessments without writing task artifacts  1047ms
+     ✓ rejects task ID mismatches between the assessment path and artifact body  840ms
+     ✓ CLI check-gates can reconcile AgentFlight results without changing standalone check-gates  5964ms
+     ✓ CLI human mode prints the soft-spot report for --from-projscan; --json mode stays clean  10192ms
+     ✓ check-gates no longer accepts --task for AgentFlight reconciliation  9236ms
+     ✓ includes BaseframeArtifactError details in --json error envelopes  4344ms
+     ✓ wires --verify-command and --forbidden-file into create-task --from-projscan contracts  2213ms
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  1 failed | 44 passed (45)
+   Start at  09:04:15
+   Duration  37.65s (transform 981ms, setup 0ms, import 1.30s, tests 36.54s, environment 0ms)
+

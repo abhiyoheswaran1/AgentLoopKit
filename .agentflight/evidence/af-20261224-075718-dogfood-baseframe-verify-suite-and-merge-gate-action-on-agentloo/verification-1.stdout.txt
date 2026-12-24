@@ -1,0 +1,4 @@
+
+> agentloopkit@1.2.2 typecheck
+> tsc --noEmit
+

@@ -24,11 +24,14 @@
     "ignore": [
       ".projscan-memory/**",
       ".projscan-cache/**",
+      ".veris/**",
+      ".baseframe/evidence/**",
       ".agentflight/current/**",
       ".agentloop/handoffs/**",
       ".agentloop/reports/**",
       ".agentloop/runs/**",
-      ".agentloop/tasks/archive/**"
+      ".agentloop/tasks/archive/**",
+      ".agentloop/tasks/**"
     ]
   },
   "privacy": {

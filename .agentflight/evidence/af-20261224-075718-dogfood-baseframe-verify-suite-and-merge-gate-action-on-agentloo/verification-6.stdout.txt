@@ -1,0 +1,20 @@
+
+ RUN  v4.1.8 /Users/abhi/Local dev folder/dev tools/AgentLoopKit
+
+ ✓ tests/autonomous-dogfood.test.ts (12 tests) 77ms
+ ✓ tests/public-docs-hygiene.test.ts (14 tests) 298ms
+ ✓ tests/baseframe.test.ts (19 tests) 31802ms
+     ✓ CLI import creates explicit unknown acceptance criteria when humans did not provide them  2017ms
+     ✓ rejects malformed ProjScan assessments without writing task artifacts  1940ms
+     ✓ rejects task ID mismatches between the assessment path and artifact body  1796ms
+     ✓ CLI check-gates can reconcile AgentFlight results without changing standalone check-gates  5272ms
+     ✓ CLI human mode prints the soft-spot report for --from-projscan; --json mode stays clean  2776ms
+     ✓ check-gates no longer accepts --task for AgentFlight reconciliation  3769ms
+     ✓ includes BaseframeArtifactError details in --json error envelopes  12317ms
+     ✓ wires --verify-command and --forbidden-file into create-task --from-projscan contracts  1191ms
+
+ Test Files  3 passed (3)
+      Tests  45 passed (45)
+   Start at  09:05:43
+   Duration  32.87s (transform 743ms, setup 0ms, import 990ms, tests 32.18s, environment 0ms)
+
