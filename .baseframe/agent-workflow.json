@@ -1,24 +1,24 @@
 {
   "schemaVersion": "1.0",
-  "taskId": "agentloopkit-dogfood-baseframe-01",
-  "intent": "Dogfood Baseframe Verify suite and merge-gate Action on AgentLoopKit",
-  "createdAt": "2026-12-24T07:56:17.367Z",
-  "updatedAt": "2026-12-24T08:06:17.427Z",
+  "taskId": "agentloopkit-marathon-01",
+  "intent": "Fix 18 Pass 1+2 security and reliability bugs and release agentloopkit 1.2.3",
+  "createdAt": "2026-12-24T09:14:51.713Z",
+  "updatedAt": "2026-12-24T17:46:59.956Z",
   "tools": {
     "projscan": {
       "status": "completed",
-      "assessmentPath": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/projscan-assessment.json",
-      "version": "5.1.0"
+      "assessmentPath": ".baseframe/evidence/agentloopkit-marathon-01/projscan-assessment.json",
+      "version": "5.1.1"
     },
     "agentloopkit": {
       "status": "completed",
-      "taskPath": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentloopkit-task.json",
-      "version": "1.2.2"
+      "taskPath": ".baseframe/evidence/agentloopkit-marathon-01/agentloopkit-task.json",
+      "version": "1.2.3"
     },
     "agentflight": {
       "status": "completed",
-      "resultPath": ".baseframe/evidence/agentloopkit-dogfood-baseframe-01/agentflight-result.json",
-      "version": "0.16.3"
+      "resultPath": ".baseframe/evidence/agentloopkit-marathon-01/agentflight-result.json",
+      "version": "0.16.4"
     }
   }
 }

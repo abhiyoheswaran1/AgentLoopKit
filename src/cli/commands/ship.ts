@@ -1,14 +1,24 @@
 import { Command } from 'commander';
 import { OutputPathError } from '../../core/artifacts.js';
+import { AgentLoopError } from '../../core/errors.js';
 import { singleLineInlineCode as inlineCode } from '../../core/markdown-format.js';
 import { createShipReport, renderShipGithubComment } from '../../core/ship.js';
-import { loadWorkspaceForJsonCommand, printOutputPathJsonError } from '../json-errors.js';
+import {
+  CliOptionError,
+  loadWorkspaceForJsonCommand,
+  printAgentLoopJsonError,
+  printOutputPathJsonError,
+} from '../json-errors.js';
 
 function parseTimeoutMs(value: unknown) {
   if (value === undefined) return undefined;
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error('Timeout must be a positive integer in milliseconds.');
+    throw new CliOptionError(
+      'Timeout must be a positive integer in milliseconds.',
+      'TIMEOUT_MS_INVALID',
+      { option: 'timeout-ms', value },
+    );
   }
   return parsed;
 }
@@ -47,6 +57,10 @@ export function shipCommand() {
       } catch (error) {
         if (json && error instanceof OutputPathError) {
           printOutputPathJsonError(error);
+          return;
+        }
+        if (json && error instanceof AgentLoopError) {
+          printAgentLoopJsonError(error);
           return;
         }
         throw error;

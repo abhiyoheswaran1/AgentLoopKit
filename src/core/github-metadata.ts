@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AgentLoopConfig } from './config.js';
 import { AgentLoopError } from './errors.js';
-import { pathExists, resolvesInsidePath, writeTextFile } from './file-system.js';
+import {
+  normalizeExistingAncestor,
+  pathExists,
+  resolvesInsidePath,
+  writeTextFile,
+} from './file-system.js';
 
 export type NormalizedGithubItem = {
   number: number | null;
@@ -224,21 +229,49 @@ export async function readGithubMetadataContext(options: {
   }
 }
 
+function tryNormalizeExistingAncestor(filePath: string) {
+  try {
+    return normalizeExistingAncestor(filePath);
+  } catch {
+    return undefined;
+  }
+}
+
 async function readExplicitJson(options: { cwd: string; requestedPath: string }) {
-  if (isEnvFilePath(options.requestedPath)) {
+  const absolutePath = path.resolve(options.cwd, options.requestedPath);
+  const resolvedPath = tryNormalizeExistingAncestor(absolutePath);
+  if (isEnvFilePath(options.requestedPath) || (resolvedPath && isEnvFilePath(resolvedPath))) {
     throw new AgentLoopError(
       `GitHub metadata import refuses env files: ${options.requestedPath}`,
       'GITHUB_METADATA_ENV_FILE',
     );
   }
-  const absolutePath = path.resolve(options.cwd, options.requestedPath);
   if (!resolvesInsidePath(options.cwd, absolutePath)) {
     throw new AgentLoopError(
       `GitHub metadata JSON path must stay inside the repository: ${options.requestedPath}`,
       'GITHUB_METADATA_OUTSIDE_REPO',
     );
   }
-  const parsed = JSON.parse(await readFile(absolutePath, 'utf8')) as unknown;
+  let raw: string;
+  try {
+    raw = await readFile(absolutePath, 'utf8');
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new AgentLoopError(
+      `GitHub metadata JSON could not be read (${options.requestedPath}): ${detail}`,
+      'GITHUB_METADATA_READ_FAILED',
+    );
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw) as unknown;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new AgentLoopError(
+      `GitHub metadata JSON is invalid (${options.requestedPath}): ${detail}`,
+      'GITHUB_METADATA_INVALID_JSON',
+    );
+  }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new AgentLoopError(
       `GitHub metadata JSON must be an object: ${options.requestedPath}`,
@@ -265,13 +298,14 @@ export async function importGithubMetadata(options: {
 
   const outputPath =
     options.outputPath ?? `${options.config.paths.agentloopDir}/github/context.json`;
-  if (isEnvFilePath(outputPath)) {
+  const absoluteOutputPath = path.resolve(options.cwd, outputPath);
+  const resolvedOutputPath = tryNormalizeExistingAncestor(absoluteOutputPath);
+  if (isEnvFilePath(outputPath) || (resolvedOutputPath && isEnvFilePath(resolvedOutputPath))) {
     throw new AgentLoopError(
       `GitHub metadata import refuses env files: ${outputPath}`,
       'GITHUB_METADATA_ENV_FILE',
     );
   }
-  const absoluteOutputPath = path.resolve(options.cwd, outputPath);
   const metadataRoot = path.resolve(options.cwd, options.config.paths.agentloopDir, 'github');
   if (!resolvesInsidePath(options.cwd, metadataRoot)) {
     throw new AgentLoopError(

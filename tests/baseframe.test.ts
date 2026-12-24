@@ -918,4 +918,22 @@ describe('Baseframe Suite Integration v1', () => {
     ]);
     expect(payload.task.markdown).toContain('package-lock.json');
   });
+
+  test('returns a JSON error envelope when --from-projscan file does not exist', async () => {
+    const dir = await createBaseframeRepo();
+    const missingAssessmentPath = `.baseframe/evidence/${taskId}/projscan-assessment.json`;
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'create-task', '--from-projscan', missingAssessmentPath, '--json'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'BASEFRAME_INVALID_PROJSCAN_ASSESSMENT',
+      reason: 'not-found',
+    });
+  });
 });

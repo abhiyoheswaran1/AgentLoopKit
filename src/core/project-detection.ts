@@ -104,12 +104,18 @@ async function detectNestedPackageManifestMarkers(cwd: string) {
 export async function readPackageJson(cwd: string): Promise<PackageJson | undefined> {
   const filePath = path.join(cwd, 'package.json');
   if (!(await pathExists(filePath))) return undefined;
-  return JSON.parse(await readFile(filePath, 'utf8')) as PackageJson;
+  try {
+    const parsed = JSON.parse(await readFile(filePath, 'utf8')) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
+    return parsed as PackageJson;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function detectProjectName(cwd: string) {
   const packageJson = await readPackageJson(cwd);
-  if (packageJson?.name) return packageJson.name;
+  if (typeof packageJson?.name === 'string' && packageJson.name) return packageJson.name;
   return path.basename(cwd);
 }
 

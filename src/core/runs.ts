@@ -437,28 +437,6 @@ function runMinutePrefix(id: string) {
   return id.match(/^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}/)?.[0] ?? id;
 }
 
-function selectRunDirectoryEntries(
-  entries: Array<{ name: string; isDirectory(): boolean }>,
-  options: { limit: number | undefined; taskPath?: string },
-) {
-  const directories = entries.filter((entry) => entry.isDirectory());
-  if (options.limit === undefined || options.taskPath) return directories;
-
-  const sorted = directories.slice().sort((left, right) => right.name.localeCompare(left.name));
-  const initial = sorted.slice(0, options.limit);
-  if (initial.length < options.limit) return initial;
-
-  const boundaryPrefix = runMinutePrefix(initial[initial.length - 1].name);
-  let selectedCount = initial.length;
-  while (
-    selectedCount < sorted.length &&
-    runMinutePrefix(sorted[selectedCount].name) === boundaryPrefix
-  ) {
-    selectedCount += 1;
-  }
-  return sorted.slice(0, selectedCount);
-}
-
 async function mapWithConcurrency<T, R>(
   items: T[],
   concurrency: number,
@@ -485,13 +463,12 @@ export async function listRuns(cwd: string, options: ListRunsOptions = {}): Prom
   const root = runsRoot(cwd);
   if (!(await pathExists(root))) return [];
   const entries = await readdir(root, { withFileTypes: true });
+  const directories = entries.filter((entry) => entry.isDirectory());
   const runs: SortableRunMetadata[] = [];
-  const selectedEntries = selectRunDirectoryEntries(entries, {
-    limit,
-    taskPath: options.taskPath,
-  });
 
-  const candidates = await mapWithConcurrency(selectedEntries, RUN_LIST_CONCURRENCY, async (entry) => {
+  const readCandidate = async (
+    entry: { name: string },
+  ): Promise<SortableRunMetadata | undefined> => {
     const metadataFile = await readRunMetadataFileAtPath(
       path.join(root, entry.name, 'metadata.json'),
       entry.name,
@@ -511,11 +488,30 @@ export async function listRuns(cwd: string, options: ListRunsOptions = {}): Prom
       metadata: safeMetadata,
       preciseTimestampMs: metadataFile.metadata.createdAtEpochMs ?? metadataFile.mtimeMs,
     };
-  });
+  };
 
-  for (const run of candidates) {
-    if (!run) continue;
-    appendSortableRun(runs, run, limit);
+  if (limit === undefined || options.taskPath) {
+    const candidates = await mapWithConcurrency(directories, RUN_LIST_CONCURRENCY, readCandidate);
+    for (const run of candidates) {
+      if (!run) continue;
+      appendSortableRun(runs, run, limit);
+    }
+  } else {
+    const sorted = directories
+      .slice()
+      .sort((left, right) => right.name.localeCompare(left.name));
+    let boundaryPrefix: string | undefined;
+    for (const entry of sorted) {
+      if (boundaryPrefix !== undefined && runMinutePrefix(entry.name) !== boundaryPrefix) {
+        break;
+      }
+      const run = await readCandidate(entry);
+      if (!run) continue;
+      appendSortableRun(runs, run, limit);
+      if (boundaryPrefix === undefined && runs.length >= limit) {
+        boundaryPrefix = runMinutePrefix(entry.name);
+      }
+    }
   }
 
   const selectedRuns = runs.sort(compareRuns);

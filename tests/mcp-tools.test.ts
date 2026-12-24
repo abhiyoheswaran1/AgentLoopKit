@@ -931,6 +931,32 @@ describe('mcp tools', () => {
     expect(JSON.stringify(redacted.payload)).not.toContain(dir);
   });
 
+  test('redacts context_pack JSON values cleanly even when strings contain ": /api/v1"', async () => {
+    const { dir } = await createInitializedRepo();
+    const config = await loadAgentLoopConfig(dir);
+    const task = await createTaskContractFile({
+      cwd: dir,
+      config,
+      input: {
+        title: `Endpoint: /api/v1 in ${dir}`,
+        type: 'feature',
+        problemStatement: 'Route: /api/v1',
+        desiredOutcome: 'Returns valid JSON.',
+      },
+    });
+    await setActiveTask({ cwd: dir, config, taskPath: task.path });
+
+    const result = await callMcpTool({
+      cwd: dir,
+      name: 'agentloop_context_pack',
+      arguments: { redactPaths: true },
+    });
+
+    const parsed = JSON.parse(result.content[0].text);
+    expect(parsed.contextPack).toBeDefined();
+    expect(result.content[0].text).not.toContain(dir);
+  });
+
   test('rejects unknown tools and policy traversal attempts', async () => {
     const { dir } = await createInitializedRepo();
 

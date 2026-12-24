@@ -932,4 +932,20 @@ None recorded yet.
     expect(result.stdout).toContain('## AgentLoopKit Review Readiness');
     expect(result.stdout).not.toContain(realRoot);
   });
+
+  test('returns a JSON error envelope for invalid --timeout-ms on ship --json', async () => {
+    const dir = await createShipFixture();
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'ship', '--timeout-ms', 'not-a-number', '--json'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'TIMEOUT_MS_INVALID',
+    });
+  });
 });

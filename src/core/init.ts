@@ -179,6 +179,11 @@ async function validateInitOutputTargets(cwd: string) {
       expectedExtension: '.md',
     },
     {
+      requestedPath: repoPath(AGENTLOOP_DIR, 'harden-playbook.md'),
+      expectedDir: AGENTLOOP_DIR,
+      expectedExtension: '.md',
+    },
+    {
       requestedPath: AGENTLOOP_MANIFEST_FILE,
       expectedDir: AGENTLOOP_DIR,
       expectedExtension: '.json',
@@ -325,6 +330,13 @@ async function upsertLocalOnlyGitExclude(cwd: string, result: InitResult) {
   (excludeExists ? result.updated : result.created).push(excludePath);
 }
 
+function recordLocalOnlyNoticeChange(filePath: string, existing: string, result: InitResult) {
+  if (result.created.includes(filePath) || result.updated.includes(filePath)) return;
+  const skippedIndex = result.skipped.indexOf(filePath);
+  if (skippedIndex !== -1) result.skipped.splice(skippedIndex, 1);
+  (existing ? result.updated : result.created).push(filePath);
+}
+
 async function upsertLocalOnlyNotice(cwd: string, requestedPath: string, result: InitResult) {
   const filePath = resolveInitFilePath({
     cwd,
@@ -335,11 +347,11 @@ async function upsertLocalOnlyNotice(cwd: string, requestedPath: string, result:
   const existing = await readTextIfExists(filePath);
   if (existing.includes(LOCAL_ONLY_NOTICE_START)) return;
   if (result.dryRun) {
-    (existing ? result.updated : result.created).push(filePath);
+    recordLocalOnlyNoticeChange(filePath, existing, result);
     return;
   }
   await writeTextFile(filePath, `${existing.trimEnd()}\n\n${LOCAL_ONLY_NOTICE}\n`);
-  (existing ? result.updated : result.created).push(filePath);
+  recordLocalOnlyNoticeChange(filePath, existing, result);
 }
 
 async function resolveComparablePath(filePath: string) {

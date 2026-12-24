@@ -41,6 +41,61 @@ describe('computeVerifiedStateFingerprint', () => {
     const after = await computeVerifiedStateFingerprint({ cwd: dir });
     expect(after).not.toBe(before);
   });
+  test('changes when an untracked file is edited in place', async () => {
+    const dir = await gitRepo();
+    await writeFile(path.join(dir, 'untracked.ts'), 'export const v = 1;\n');
+    const before = await computeVerifiedStateFingerprint({ cwd: dir });
+    await writeFile(path.join(dir, 'untracked.ts'), 'export const v = 2;\n');
+    const after = await computeVerifiedStateFingerprint({ cwd: dir });
+    expect(after).not.toBe(before);
+  });
+  test('changes when a new file is added inside an already-untracked directory', async () => {
+    const dir = await gitRepo();
+    await mkdir(path.join(dir, 'untracked-dir'), { recursive: true });
+    await writeFile(path.join(dir, 'untracked-dir/first.ts'), 'export const first = 1;\n');
+    const before = await computeVerifiedStateFingerprint({ cwd: dir });
+    await writeFile(path.join(dir, 'untracked-dir/second.ts'), 'export const second = 2;\n');
+    const after = await computeVerifiedStateFingerprint({ cwd: dir });
+    expect(after).not.toBe(before);
+  });
+  test('changes when files are edited in a git repo before its first commit (unborn HEAD)', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'vsf-unborn-'));
+    dirs.push(dir);
+    await execa('git', ['init', '-q'], { cwd: dir });
+    await writeFile(path.join(dir, 'draft.ts'), 'export const draft = 1;\n');
+    const beforeUntracked = await computeVerifiedStateFingerprint({ cwd: dir });
+    await writeFile(path.join(dir, 'draft.ts'), 'export const draft = 2;\n');
+    const afterUntracked = await computeVerifiedStateFingerprint({ cwd: dir });
+    expect(afterUntracked).not.toBe(beforeUntracked);
+
+    await execa('git', ['add', 'draft.ts'], { cwd: dir });
+    const beforeStagedEdit = await computeVerifiedStateFingerprint({ cwd: dir });
+    await writeFile(path.join(dir, 'draft.ts'), 'export const draft = 3;\n');
+    const afterStagedEdit = await computeVerifiedStateFingerprint({ cwd: dir });
+    expect(afterStagedEdit).not.toBe(beforeStagedEdit);
+  });
+  test('changes when an untracked file is edited inside a subdirectory workspace', async () => {
+    const repo = await gitRepo();
+    const subDir = path.join(repo, 'packages/app');
+    await mkdir(subDir, { recursive: true });
+    await writeFile(path.join(subDir, 'new.ts'), 'export const v = 1;\n');
+    const before = await computeVerifiedStateFingerprint({ cwd: subDir });
+    await writeFile(path.join(subDir, 'new.ts'), 'export const v = 2;\n');
+    const after = await computeVerifiedStateFingerprint({ cwd: subDir });
+    expect(after).not.toBe(before);
+  });
+  test('changes when a file is edited inside a subdirectory workspace with unborn HEAD', async () => {
+    const repo = await mkdtemp(path.join(tmpdir(), 'vsf-sub-unborn-'));
+    dirs.push(repo);
+    await execa('git', ['init', '-q'], { cwd: repo });
+    const subDir = path.join(repo, 'packages/app');
+    await mkdir(subDir, { recursive: true });
+    await writeFile(path.join(subDir, 'new.ts'), 'export const v = 1;\n');
+    const before = await computeVerifiedStateFingerprint({ cwd: subDir });
+    await writeFile(path.join(subDir, 'new.ts'), 'export const v = 2;\n');
+    const after = await computeVerifiedStateFingerprint({ cwd: subDir });
+    expect(after).not.toBe(before);
+  });
   test('does not throw outside a git repo and returns a stable hash', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'vsf-nogit-'));
     dirs.push(dir);

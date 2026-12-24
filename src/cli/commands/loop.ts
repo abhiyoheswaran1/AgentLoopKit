@@ -8,13 +8,14 @@ import {
   scoreLoop,
   tickLoop,
 } from '../../core/loop-contract.js';
-import { redactLocalRoots } from '../../core/redaction.js';
+import { redactJsonValue, redactLocalRoots } from '../../core/redaction.js';
 import {
   loadWorkspaceForJsonCommand,
   printAgentLoopJsonError,
 } from '../json-errors.js';
 
-function parsePositiveInteger(value: string) {
+function parseOptionalPositiveInteger(value: string | undefined) {
+  if (value === undefined) return undefined;
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0) {
     throw new AgentLoopError(`Expected a positive integer: ${value}`, 'LOOP_NUMERIC_OPTION_INVALID');
@@ -31,8 +32,12 @@ function printJsonErrorIfNeeded(error: unknown, json: boolean | undefined) {
 }
 
 function printOutput(value: unknown, markdown: string, options: { json?: boolean; redactPaths?: boolean }, cwd: string) {
-  const output = options.json ? JSON.stringify(value, null, 2) : markdown;
-  console.log(options.redactPaths === true ? redactLocalRoots(output, [cwd]) : output);
+  if (options.json) {
+    const payload = options.redactPaths === true ? redactJsonValue(value, [cwd]) : value;
+    console.log(JSON.stringify(payload, null, 2));
+    return;
+  }
+  console.log(options.redactPaths === true ? redactLocalRoots(markdown, [cwd]) : markdown);
 }
 
 export function loopCommand() {
@@ -46,11 +51,11 @@ export function loopCommand() {
     .option('--goal <goal>', 'loop goal')
     .option('--preset <preset>', 'preset: agentloopkit-maintenance, docs-drift, release-readiness, or baseframe-integration')
     .option('--cadence <cadence>', 'cadence: manual', 'manual')
-    .option('--budget-tokens <count>', 'maximum estimated loop tokens', parsePositiveInteger)
-    .option('--max-iterations <count>', 'maximum loop iterations', parsePositiveInteger)
+    .option('--budget-tokens <count>', 'maximum estimated loop tokens')
+    .option('--max-iterations <count>', 'maximum loop iterations')
     .option('--runner-command <command>', 'explicit local runner command for loop run')
     .option('--runner-name <name>', 'display name for the configured runner')
-    .option('--runner-timeout-ms <ms>', 'runner timeout in milliseconds', parsePositiveInteger)
+    .option('--runner-timeout-ms <ms>', 'runner timeout in milliseconds')
     .option('--json', 'print machine-readable output')
     .option('--redact-paths', 'redact local absolute paths in public output')
     .action(
@@ -58,15 +63,18 @@ export function loopCommand() {
         goal?: string;
         preset?: string;
         cadence?: string;
-        budgetTokens?: number;
-        maxIterations?: number;
+        budgetTokens?: string;
+        maxIterations?: string;
         runnerCommand?: string;
         runnerName?: string;
-        runnerTimeoutMs?: number;
+        runnerTimeoutMs?: string;
         json?: boolean;
         redactPaths?: boolean;
       }) => {
         try {
+          const budgetTokens = parseOptionalPositiveInteger(options.budgetTokens);
+          const maxIterations = parseOptionalPositiveInteger(options.maxIterations);
+          const runnerTimeoutMs = parseOptionalPositiveInteger(options.runnerTimeoutMs);
           const workspace = await loadWorkspaceForJsonCommand(process.cwd(), options.json);
           if (!workspace) return;
           const result = await createLoop({
@@ -75,11 +83,11 @@ export function loopCommand() {
             goal: options.goal,
             preset: options.preset,
             cadence: options.cadence,
-            budgetTokens: options.budgetTokens,
-            maxIterations: options.maxIterations,
+            budgetTokens,
+            maxIterations,
             runnerCommand: options.runnerCommand,
             runnerName: options.runnerName,
-            runnerTimeoutMs: options.runnerTimeoutMs,
+            runnerTimeoutMs,
           });
           printOutput(result, result.markdown, options, workspace.cwd);
         } catch (error) {

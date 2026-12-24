@@ -1,0 +1,5 @@
+
+> agentloopkit@1.2.3 check:links
+> tsx scripts/check-markdown-links.ts
+
+Markdown links OK (5267 file(s) checked).

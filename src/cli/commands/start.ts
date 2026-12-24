@@ -7,7 +7,7 @@ import {
   type ResumePackTarget,
 } from '../../core/agent-start.js';
 import { AgentLoopError } from '../../core/errors.js';
-import { redactLocalRoots } from '../../core/redaction.js';
+import { redactJsonValue, redactLocalRoots } from '../../core/redaction.js';
 import {
   CliOptionError,
   loadWorkspaceForJsonCommand,
@@ -81,10 +81,9 @@ export function startCommand() {
       });
 
       if (options.json) {
-        const output = JSON.stringify(result, null, 2);
-        console.log(
-          options.redactPaths === true ? redactLocalRoots(output, [workspace.cwd]) : output,
-        );
+        const payload =
+          options.redactPaths === true ? redactJsonValue(result, [workspace.cwd]) : result;
+        console.log(JSON.stringify(payload, null, 2));
         return;
       }
 

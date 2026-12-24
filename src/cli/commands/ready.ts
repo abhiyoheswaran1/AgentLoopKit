@@ -1,6 +1,6 @@
 import { Command } from 'commander';
 import { evaluateReady } from '../../core/ready.js';
-import { redactLocalRoots } from '../../core/redaction.js';
+import { redactJsonValue, redactLocalRoots } from '../../core/redaction.js';
 import { loadWorkspaceForJsonCommand } from '../json-errors.js';
 
 export function readyCommand() {
@@ -27,10 +27,17 @@ export function readyCommand() {
           config: workspace.config,
           allowSoftSpots: options.allowSoftSpots,
         });
-        const output = options.json ? JSON.stringify(result, null, 2) : result.markdown;
-        console.log(
-          options.redactPaths === true ? redactLocalRoots(output, [workspace.cwd]) : output,
-        );
+        if (options.json) {
+          const payload =
+            options.redactPaths === true ? redactJsonValue(result, [workspace.cwd]) : result;
+          console.log(JSON.stringify(payload, null, 2));
+        } else {
+          console.log(
+            options.redactPaths === true
+              ? redactLocalRoots(result.markdown, [workspace.cwd])
+              : result.markdown,
+          );
+        }
         if (options.strict && result.status !== 'ready') {
           process.exitCode = 1;
         }

@@ -10,6 +10,8 @@ import {
   renderEvidenceMapMarkdown,
   taskCoverageKind,
 } from '../src/core/evidence-map.js';
+import { applyResolution } from '../src/core/harden-resolve.js';
+import { analyzeContract } from '../src/core/harden.js';
 import { writeVerificationRun } from '../src/core/runs.js';
 import { setActiveTask } from '../src/core/task-state.js';
 import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
@@ -537,6 +539,42 @@ Revert the auth callback change.
       unexplained: true,
     });
     expect(map.coverage.forbiddenFileCount).toBe(2);
+  });
+
+  test('matches hardened forbidden paths containing underscores after markdown unescaping', async () => {
+    const { dir, config, taskPath } = await createEvidenceMapFixture();
+    const initial = [
+      '# Fix auth bug',
+      '',
+      '- Created date: 2026-06-11',
+      '- Task type: bugfix',
+      '- Status: in-progress',
+      '',
+      '## Likely Files or Areas',
+      '- src/auth',
+      '',
+      '## Files or Areas Not to Touch',
+      '- None recorded yet.',
+      '',
+      '## Acceptance Criteria',
+      '- `npm test` passes.',
+      '',
+    ].join('\n');
+    const spot = analyzeContract(initial).find((s) => s.type === 'unbounded-scope')!;
+    const hardened = applyResolution(initial, spot.id, 'src/db_migrations/');
+    expect(hardened).toContain('- src/db\\_migrations/');
+    await writeFile(taskPath, hardened);
+
+    const map = await buildEvidenceMap({
+      cwd: dir,
+      config,
+      changedFiles: [{ status: 'M', path: 'src/db_migrations/001.sql' }],
+    });
+
+    expect(map.files.find((f) => f.path === 'src/db_migrations/001.sql')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
   });
 });
 

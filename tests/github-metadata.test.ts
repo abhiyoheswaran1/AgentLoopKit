@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
@@ -411,5 +411,53 @@ describe('GitHub metadata import', () => {
     expect(output.outputPath).toBe(outputPath);
     expect(output.issue.title).toBe('Login\nredirect drops target');
     expect(output.pullRequest.title).toBe('Fix\nlogin redirect');
+  });
+
+  test('rejects an in-repo symlink pointing to ../.env with GITHUB_METADATA_ENV_FILE', async () => {
+    const parent = await makeTempDir();
+    tempDirs.push(parent);
+    const repoDir = path.join(parent, 'repo');
+    await mkdir(repoDir, { recursive: true });
+    const config = createDefaultConfig({
+      name: 'github-symlink-demo',
+      type: 'generic',
+      packageManager: 'npm',
+    });
+    await writeJson(path.join(repoDir, 'agentloop.config.json'), config);
+    await writeFile(path.join(parent, '.env'), 'SECRET=topsecret\n');
+    await symlink(path.join(parent, '.env'), path.join(repoDir, 'leak.json'));
+
+    await expect(
+      importGithubMetadata({ cwd: repoDir, config, issueJsonPath: 'leak.json' }),
+    ).rejects.toMatchObject({
+      code: 'GITHUB_METADATA_ENV_FILE',
+    });
+  });
+
+  test('emits clean JSON error envelopes for missing or malformed in-repo JSON files', async () => {
+    const { dir } = await createGithubFixture();
+    await writeFile(path.join(dir, 'malformed.json'), '{not-valid-json');
+
+    const missingResult = await execa(
+      tsxPath,
+      [cliPath, 'github', 'import', '--issue-json', 'missing.json', '--dry-run', '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(missingResult.exitCode).toBe(1);
+    expect(missingResult.stderr).toBe('');
+    expect(JSON.parse(missingResult.stdout).error).toMatchObject({
+      code: 'GITHUB_METADATA_READ_FAILED',
+    });
+
+    const malformedResult = await execa(
+      tsxPath,
+      [cliPath, 'github', 'import', '--issue-json', 'malformed.json', '--dry-run', '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(malformedResult.exitCode).toBe(1);
+    expect(malformedResult.stderr).toBe('');
+    expect(JSON.parse(malformedResult.stdout).error).toMatchObject({
+      code: 'GITHUB_METADATA_INVALID_JSON',
+    });
   });
 });

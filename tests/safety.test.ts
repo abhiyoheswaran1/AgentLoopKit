@@ -1,7 +1,14 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { afterEach, describe, expect, test } from 'vitest';
 import { makeTempDir, removeTempDir } from './helpers.js';
+import { OutputPathError, resolveOutputArtifactPath } from '../src/core/artifact-paths.js';
+import {
+  resolvesInsidePath,
+  writeFileIfMissing,
+  writeTextFile,
+} from '../src/core/file-system.js';
 import { detectRiskFileScan, detectRiskFiles } from '../src/core/safety.js';
 
 let tempDirs: string[] = [];
@@ -98,5 +105,68 @@ describe('safety scanning', () => {
 
     expect(scan.truncated).toBe(true);
     expect(scan.inspectedEntries).toBe(2);
+  });
+
+  test('rejects dangling symlinks pointing outside the repository and refuses symlink writes', async () => {
+    const repoDir = await makeTempDir();
+    const outsideDir = await makeTempDir();
+    tempDirs.push(repoDir, outsideDir);
+
+    await mkdir(path.join(repoDir, '.agentloop/reports'), { recursive: true });
+    const outsideTarget = path.join(outsideDir, 'escaped-report.md');
+    const danglingFileLink = path.join(repoDir, '.agentloop/reports/dangling.md');
+    await symlink(outsideTarget, danglingFileLink);
+
+    const outsideNestedDir = path.join(outsideDir, 'nonexistent-dir');
+    const danglingDirLink = path.join(repoDir, '.agentloop/reports/linked-dir');
+    await symlink(outsideNestedDir, danglingDirLink);
+    const nestedThroughDanglingDir = path.join(danglingDirLink, 'nested.md');
+
+    const loopA = path.join(repoDir, '.agentloop/reports/loop-a.md');
+    const loopB = path.join(repoDir, '.agentloop/reports/loop-b.md');
+    await symlink(loopB, loopA);
+    await symlink(loopA, loopB);
+
+    expect(resolvesInsidePath(repoDir, danglingFileLink)).toBe(false);
+    expect(resolvesInsidePath(repoDir, nestedThroughDanglingDir)).toBe(false);
+    expect(resolvesInsidePath(repoDir, loopA)).toBe(false);
+
+    expect(() =>
+      resolveOutputArtifactPath({
+        cwd: repoDir,
+        artifactType: 'report',
+        requestedPath: '.agentloop/reports/dangling.md',
+        expectedDir: '.agentloop/reports',
+        expectedExtension: '.md',
+      }),
+    ).toThrow(OutputPathError);
+
+    expect(() =>
+      resolveOutputArtifactPath({
+        cwd: repoDir,
+        artifactType: 'report',
+        requestedPath: '.agentloop/reports/linked-dir/nested.md',
+        expectedDir: '.agentloop/reports',
+        expectedExtension: '.md',
+      }),
+    ).toThrow(OutputPathError);
+
+    expect(() =>
+      resolveOutputArtifactPath({
+        cwd: repoDir,
+        artifactType: 'report',
+        requestedPath: '.agentloop/reports/loop-a.md',
+        expectedDir: '.agentloop/reports',
+        expectedExtension: '.md',
+      }),
+    ).toThrow(OutputPathError);
+
+    await expect(writeTextFile(danglingFileLink, 'pwned')).rejects.toMatchObject({
+      code: 'SYMLINK_WRITE_REFUSED',
+    });
+    await expect(writeFileIfMissing(danglingFileLink, 'pwned')).rejects.toMatchObject({
+      code: 'SYMLINK_WRITE_REFUSED',
+    });
+    expect(existsSync(outsideTarget)).toBe(false);
   });
 });

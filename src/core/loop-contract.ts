@@ -6,7 +6,7 @@ import { buildContextBudget } from './context-budget.js';
 import { formatDate, formatTimestamp } from './dates.js';
 import { AgentLoopError } from './errors.js';
 import { buildEvidenceMap } from './evidence-map.js';
-import { resolvesInsidePath } from './file-system.js';
+import { pathExists, resolvesInsidePath } from './file-system.js';
 import {
   BLOCKED_LOOP_RUNNER_COMMANDS,
   DEFAULT_LOOP_RUNNER_OUTPUT_CHARS,
@@ -316,6 +316,22 @@ async function readLoop(options: {
   return parsed as AgentLoopLoopContractV1;
 }
 
+async function allocateUniqueLoopId(options: {
+  cwd: string;
+  config: AgentLoopConfig;
+  baseId: string;
+}) {
+  let suffix = 1;
+  while (true) {
+    const id = suffix === 1 ? options.baseId : `${options.baseId}-${suffix}`;
+    const loopPath = loopPathForId({ cwd: options.cwd, config: options.config, id });
+    if (!(await pathExists(loopPath))) {
+      return { id, loopPath };
+    }
+    suffix += 1;
+  }
+}
+
 async function latestLoopId(options: { cwd: string; config: AgentLoopConfig }) {
   const root = loopsRoot(options.cwd, options.config);
   const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
@@ -323,7 +339,14 @@ async function latestLoopId(options: { cwd: string; config: AgentLoopConfig }) {
     .filter((entry) => entry.isDirectory() && LOOP_ID_PATTERN.test(entry.name))
     .map((entry) => entry.name)
     .sort((left, right) => right.localeCompare(left));
-  return dirs[0];
+  for (const dir of dirs) {
+    const loopPath = loopPathForId({ cwd: options.cwd, config: options.config, id: dir });
+    const readable = await readFile(loopPath, 'utf8')
+      .then(() => true)
+      .catch(() => false);
+    if (readable) return dir;
+  }
+  return undefined;
 }
 
 async function resolveLoopId(options: { cwd: string; config: AgentLoopConfig; id?: string }) {
@@ -773,9 +796,21 @@ export async function createLoop(options: {
     timeoutMs: options.runnerTimeoutMs,
   });
 
-  const id = `${formatTimestamp()}-${slugify(goal)}`;
-  const loopPath = loopPathForId({ cwd: options.cwd, config: options.config, id });
+  const baseId = `${formatTimestamp()}-${slugify(goal)}`;
+  const { id, loopPath } = await allocateUniqueLoopId({
+    cwd: options.cwd,
+    config: options.config,
+    baseId,
+  });
   const loopRelativePath = relativePath(options.cwd, loopPath);
+  const likelyFiles = [
+    loopRelativePath,
+    ...(presetConfig?.likelyFiles ?? DEFAULT_LOOP_LIKELY_FILES),
+  ];
+  const likelyFileSet = new Set(likelyFiles);
+  const forbiddenFiles = ['.github/workflows/', 'package.json'].filter(
+    (entry) => !likelyFileSet.has(entry),
+  );
   const task = await createTaskContractFile({
     cwd: options.cwd,
     config: options.config,
@@ -801,11 +836,8 @@ export async function createLoop(options: {
           ? 'Do not auto-merge, auto-publish, or execute any runner command other than the configured command.'
           : 'Do not auto-merge, auto-publish, or execute coding-agent commands.',
       ],
-      likelyFiles: [
-        loopRelativePath,
-        ...(presetConfig?.likelyFiles ?? DEFAULT_LOOP_LIKELY_FILES),
-      ],
-      forbiddenFiles: ['.github/workflows/', 'package.json'],
+      likelyFiles,
+      forbiddenFiles,
       acceptanceCriteria: [
         `The loop contract's \`iterations\` array records a readiness status and token receipt after every tick.`,
         `The loop contract's \`stopConditions\` list matches its \`budget.maxIterations\` and \`budget.maxEstimatedTokens\`.`,

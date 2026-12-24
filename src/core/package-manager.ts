@@ -12,12 +12,18 @@ export async function detectPackageManager(cwd: string): Promise<PackageManager>
 
   const packageJsonPath = path.join(cwd, 'package.json');
   if (await pathExists(packageJsonPath)) {
-    const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf8')) as {
-      packageManager?: string;
-    };
-    const manager = packageJson.packageManager?.split('@')[0];
-    const parsed = PackageManagerSchema.safeParse(manager);
-    if (parsed.success) return parsed.data;
+    try {
+      const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf8')) as {
+        packageManager?: unknown;
+      };
+      if (typeof packageJson?.packageManager === 'string') {
+        const manager = packageJson.packageManager.split('@')[0];
+        const parsed = PackageManagerSchema.safeParse(manager);
+        if (parsed.success) return parsed.data;
+      }
+    } catch {
+      return 'npm';
+    }
   }
 
   return 'npm';

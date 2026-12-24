@@ -68,9 +68,58 @@ function buildExclusionPathspec(options: { reportsDir?: string; handoffsDir?: st
   return [...configuredExclusions, ...FIXED_EVIDENCE_PATHSPEC_EXCLUSIONS];
 }
 
+async function hasGitHead(cwd: string): Promise<boolean> {
+  const result = await execa('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], {
+    cwd,
+    reject: false,
+  });
+  return result.exitCode === 0;
+}
+
+async function resolveGitTopLevel(cwd: string): Promise<string> {
+  const topLevel = (await runGit(['rev-parse', '--show-toplevel'], cwd)).trim();
+  return topLevel || cwd;
+}
+
+function parsePorcelainZ(output: string): Array<{ status: string; path: string }> {
+  const entries: Array<{ status: string; path: string }> = [];
+  const parts = output.split('\0');
+  for (let i = 0; i < parts.length; i += 1) {
+    const entry = parts[i];
+    if (!entry || entry.length < 4) continue;
+    const status = entry.slice(0, 2);
+    const filePath = entry.slice(3);
+    entries.push({ status, path: filePath });
+    if (status[0] === 'R' || status[0] === 'C' || status[1] === 'R' || status[1] === 'C') {
+      i += 1;
+    }
+  }
+  return entries;
+}
+
+async function computeContentHashes(
+  cwd: string,
+  filePaths: string[],
+): Promise<Array<{ filePath: string; hash: string }>> {
+  const results: Array<{ filePath: string; hash: string }> = [];
+  const batchSize = 8;
+  for (let i = 0; i < filePaths.length; i += batchSize) {
+    const batch = filePaths.slice(i, i + batchSize);
+    const batchResults = await Promise.all(
+      batch.map(async (filePath) => ({
+        filePath,
+        hash: (await computeFileContentHash({ cwd, filePath })) ?? '',
+      })),
+    );
+    results.push(...batchResults);
+  }
+  return results;
+}
+
 // Deterministic content fingerprint of the working-tree state that verification
-// ran against: tracked changes vs HEAD plus path-level dirty/untracked status,
-// excluding AgentLoopKit's own evidence bookkeeping paths (see above).
+// ran against: tracked changes vs HEAD plus path-level dirty/untracked status
+// and content hashes for untracked files (and staged/untracked files on unborn
+// HEAD), excluding AgentLoopKit's own evidence bookkeeping paths (see above).
 // reportsDir/handoffsDir default to AgentLoopKit's stock paths, but callers
 // with a configured (non-default) reportsDir/handoffsDir MUST pass them —
 // and the record site and check site MUST pass the identical values for a
@@ -83,11 +132,46 @@ export async function computeVerifiedStateFingerprint(options: {
   handoffsDir?: string;
 }): Promise<string> {
   const pathspecArgs = ['--', '.', ...buildExclusionPathspec(options)];
-  const [diff, status] = await Promise.all([
-    runGit(['diff', 'HEAD', ...pathspecArgs], options.cwd),
-    runGit(['status', '--porcelain', ...pathspecArgs], options.cwd),
+  const [headExists, status, gitTopLevel] = await Promise.all([
+    hasGitHead(options.cwd),
+    runGit(
+      ['status', '--porcelain', '--untracked-files=all', '-z', ...pathspecArgs],
+      options.cwd,
+    ),
+    resolveGitTopLevel(options.cwd),
   ]);
-  return createHash('sha256').update(`diff\0${diff}\0status\0${status}`).digest('hex');
+  const entries = parsePorcelainZ(status);
+  const pathsToHash = [
+    ...new Set(
+      entries
+        .filter((entry) => !headExists || entry.status === '??')
+        .map((entry) => entry.path),
+    ),
+  ].sort();
+
+  const hasher = createHash('sha256');
+  if (headExists) {
+    const [diff, fileHashes] = await Promise.all([
+      runGit(['diff', 'HEAD', ...pathspecArgs], options.cwd),
+      computeContentHashes(gitTopLevel, pathsToHash),
+    ]);
+    hasher.update(`diff\0${diff}\0status\0${status}`);
+    for (const { filePath, hash } of fileHashes) {
+      hasher.update(`\0untracked\0${filePath}\0${hash}`);
+    }
+  } else {
+    const [cachedDiff, workingDiff, fileHashes] = await Promise.all([
+      runGit(['diff', '--cached', ...pathspecArgs], options.cwd),
+      runGit(['diff', ...pathspecArgs], options.cwd),
+      computeContentHashes(gitTopLevel, pathsToHash),
+    ]);
+    hasher.update(`unborn\0cached\0${cachedDiff}\0working\0${workingDiff}\0status\0${status}`);
+    for (const { filePath, hash } of fileHashes) {
+      hasher.update(`\0file\0${filePath}\0${hash}`);
+    }
+  }
+
+  return hasher.digest('hex');
 }
 
 // Content-addressed hash of a single file, used to record what a run actually

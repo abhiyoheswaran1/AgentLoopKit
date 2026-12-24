@@ -121,6 +121,11 @@ describe('work hint unit logic', () => {
 
     // Machine-readable / non-human invocations
     expect(shouldShowWorkHint({ args: ['doctor', '--json'], env: {} })).toBe(false);
+    expect(shouldShowWorkHint({ args: ['summarize', '--format', 'json'], env: {} })).toBe(false);
+    expect(shouldShowWorkHint({ args: ['summarize', '--format=json'], env: {} })).toBe(false);
+    expect(shouldShowWorkHint({ args: ['handoff', '--format', 'JSON'], env: {} })).toBe(false);
+    expect(shouldShowWorkHint({ args: ['handoff', '--format=JSON'], env: {} })).toBe(false);
+    expect(shouldShowWorkHint({ args: ['summarize', '--format', 'markdown'], env: {} })).toBe(true);
     expect(shouldShowWorkHint({ args: ['mcp-server'], env: {} })).toBe(false);
     expect(shouldShowWorkHint({ args: ['completion', 'zsh'], env: {} })).toBe(false);
     expect(shouldShowWorkHint({ args: ['badge'], env: {} })).toBe(false);
@@ -249,6 +254,28 @@ describe('work hint CLI integration', () => {
     expect(result.stdout).not.toContain(WORK_HINT_LINE);
     expect(result.stderr).toBe('');
     expect(() => JSON.parse(result.stdout)).not.toThrow();
+
+    const summarizeJson = await execa(tsxPath, [cliPath, 'summarize', '--format', 'json'], {
+      cwd: dir,
+      env: buildCleanCliEnv(),
+      extendEnv: false,
+      reject: false,
+    });
+    expect(summarizeJson.exitCode).toBe(0);
+    expect(summarizeJson.stdout).not.toContain(WORK_HINT_LINE);
+    expect(summarizeJson.stderr).toBe('');
+    expect(() => JSON.parse(summarizeJson.stdout)).not.toThrow();
+
+    const handoffJson = await execa(tsxPath, [cliPath, 'handoff', '--format=json'], {
+      cwd: dir,
+      env: buildCleanCliEnv(),
+      extendEnv: false,
+      reject: false,
+    });
+    expect(handoffJson.exitCode).toBe(0);
+    expect(handoffJson.stdout).not.toContain(WORK_HINT_LINE);
+    expect(handoffJson.stderr).toBe('');
+    expect(() => JSON.parse(handoffJson.stdout)).not.toThrow();
   });
 
   test('is hidden on non-zero exit codes and non-human commands', async () => {

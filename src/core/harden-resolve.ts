@@ -102,10 +102,20 @@ function replacePlaceholderLine(markdown: string, section: string, clean: string
   throw new HardenResolutionError(`Placeholder for section "${section}" not found.`);
 }
 
+function sanitizeVerificationCommandAnswer(normalized: string): string {
+  // Verification commands must remain executable shell commands (do not escape
+  // `_`, `+`, `()`, `[]`), while still neutralizing any leading heading marker.
+  return normalized.replace(/^#+/, (hashes) => hashes.replace(/#/g, '\\#'));
+}
+
 export function applyResolution(markdown: string, spotId: string, answer: string): string {
   const spot: SoftSpot | undefined = analyzeContract(markdown).find((s) => s.id === spotId);
   if (!spot) {
     throw new HardenResolutionError(`No open soft spot with id "${spotId}".`);
+  }
+  const normalized = answer.replace(/[\r\n]+/g, ' ').trim();
+  if (!normalized) {
+    throw new HardenResolutionError('Resolution answer must not be empty.');
   }
   // Sanitize once, up front, and reuse everywhere the answer is spliced into
   // the contract. An answer is always a single bullet/line — collapsing
@@ -117,7 +127,12 @@ export function applyResolution(markdown: string, spotId: string, answer: string
   // `## Verification Commands` block picked up by verification tooling)
   // would treat as real — a local command-injection / verification-bypass
   // vector via a supported CLI flag.
-  const clean = escapeMarkdownProse(answer.replace(/[\r\n]+/g, ' ').trim());
+  // Verification Commands keep shell characters unescaped so the resolved
+  // command remains directly executable.
+  const clean =
+    spot.section === 'Verification Commands'
+      ? sanitizeVerificationCommandAnswer(normalized)
+      : escapeMarkdownProse(normalized);
 
   let withAnswer: string;
   switch (spot.type) {
