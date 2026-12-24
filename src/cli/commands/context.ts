@@ -1,6 +1,6 @@
 import { Command } from 'commander';
 import { AgentLoopError } from '../../core/errors.js';
-import { redactLocalRoots } from '../../core/redaction.js';
+import { redactJsonValue, redactLocalRoots } from '../../core/redaction.js';
 import {
   buildContextBudgetContract,
   buildContextHandleInventory,
@@ -50,8 +50,11 @@ function printJsonErrorIfNeeded(error: unknown, json: boolean | undefined) {
 }
 
 function stringifyContextOutput(value: unknown, cwd: string, redactPaths: boolean | undefined) {
-  const output = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  return redactPaths === true ? redactLocalRoots(output, [cwd]) : output;
+  if (typeof value === 'string') {
+    return redactPaths === true ? redactLocalRoots(value, [cwd]) : value;
+  }
+  const payload = redactPaths === true ? redactJsonValue(value, [cwd]) : value;
+  return JSON.stringify(payload, null, 2);
 }
 
 export function contextCommand() {

@@ -628,5 +628,16 @@ describe('release-notes command', () => {
         to: 'HEAD',
       }),
     ).rejects.toThrow('Invalid git ref for --from');
+
+    const cliResult = await execa(
+      tsxPath,
+      [cliPath, 'release-notes', '--from', '--upload-pack=echo-owned', '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(cliResult.exitCode).toBe(1);
+    expect(cliResult.stderr).toBe('');
+    expect(JSON.parse(cliResult.stdout).error).toMatchObject({
+      code: 'GIT_REF_INVALID',
+    });
   });
 });

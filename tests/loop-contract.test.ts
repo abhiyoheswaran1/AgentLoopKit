@@ -4,6 +4,7 @@ import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
 import { analyzeContract } from '../src/core/harden.js';
+import { parseLoopRunnerCommand } from '../src/core/loop-runner.js';
 import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
 
 const cliPath = path.resolve('src/cli/index.ts');
@@ -939,5 +940,93 @@ describe('loop command', () => {
         code: 'LOOP_RUNNER_COMMAND_BLOCKED',
       });
     }
+  });
+
+  test('blocks wrapper launchers, alternate shells, and global-flag subcommand bypasses', async () => {
+    const blockedCommands = [
+      'git -C . push origin main',
+      'git --no-pager reset --hard',
+      'npm --prefix . publish',
+      'pnpm --dir . version patch',
+      'docker --context default push img',
+      'gh --repo o/r release create v1',
+      'env sh -c "echo hi"',
+      'dash -c "echo hi"',
+      'sudo node runner.mjs',
+      'timeout 10 node runner.mjs',
+      'ksh -c "echo hi"',
+      'cscript script.vbs',
+    ];
+
+    for (const runnerCommand of blockedCommands) {
+      expect(() => parseLoopRunnerCommand(runnerCommand)).toThrow(/blocked/i);
+    }
+
+    expect(parseLoopRunnerCommand('git -C . status')).toEqual(['git', '-C', '.', 'status']);
+    expect(parseLoopRunnerCommand('pnpm --dir . test')).toEqual(['pnpm', '--dir', '.', 'test']);
+  });
+
+  test('preserves Windows backslash paths in parseLoopRunnerCommand', () => {
+    expect(parseLoopRunnerCommand('C:\\tools\\runner.exe scripts\\run.mjs')).toEqual([
+      'C:\\tools\\runner.exe',
+      'scripts\\run.mjs',
+    ]);
+    expect(parseLoopRunnerCommand('node "scripts\\run.mjs" --msg "hello \\"world\\""')).toEqual([
+      'node',
+      'scripts\\run.mjs',
+      '--msg',
+      'hello "world"',
+    ]);
+  });
+
+  test('returns clean JSON error envelope for invalid numeric loop create options', async () => {
+    const dir = await createLoopFixture();
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'loop', 'create', '--goal', 'Bad budget', '--budget-tokens', 'abc', '--json'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'LOOP_NUMERIC_OPTION_INVALID',
+    });
+  });
+
+  test('does not contradict package.json in release-readiness preset, allocates unique same-minute loop ids, and skips stray loop directories', async () => {
+    const dir = await createLoopFixture();
+
+    const presetResult = await execa(
+      tsxPath,
+      [cliPath, 'loop', 'create', '--preset', 'release-readiness', '--json'],
+      { cwd: dir },
+    );
+    const first = JSON.parse(presetResult.stdout);
+    const taskMarkdown = await readFile(path.join(dir, first.loop.task.nativeTaskPath), 'utf8');
+    const forbiddenSection =
+      taskMarkdown.split('## Files or Areas Not to Touch')[1]?.split('## ')[0] ?? '';
+
+    expect(forbiddenSection).toContain('- .github/workflows/');
+    expect(forbiddenSection).not.toContain('- package.json');
+
+    const secondResult = await execa(
+      tsxPath,
+      [cliPath, 'loop', 'create', '--preset', 'release-readiness', '--json'],
+      { cwd: dir },
+    );
+    const second = JSON.parse(secondResult.stdout);
+    expect(second.loop.id).not.toBe(first.loop.id);
+    if (second.loop.id.startsWith(first.loop.id)) {
+      expect(second.loop.id).toBe(`${first.loop.id}-2`);
+    }
+
+    // Create a lexicographically newer stray directory without loop.json
+    await mkdir(path.join(dir, '.agentloop/loops/9999-99-99-stray-dir'), { recursive: true });
+
+    const statusResult = await execa(tsxPath, [cliPath, 'loop', 'status', '--json'], { cwd: dir });
+    const status = JSON.parse(statusResult.stdout);
+    expect(status.loop.id).toBe(second.loop.id);
   });
 });

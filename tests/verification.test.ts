@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { access, mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { afterEach, describe, expect, test } from 'vitest';
-import { makeTempDir, removeTempDir } from './helpers.js';
+import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
 import { createDefaultConfig } from '../src/core/config.js';
 import { inlineCode } from '../src/core/markdown-format.js';
 import { runVerification } from '../src/core/verification.js';
@@ -2589,5 +2589,26 @@ describe('verification', () => {
     expect(result.markdown).toContain(
       'Post-verification gates were requested, but none were found in the task contract.',
     );
+  });
+
+  test('returns a JSON error envelope for invalid --timeout-ms on verify --json', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeJson(
+      path.join(dir, 'agentloop.config.json'),
+      createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' }),
+    );
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'verify', '--timeout-ms', 'not-a-number', '--json'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'TIMEOUT_MS_INVALID',
+    });
   });
 });

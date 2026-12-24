@@ -1,6 +1,9 @@
-import { existsSync, realpathSync } from 'node:fs';
-import { access, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
+import { access, lstat, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { AgentLoopError } from './errors.js';
+
+const MAX_SYMLINK_HOPS = 40;
 
 export async function pathExists(filePath: string) {
   try {
@@ -16,15 +19,29 @@ export async function readTextIfExists(filePath: string) {
   return readFile(filePath, 'utf8');
 }
 
+async function assertNotSymbolicLink(filePath: string) {
+  const entryStat = await lstat(filePath).catch(() => undefined);
+  if (entryStat?.isSymbolicLink()) {
+    throw new AgentLoopError(
+      `Refusing to write through symbolic link: ${filePath}`,
+      'SYMLINK_WRITE_REFUSED',
+    );
+  }
+}
+
 export async function writeFileIfMissing(filePath: string, content: string) {
+  await assertNotSymbolicLink(filePath);
   if (await pathExists(filePath)) return false;
   await mkdir(path.dirname(filePath), { recursive: true });
+  await assertNotSymbolicLink(filePath);
   await writeFile(filePath, content);
   return true;
 }
 
 export async function writeTextFile(filePath: string, content: string) {
+  await assertNotSymbolicLink(filePath);
   await mkdir(path.dirname(filePath), { recursive: true });
+  await assertNotSymbolicLink(filePath);
   await writeFile(filePath, content);
 }
 
@@ -34,28 +51,72 @@ export function isInsidePath(parent: string, child: string) {
 }
 
 export function resolvesInsidePath(parent: string, child: string) {
-  return isInsidePath(
-    normalizeExistingAncestor(path.resolve(parent)),
-    normalizeExistingAncestor(path.resolve(child)),
-  );
+  try {
+    return isInsidePath(
+      normalizeExistingAncestor(path.resolve(parent)),
+      normalizeExistingAncestor(path.resolve(child)),
+    );
+  } catch {
+    return false;
+  }
 }
 
-export function normalizeExistingAncestor(filePath: string) {
-  let current = filePath;
+function lstatOrUndefined(filePath: string) {
+  try {
+    return lstatSync(filePath);
+  } catch {
+    return undefined;
+  }
+}
+
+function normalizeExistingAncestorWithHops(filePath: string, remainingHops: number): string {
+  if (remainingHops < 0) {
+    throw new AgentLoopError(
+      `Too many levels of symbolic links while resolving path: ${filePath}`,
+      'SYMLINK_LOOP',
+    );
+  }
+
+  let current = path.resolve(filePath);
   const missingSegments: string[] = [];
 
-  while (!existsSync(current)) {
+  while (true) {
+    const entryStat = lstatOrUndefined(current);
+    if (entryStat) {
+      if (entryStat.isSymbolicLink()) {
+        const target = readlinkSync(current);
+        const parentDir = path.dirname(current);
+        let resolvedParent: string;
+        try {
+          resolvedParent = realpathSync.native(parentDir);
+        } catch {
+          resolvedParent = parentDir;
+        }
+        const resolvedTarget = path.resolve(resolvedParent, target);
+        const nextPath = missingSegments.length
+          ? path.join(resolvedTarget, ...missingSegments)
+          : resolvedTarget;
+        return normalizeExistingAncestorWithHops(nextPath, remainingHops - 1);
+      }
+
+      try {
+        return path.join(realpathSync.native(current), ...missingSegments);
+      } catch {
+        return path.join(current, ...missingSegments);
+      }
+    }
+
     const parent = path.dirname(current);
-    if (parent === current) break;
+    if (parent === current) {
+      return path.join(current, ...missingSegments);
+    }
     missingSegments.unshift(path.basename(current));
     current = parent;
   }
+}
 
-  try {
-    return path.join(realpathSync.native(current), ...missingSegments);
-  } catch {
-    return filePath;
-  }
+export function normalizeExistingAncestor(filePath: string) {
+  return normalizeExistingAncestorWithHops(filePath, MAX_SYMLINK_HOPS);
 }
 
 export async function listFilesRecursive(

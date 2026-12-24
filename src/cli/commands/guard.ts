@@ -17,7 +17,7 @@ import {
   printAgentLoopJsonError,
   printOutputPathJsonError,
 } from '../json-errors.js';
-import { redactLocalRoots } from '../../core/redaction.js';
+import { redactJsonValue } from '../../core/redaction.js';
 
 const DEFAULT_INTERVAL_MS = 2000;
 
@@ -55,8 +55,8 @@ function setStrictExitCode(snapshots: GuardSnapshot[]) {
 }
 
 function stringifyGuardJson(value: unknown, cwd: string, redactPaths: boolean | undefined) {
-  const output = JSON.stringify(value, null, 2);
-  return redactPaths === true ? redactLocalRoots(output, [cwd]) : output;
+  const payload = redactPaths === true ? redactJsonValue(value, [cwd]) : value;
+  return JSON.stringify(payload, null, 2);
 }
 
 export function guardCommand() {

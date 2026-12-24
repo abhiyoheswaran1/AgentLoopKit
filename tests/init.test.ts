@@ -868,4 +868,62 @@ describe('init', () => {
     expect(readme).toContain('state.json');
     expect(agentloop).toContain('.agentloop/.gitignore');
   });
+
+  test('local-only dry-run does not duplicate created or updated entries and redacts localOnly/warnings paths', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await initGitRepository(dir);
+
+    const dryRun = await initializeAgentLoop({ cwd: dir, dryRun: true, localOnly: true });
+    expect(new Set(dryRun.created).size).toBe(dryRun.created.length);
+    expect(new Set(dryRun.updated).size).toBe(dryRun.updated.length);
+
+    const realRoot = await realpath(dir);
+    const cliLocalOnly = await execa(
+      tsxPath,
+      [cliPath, 'init', '--local-only', '--dry-run', '--redact-paths', '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(cliLocalOnly.exitCode).toBe(0);
+    const localOnlyJson = JSON.parse(cliLocalOnly.stdout);
+    expect(localOnlyJson.localOnly.excludePath).toContain('[git-root]');
+    expect(localOnlyJson.localOnly.excludePath).not.toContain(realRoot);
+
+    const cliHomeWarning = await execa(
+      tsxPath,
+      [cliPath, 'init', '--dry-run', '--force', '--redact-paths', '--json'],
+      { cwd: dir, env: homeDirectoryEnv(dir), reject: false },
+    );
+    expect(cliHomeWarning.exitCode).toBe(0);
+    const homeWarningJson = JSON.parse(cliHomeWarning.stdout);
+    expect(homeWarningJson.warnings).toHaveLength(1);
+    expect(homeWarningJson.warnings[0].targetDirectory).toBe('[git-root]');
+    expect(homeWarningJson.warnings[0].targetDirectory).not.toContain(realRoot);
+  });
+
+  test('rejects init before writing files when .agentloop/harden-playbook.md symlinks outside repo', async () => {
+    const dir = await makeTempDir();
+    const outsideDir = await makeTempDir();
+    tempDirs.push(dir, outsideDir);
+    await mkdir(path.join(dir, '.agentloop'), { recursive: true });
+    await symlink(
+      path.join(outsideDir, 'escaped-playbook.md'),
+      path.join(dir, '.agentloop/harden-playbook.md'),
+    );
+
+    const result = await execa(tsxPath, [cliPath, 'init', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'OUTPUT_PATH_INVALID',
+      requestedPath: '.agentloop/harden-playbook.md',
+      reason: 'outside-directory',
+    });
+    expect(await readdir(outsideDir)).toEqual([]);
+    await expect(readFile(path.join(dir, 'AGENTS.md'), 'utf8')).rejects.toThrow();
+  });
 });

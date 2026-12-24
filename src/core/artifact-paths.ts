@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { AgentLoopError } from './errors.js';
-import { isInsidePath, normalizeExistingAncestor } from './file-system.js';
+import { resolvesInsidePath } from './file-system.js';
 
 export const verificationReportPattern =
   /^\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-verification-report(?:-\d+)?\.md$/;
@@ -62,13 +62,12 @@ export function resolveOutputArtifactPath(options: {
   const absolutePath = path.isAbsolute(options.requestedPath)
     ? path.resolve(options.requestedPath)
     : path.resolve(options.cwd, options.requestedPath);
-  const repoRoot = normalizeExistingAncestor(path.resolve(options.cwd));
-  const expectedRoot = normalizeExistingAncestor(path.resolve(options.cwd, options.expectedDir));
+  const expectedRootPath = path.resolve(options.cwd, options.expectedDir);
   const label = outputArtifactLabels[options.artifactType];
 
   if (
-    !isInsidePath(repoRoot, expectedRoot) ||
-    !isInsidePath(expectedRoot, normalizeExistingAncestor(absolutePath))
+    !resolvesInsidePath(options.cwd, expectedRootPath) ||
+    !resolvesInsidePath(expectedRootPath, absolutePath)
   ) {
     throw new OutputPathError(
       `${label} output path must stay inside ${options.expectedDir}: ${options.requestedPath}`,

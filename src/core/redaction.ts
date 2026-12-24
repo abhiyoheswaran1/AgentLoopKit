@@ -68,3 +68,24 @@ export function redactLocalRoots(value: string, roots: string[], replacement = '
 
   return redacted;
 }
+
+export function redactJsonValue<T>(value: T, roots: string[], replacement = '[git-root]'): T {
+  if (typeof value === 'string') {
+    return redactLocalRoots(value, roots, replacement) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => redactJsonValue(item, roots, replacement)) as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      return value;
+    }
+    const redacted: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      redacted[key] = redactJsonValue(entry, roots, replacement);
+    }
+    return redacted as T;
+  }
+  return value;
+}

@@ -1,9 +1,11 @@
 import { Command } from 'commander';
 import { OutputPathError } from '../../core/artifacts.js';
+import { AgentLoopError } from '../../core/errors.js';
 import { singleLineInlineCode as inlineCode } from '../../core/markdown-format.js';
 import { generateReleaseNotes } from '../../core/release-notes.js';
 import {
   loadWorkspaceForJsonCommand,
+  printAgentLoopJsonError,
   printOutputPathJsonError,
   validateOutRequiresWrite,
 } from '../json-errors.js';
@@ -49,6 +51,10 @@ export function releaseNotesCommand() {
         } catch (error) {
           if (options.json && error instanceof OutputPathError) {
             printOutputPathJsonError(error);
+            return;
+          }
+          if (options.json && error instanceof AgentLoopError) {
+            printAgentLoopJsonError(error);
             return;
           }
           throw error;

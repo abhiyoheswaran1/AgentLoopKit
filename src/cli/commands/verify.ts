@@ -7,6 +7,7 @@ import {
 } from '../../core/artifacts.js';
 import { AgentLoopConfig } from '../../core/config.js';
 import { formatTimestamp } from '../../core/dates.js';
+import { AgentLoopError } from '../../core/errors.js';
 import { getCurrentTaskPath } from '../../core/evidence.js';
 import { getGitStatus, parseGitStatus } from '../../core/git.js';
 import { singleLineInlineCode as inlineCode } from '../../core/markdown-format.js';
@@ -30,7 +31,11 @@ function parseTimeoutMs(value: unknown) {
   if (value === undefined) return undefined;
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error('Timeout must be a positive integer in milliseconds.');
+    throw new CliOptionError(
+      'Timeout must be a positive integer in milliseconds.',
+      'TIMEOUT_MS_INVALID',
+      { option: 'timeout-ms', value },
+    );
   }
   return parsed;
 }
@@ -256,6 +261,10 @@ export function verifyCommand() {
       } catch (error) {
         if (options.json && error instanceof OutputPathError) {
           printOutputPathJsonError(error);
+          return;
+        }
+        if (options.json && error instanceof AgentLoopError) {
+          printAgentLoopJsonError(error);
           return;
         }
         throw error;

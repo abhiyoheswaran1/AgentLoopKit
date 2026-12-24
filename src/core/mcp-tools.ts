@@ -36,7 +36,7 @@ import {
   type AgentStartGoal,
 } from './agent-start.js';
 import { getReviewContext } from './review-context.js';
-import { redactLocalRoots } from './redaction.js';
+import { redactJsonValue } from './redaction.js';
 import { readSafeMarkdownFile, SAFE_MARKDOWN_MAX_BYTES } from './safe-markdown-file.js';
 import {
   FILE_INTENT_DEFAULT_MATCH_LIMIT,
@@ -382,7 +382,7 @@ function textResult(payload: Record<string, unknown>): McpToolResult {
 
 function redactedTextResult(payload: Record<string, unknown>, cwd: string, redactPaths: boolean) {
   if (!redactPaths) return textResult(payload);
-  return textResult(JSON.parse(redactLocalRoots(JSON.stringify(payload), [cwd])) as Record<string, unknown>);
+  return textResult(redactJsonValue(payload, [cwd]));
 }
 
 function extractHeading(markdown: string, fallback: string) {

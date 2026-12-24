@@ -79,9 +79,23 @@ export function isMachineReadableOrNonHumanInvocation(args: readonly string[]): 
   const optionArgs = getArgsBeforeDoubleDash(args);
   const positionals: string[] = [];
 
-  for (const arg of optionArgs) {
+  for (let i = 0; i < optionArgs.length; i += 1) {
+    const arg = optionArgs[i];
     if (NON_HUMAN_FLAGS.has(arg)) {
       return true;
+    }
+    if (/^--format=json$/i.test(arg)) {
+      return true;
+    }
+    if (arg === '--format') {
+      const next = optionArgs[i + 1];
+      if (next !== undefined && next.trim().toLowerCase() === 'json') {
+        return true;
+      }
+      if (next !== undefined) {
+        i += 1;
+      }
+      continue;
     }
     if (!arg.startsWith('-')) {
       positionals.push(arg);

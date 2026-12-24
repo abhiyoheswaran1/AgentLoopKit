@@ -75,6 +75,16 @@ export function initCommand() {
         const created = result.created.map(redact);
         const updated = result.updated.map(redact);
         const skipped = result.skipped.map(redact);
+        const warnings = result.warnings.map((warning) => ({
+          ...warning,
+          targetDirectory: redact(warning.targetDirectory),
+        }));
+        const localOnly = result.localOnly
+          ? {
+              ...result.localOnly,
+              excludePath: redact(result.localOnly.excludePath),
+            }
+          : undefined;
         if (options.json) {
           logger.info(
             JSON.stringify(
@@ -85,6 +95,8 @@ export function initCommand() {
                 created,
                 updated,
                 skipped,
+                warnings,
+                ...(localOnly ? { localOnly } : {}),
                 perMachineState: result.perMachineState
                   ? {
                       ...result.perMachineState,
@@ -126,9 +138,9 @@ export function initCommand() {
         if (options.dryRun) {
           logger.info('No files written.');
         }
-        if (result.localOnly) {
+        if (localOnly) {
           logger.info('\nLocal-only mode:');
-          logger.info(`- Updated exclude file: ${result.localOnly.excludePath}`);
+          logger.info(`- Updated exclude file: ${localOnly.excludePath}`);
           logger.info(
             '- AgentLoopKit files stay on disk for local agents but stay out of git status.',
           );

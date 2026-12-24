@@ -45,23 +45,122 @@ function commandBaseName(executable: string) {
   return base.replace(/\.(exe|cmd|bat|com)$/, '');
 }
 
+const BLOCKED_SHELLS = new Set([
+  'sh',
+  'bash',
+  'zsh',
+  'fish',
+  'dash',
+  'ksh',
+  'csh',
+  'tcsh',
+  'ash',
+  'cmd',
+  'cmd.exe',
+  'powershell',
+  'powershell.exe',
+  'pwsh',
+  'pwsh.exe',
+  'cscript',
+  'wscript',
+  'mshta',
+]);
+
+const BLOCKED_WRAPPERS = new Set([
+  'env',
+  'sudo',
+  'doas',
+  'nohup',
+  'nice',
+  'timeout',
+  'xargs',
+  'command',
+  'exec',
+  'stdbuf',
+]);
+
+const OPTIONS_WITH_VALUE: Record<string, ReadonlySet<string>> = {
+  git: new Set([
+    '-C',
+    '-c',
+    '--git-dir',
+    '--work-tree',
+    '--namespace',
+    '--super-prefix',
+    '--config-env',
+  ]),
+  npm: new Set([
+    '--prefix',
+    '-C',
+    '--userconfig',
+    '--globalconfig',
+    '--cache',
+    '--registry',
+    '--workspace',
+    '-w',
+    '--loglevel',
+  ]),
+  pnpm: new Set([
+    '--dir',
+    '-C',
+    '--filter',
+    '-F',
+    '--workspace-concurrency',
+    '--config',
+    '--store-dir',
+    '--reporter',
+  ]),
+  yarn: new Set([
+    '--cwd',
+    '--modules-folder',
+    '--cache-folder',
+    '--global-folder',
+    '--network-timeout',
+    '--mutex',
+    '--registry',
+  ]),
+  bun: new Set(['--cwd', '--config', '-c', '--env-file', '--preload', '-r', '--define', '-d']),
+  gh: new Set(['-R', '--repo', '--hostname']),
+  docker: new Set([
+    '-H',
+    '--host',
+    '--context',
+    '-c',
+    '--config',
+    '-l',
+    '--log-level',
+    '--tlscacert',
+    '--tlscert',
+    '--tlskey',
+  ]),
+};
+
+function resolveSubcommand(tokens: string[], executable: string): string | undefined {
+  const optionsWithValue = OPTIONS_WITH_VALUE[executable];
+  for (let i = 1; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token === '--') return undefined;
+    if (token.startsWith('-')) {
+      if (!token.includes('=') && optionsWithValue?.has(token)) {
+        i += 1;
+      }
+      continue;
+    }
+    return token.toLowerCase();
+  }
+  return undefined;
+}
+
 function assertRunnerCommandAllowed(tokens: string[], command: string) {
   const executable = commandBaseName(tokens[0] ?? '');
-  const subcommand = tokens[1]?.toLowerCase();
-  const blockedShells = new Set([
-    'sh',
-    'bash',
-    'zsh',
-    'fish',
-    'cmd',
-    'cmd.exe',
-    'powershell',
-    'powershell.exe',
-    'pwsh',
-    'pwsh.exe',
-  ]);
 
-  if (blockedShells.has(executable)) {
+  if (BLOCKED_WRAPPERS.has(executable)) {
+    throw new AgentLoopError(
+      `Loop runner command is blocked because it invokes a wrapper launcher: ${command}`,
+      'LOOP_RUNNER_COMMAND_BLOCKED',
+    );
+  }
+  if (BLOCKED_SHELLS.has(executable)) {
     throw new AgentLoopError(
       `Loop runner command is blocked because it invokes a shell: ${command}`,
       'LOOP_RUNNER_COMMAND_BLOCKED',
@@ -73,6 +172,8 @@ function assertRunnerCommandAllowed(tokens: string[], command: string) {
       'LOOP_RUNNER_COMMAND_BLOCKED',
     );
   }
+
+  const subcommand = resolveSubcommand(tokens, executable);
   if (
     executable === 'git' &&
     subcommand &&
@@ -135,16 +236,15 @@ export function parseLoopRunnerCommand(command: string) {
   const tokens: string[] = [];
   let current = '';
   let quote: '"' | "'" | undefined;
-  let escaped = false;
-  for (const char of clean) {
-    if (escaped) {
-      current += char;
-      escaped = false;
-      continue;
-    }
+  for (let i = 0; i < clean.length; i += 1) {
+    const char = clean[i];
     if (char === '\\' && quote !== "'") {
-      escaped = true;
-      continue;
+      const next = clean[i + 1];
+      if (next === '"' || next === "'" || next === '\\') {
+        current += next;
+        i += 1;
+        continue;
+      }
     }
     if (quote) {
       if (char === quote) {
@@ -167,7 +267,7 @@ export function parseLoopRunnerCommand(command: string) {
     }
     current += char;
   }
-  if (escaped || quote) {
+  if (quote) {
     throw new AgentLoopError(
       'Loop runner command has an unfinished quote or escape.',
       'LOOP_RUNNER_COMMAND_UNSAFE',

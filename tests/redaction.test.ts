@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { redactLocalRoots } from '../src/core/redaction.js';
+import { redactJsonValue, redactLocalRoots } from '../src/core/redaction.js';
 
 describe('redaction', () => {
   test('redacts Windows root path variants with slash and drive-letter changes', () => {
@@ -61,5 +61,29 @@ describe('redaction', () => {
     expect(redacted).toContain('Report: [git-root]/.agentloop/reports/local-report.md');
     expect(redacted).not.toContain('https:[git-root]');
     expect(redacted).not.toContain('/tmp/agentloopkit/repo');
+  });
+
+  test('redactJsonValue preserves valid JSON syntax for colon-slash strings and redacts Windows roots', () => {
+    const winRoot = 'C:\\Users\\dev\\repo';
+    const input = {
+      route: 'GET: /api/v1',
+      nested: {
+        file: 'C:\\Users\\dev\\repo\\src\\index.ts',
+        posixFile: 'C:/Users/dev/repo/src/index.ts',
+        items: ['Endpoint: /api/v1/health', 42, true, null],
+      },
+    };
+
+    const redacted = redactJsonValue(input, [winRoot]);
+    const serialized = JSON.stringify(redacted, null, 2);
+    const parsed = JSON.parse(serialized);
+
+    expect(parsed.nested.file).toBe('[git-root]\\src\\index.ts');
+    expect(parsed.nested.posixFile).toBe('[git-root]/src/index.ts');
+    expect(parsed.nested.items[1]).toBe(42);
+    expect(parsed.nested.items[2]).toBe(true);
+    expect(parsed.nested.items[3]).toBeNull();
+    expect(serialized).not.toContain('C:\\\\Users\\\\dev\\\\repo');
+    expect(serialized).not.toContain('C:/Users/dev/repo');
   });
 });

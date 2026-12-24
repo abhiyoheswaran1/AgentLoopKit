@@ -300,7 +300,13 @@ export async function readGuardBaseline(options: {
     requestedPath: options.baselinePath,
   });
   const displayPath = toSafeDisplayPath(options.cwd, absolutePath);
-  const raw = await readFile(absolutePath, 'utf8');
+  let raw: string;
+  try {
+    raw = await readFile(absolutePath, 'utf8');
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new GuardBaselineError(`Guard baseline could not be read: ${detail}`, displayPath);
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;

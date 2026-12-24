@@ -475,5 +475,16 @@ describe('guard command', () => {
       artifactType: 'report',
       reason: 'outside-directory',
     });
+
+    const missingBaseline = await execa(
+      tsxPath,
+      [cliPath, 'guard', '--baseline', '.agentloop/guard/missing-baseline.json', '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(missingBaseline.exitCode).toBe(1);
+    expect(missingBaseline.stderr).toBe('');
+    expect(JSON.parse(missingBaseline.stdout).error).toMatchObject({
+      code: 'GUARD_BASELINE_INVALID',
+    });
   });
 });

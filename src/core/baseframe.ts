@@ -454,7 +454,22 @@ async function readJsonFileWithSchema<T>(
   code: string,
   artifactName: string,
 ) {
-  return parseJsonWithSchema(await readFile(filePath, 'utf8'), schema, code, artifactName);
+  let raw: string;
+  try {
+    raw = await readFile(filePath, 'utf8');
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const fsCode =
+      error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : undefined;
+    throw new BaseframeArtifactError(
+      `Could not read ${artifactName}: ${detail}`,
+      code,
+      { reason: fsCode === 'ENOENT' ? 'not-found' : 'read-failed' },
+    );
+  }
+  return parseJsonWithSchema(raw, schema, code, artifactName);
 }
 
 async function writeJsonFileAtomic(filePath: string, value: unknown) {

@@ -159,9 +159,19 @@ function stripTrailingNote(value: string) {
   return value.replace(/\s+\([^)]*\)$/, '').trim();
 }
 
+function unescapeMarkdownEscapes(value: string) {
+  return value.replace(/\\([\\[\]()*_{}#+!|>-])/g, '$1');
+}
+
 function meaningfulSectionItems(markdown: string, heading: string) {
   return listItems(sectionContent(markdown, heading))
-    .map((item) => normalizePath(stripTrailingNote(unwrapInlineCode(stripTrailingNote(item)))))
+    .map((item) => {
+      const trimmed = stripTrailingNote(item);
+      const unwrapped = unwrapInlineCode(trimmed);
+      const wasInlineCode = unwrapped !== trimmed.trim();
+      const unescaped = wasInlineCode ? unwrapped : unescapeMarkdownEscapes(unwrapped);
+      return normalizePath(stripTrailingNote(unescaped));
+    })
     .filter((item) => item && !/^none recorded yet\.?$/i.test(item));
 }
 
