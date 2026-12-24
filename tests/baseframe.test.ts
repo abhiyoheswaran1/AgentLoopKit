@@ -880,4 +880,42 @@ describe('Baseframe Suite Integration v1', () => {
       },
     });
   });
+
+  test('wires --verify-command and --forbidden-file into create-task --from-projscan contracts', async () => {
+    const dir = await createBaseframeRepo();
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+
+    const createResult = await execa(
+      tsxPath,
+      [
+        cliPath,
+        'create-task',
+        '--from-projscan',
+        assessmentPath,
+        '--acceptance',
+        'Reset tests pass with exit code 0',
+        '--forbidden-file',
+        'package-lock.json',
+        '--verify-command',
+        'npm run typecheck',
+        '--verify-command',
+        'npm test',
+        '--json',
+      ],
+      { cwd: dir },
+    );
+    const payload = JSON.parse(createResult.stdout);
+    expect(payload.baseframeTask.scope.excludedPaths).toEqual(['package-lock.json']);
+    expect(payload.baseframeTask.verificationGates).toEqual([
+      expect.objectContaining({ command: 'npm run typecheck', required: true }),
+      expect.objectContaining({ command: 'npm test', required: true }),
+      expect.objectContaining({
+        command: 'pnpm test -- tests/auth/password-reset.test.ts',
+        required: false,
+      }),
+      expect.objectContaining({ command: 'pnpm lint', required: false }),
+    ]);
+    expect(payload.task.markdown).toContain('package-lock.json');
+  });
 });

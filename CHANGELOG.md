@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.2.2 — 2026-12-24
+
+- Wired `--verify-command`/`--verification` and `--forbidden-file` flags through `agentloop create-task --from-projscan`: explicit verification commands become required Baseframe `verificationGates` (demoting extra assessment suggestions to optional), and forbidden files populate `scope.excludedPaths` and the native task contract.
+
 ## 1.2.1 — 2026-12-23
 
 - Fixed Baseframe v1 interop: `AgentFlightResultV1Schema` now accepts optional `source`, `summary`, `gates`, `proofGaps[].relatedFiles`, and `reviewFocus[].sources` emitted by AgentFlight, and `BaseframeAgentWorkflowV1Schema.tools` preserves additional suite tool entries.
