@@ -524,7 +524,7 @@ your generated files against the current format.
 
 ## Using this at work?
 
-AgentLoopKit is MIT-licensed and free to use locally. If your engineering team is adopting agent-assisted workflows across repositories and wants to share what you need next, visit [baseframelabs.com/team](https://www.baseframelabs.com/team).
+AgentLoopKit is MIT-licensed and free to use locally as part of Baseframe Verify (four verification tools plus TokenTrace). If your engineering team is adopting agent-assisted workflows across repositories and wants shared policy, bypass approvals, or rollout help, visit [baseframelabs.com/team](https://www.baseframelabs.com/team).
 
 ## Contributing
 
