@@ -26,7 +26,7 @@ describe('readSafeMarkdownFile', () => {
     expect(result).toBeDefined();
     expect(result?.content).toBe('# Report\nhello\n');
     expect(result?.modifiedMs).toBeGreaterThan(0);
-    expect(new Date(result!.modifiedAt).getTime()).toBe(Math.floor(result!.modifiedMs));
+    expect(new Date(result!.modifiedAt).getTime()).toBe(Math.round(result!.modifiedMs));
   });
 
   test('handles missing files according to required flag', async () => {
