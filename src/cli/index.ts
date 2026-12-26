@@ -1,4 +1,4 @@
-import { Command } from 'commander';
+import { Command, CommanderError } from 'commander';
 import { initCommand } from './commands/init.js';
 import { doctorCommand } from './commands/doctor.js';
 import { createTaskCommand } from './commands/create-task.js';
@@ -39,7 +39,15 @@ import { readyCommand } from './commands/ready.js';
 import { hardenCommand } from './commands/harden.js';
 import { loopCommand } from './commands/loop.js';
 import { getPackageVersion } from '../core/version.js';
-import { shouldShowWorkHint, stripWorkHintFlag, WORK_HINT_LINE } from './work-hint.js';
+import { OutputPathError } from '../core/artifacts.js';
+import { AgentLoopError } from '../core/errors.js';
+import { printAgentLoopJsonError, printOutputPathJsonError } from './json-errors.js';
+import {
+  isJsonOutputInvocation,
+  shouldShowWorkHint,
+  stripWorkHintFlag,
+  WORK_HINT_LINE,
+} from './work-hint.js';
 
 const program = new Command();
 
@@ -110,6 +118,19 @@ program
     }
   })
   .catch((error: unknown) => {
+    if (!(error instanceof CommanderError) && isJsonOutputInvocation(rawArgs)) {
+      if (error instanceof OutputPathError) {
+        printOutputPathJsonError(error);
+        return;
+      }
+      if (error instanceof AgentLoopError) {
+        printAgentLoopJsonError(error);
+        return;
+      }
+      const message = error instanceof Error ? error.message : String(error);
+      printAgentLoopJsonError(new AgentLoopError(message));
+      return;
+    }
     const message = error instanceof Error ? error.message : String(error);
     console.error(`agentloop: ${message}`);
     process.exitCode = 1;

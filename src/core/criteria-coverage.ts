@@ -3,6 +3,8 @@ import { escapeMarkdownProse } from './markdown-format.js';
 
 const ACCEPTANCE_PLACEHOLDER = 'add acceptance criteria before implementation starts.';
 
+export type OpenFence = { char: '`' | '~'; length: number };
+
 function parseFenceMarker(
   line: string,
 ): { char: '`' | '~'; length: number; trailing: string } | undefined {
@@ -16,6 +18,40 @@ function parseFenceMarker(
   };
 }
 
+// Advance CommonMark fence state for a single line, reporting whether the line
+// is part of a fenced block (an opening/closing delimiter or body line).
+export function advanceFenceState(
+  line: string,
+  openFence: OpenFence | undefined,
+): { openFence: OpenFence | undefined; skip: boolean } {
+  const fence = parseFenceMarker(line);
+  if (fence) {
+    if (!openFence) {
+      if (fence.char !== '`' || !fence.trailing.includes('`')) {
+        return { openFence: { char: fence.char, length: fence.length }, skip: true };
+      }
+    } else if (
+      fence.char === openFence.char &&
+      fence.length >= openFence.length &&
+      fence.trailing.trim() === ''
+    ) {
+      return { openFence: undefined, skip: true };
+    }
+  }
+  return { openFence, skip: openFence !== undefined };
+}
+
+export function stripFencedLines(lines: string[]): string[] {
+  const out: string[] = [];
+  let openFence: OpenFence | undefined;
+  for (const line of lines) {
+    const next = advanceFenceState(line, openFence);
+    openFence = next.openFence;
+    if (!next.skip) out.push(line);
+  }
+  return out;
+}
+
 export function parseVerificationCommandResults(
   reportMarkdown: string | undefined,
 ): Map<string, 'pass' | 'fail'> {
@@ -23,25 +59,11 @@ export function parseVerificationCommandResults(
   if (!reportMarkdown) return results;
   const lines = reportMarkdown.split(/\r?\n/);
   let currentKey: string | undefined;
-  let openFence: { char: '`' | '~'; length: number } | undefined;
+  let openFence: OpenFence | undefined;
   for (const line of lines) {
-    const fence = parseFenceMarker(line);
-    if (fence) {
-      if (!openFence) {
-        if (fence.char !== '`' || !fence.trailing.includes('`')) {
-          openFence = { char: fence.char, length: fence.length };
-          continue;
-        }
-      } else if (
-        fence.char === openFence.char &&
-        fence.length >= openFence.length &&
-        fence.trailing.trim() === ''
-      ) {
-        openFence = undefined;
-        continue;
-      }
-    }
-    if (openFence) continue;
+    const next = advanceFenceState(line, openFence);
+    openFence = next.openFence;
+    if (next.skip) continue;
 
     const heading = line.match(/^###\s+([^:]+):/);
     if (heading) {
@@ -100,10 +122,11 @@ export function reconcileCriteriaCoverage(
   verificationMarkdown: string | undefined,
 ): CriteriaCoverage {
   const results = parseVerificationCommandResults(verificationMarkdown);
-  const lines = taskMarkdown ? extractMarkdownSectionLines(taskMarkdown, 'Acceptance Criteria') : [];
+  const lines = taskMarkdown
+    ? stripFencedLines(extractMarkdownSectionLines(taskMarkdown, 'Acceptance Criteria'))
+    : [];
   const criteria: CriterionCoverage[] = [];
   for (const line of lines) {
-    if (isFenceDelimiterLine(line)) continue;
     const { text, linkedKeys } = parseCriterion(line);
     if (!text || text.toLowerCase() === ACCEPTANCE_PLACEHOLDER) continue;
     let status: CriterionStatus;

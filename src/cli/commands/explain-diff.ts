@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { buildEvidenceMap, renderEvidenceMapMarkdown } from '../../core/evidence-map.js';
+import { redactJsonValue, redactLocalRoots } from '../../core/redaction.js';
 import { loadWorkspaceForJsonCommand } from '../json-errors.js';
 
 export function explainDiffCommand() {
@@ -18,7 +19,15 @@ export function explainDiffCommand() {
         config: workspace.config,
       });
 
-      if (options.json) console.log(JSON.stringify(map, null, 2));
-      else console.log(renderEvidenceMapMarkdown(map));
+      if (options.json) {
+        const payload =
+          options.redactPaths === true ? redactJsonValue(map, [workspace.cwd]) : map;
+        console.log(JSON.stringify(payload, null, 2));
+      } else {
+        const markdown = renderEvidenceMapMarkdown(map);
+        console.log(
+          options.redactPaths === true ? redactLocalRoots(markdown, [workspace.cwd]) : markdown,
+        );
+      }
     });
 }

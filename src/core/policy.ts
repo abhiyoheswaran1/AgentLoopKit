@@ -130,8 +130,13 @@ export async function readPolicy(options: {
   policyName: string;
 }): Promise<PolicyDocument> {
   const policies = await listPolicies(options);
+  const exactStem = options.policyName.trim().replace(/\.md$/i, '');
+  const exactStemLower = exactStem.toLowerCase();
   const requested = normalizePolicyName(options.policyName);
-  const policy = policies.find((candidate) => normalizePolicyName(candidate.name) === requested);
+  const policy =
+    policies.find((candidate) => candidate.name === exactStem) ??
+    policies.find((candidate) => candidate.name.toLowerCase() === exactStemLower) ??
+    policies.find((candidate) => normalizePolicyName(candidate.name) === requested);
 
   if (!policy) {
     throw new PolicyNotFoundError(

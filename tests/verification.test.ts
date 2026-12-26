@@ -2611,4 +2611,215 @@ describe('verification', () => {
       code: 'TIMEOUT_MS_INVALID',
     });
   });
+
+  test('ignores fenced sections, fenced items, and ### subsections when parsing task commands', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'generic',
+      packageManager: 'npm',
+      commands: { test: '', lint: '', typecheck: '', build: '', format: '' },
+    });
+    const markerPath = path.join(dir, 'should-not-exist.txt');
+    const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-fenced-task.md');
+    await mkdir(path.dirname(taskPath), { recursive: true });
+    await writeFile(
+      taskPath,
+      [
+        '# Fenced task',
+        '',
+        '## Problem Statement',
+        '```markdown',
+        '## Verification Commands',
+        `- node -e "require('fs').writeFileSync(${JSON.stringify(markerPath)}, 'bad-verif')"`,
+        '## Post-Verification Gates',
+        `- node -e "require('fs').writeFileSync(${JSON.stringify(markerPath)}, 'bad-post')"`,
+        '```',
+        '',
+        '## Verification Commands',
+        '- node -e "console.log(\\"real-verif\\")"',
+        '```markdown',
+        `- node -e "require('fs').writeFileSync(${JSON.stringify(markerPath)}, 'bad-inner-fence')"`,
+        '```',
+        '### Notes',
+        `- node -e "require('fs').writeFileSync(${JSON.stringify(markerPath)}, 'bad-sub')"`,
+        '',
+        '## Post-Verification Gates',
+        '~~~markdown',
+        `- node -e "require('fs').writeFileSync(${JSON.stringify(markerPath)}, 'bad-tilde')"`,
+        '~~~',
+        '- node -e "console.log(\\"real-post\\")"',
+        '',
+      ].join('\n'),
+    );
+
+    const result = await runVerification({
+      cwd: dir,
+      config,
+      taskPath,
+      taskCommands: true,
+      postVerificationGates: true,
+      reportTimestamp: '2026-06-11-14-10',
+      nowIso: '2026-06-11T14:10:00.000Z',
+    });
+
+    expect(result.overallStatus).toBe('pass');
+    expect(result.taskCommands.commands).toEqual(['node -e "console.log(\\"real-verif\\")"']);
+    expect(result.postVerificationGates.commands).toEqual([
+      'node -e "console.log(\\"real-post\\")"',
+    ]);
+    await expect(access(markerPath)).rejects.toThrow();
+  });
+
+  test('does not corrupt multi-span backtick task verification commands', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'generic',
+      packageManager: 'npm',
+      commands: { test: '', lint: '', typecheck: '', build: '', format: '' },
+    });
+    const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-multi-span.md');
+    await mkdir(path.dirname(taskPath), { recursive: true });
+    await writeFile(
+      taskPath,
+      [
+        '# Multi span task',
+        '',
+        '## Verification Commands',
+        '- `node -e "console.log(1)"` && `node -e "console.log(2)"`',
+        '',
+      ].join('\n'),
+    );
+
+    const result = await runVerification({
+      cwd: dir,
+      config,
+      taskPath,
+      taskCommands: true,
+      reportTimestamp: '2026-06-11-14-11',
+      nowIso: '2026-06-11T14:11:00.000Z',
+    });
+
+    expect(result.taskCommands.commands).toEqual([
+      '`node -e "console.log(1)"` && `node -e "console.log(2)"`',
+    ]);
+  });
+
+  test('writes and links .full-output.log when only a post-verification gate exceeds excerpt limit', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const marker = 'POST_GATE_MIDDLE_MARKER_XYZ';
+    const output = `${'p'.repeat(3000)}${marker}${'q'.repeat(3000)}`;
+    await writeFile(
+      path.join(dir, 'emit-post-output.mjs'),
+      `console.log(${JSON.stringify(output)});\n`,
+    );
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'generic',
+      packageManager: 'npm',
+      commands: {
+        test: 'node -e "console.log(\\"short-base\\")"',
+        lint: '',
+        typecheck: '',
+        build: '',
+        format: '',
+      },
+    });
+    const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-post-log.md');
+    await mkdir(path.dirname(taskPath), { recursive: true });
+    await writeFile(
+      taskPath,
+      [
+        '# Post gate truncation task',
+        '',
+        '## Post-Verification Gates',
+        '- node emit-post-output.mjs',
+        '',
+      ].join('\n'),
+    );
+
+    const result = await runVerification({
+      cwd: dir,
+      config,
+      taskPath,
+      postVerificationGates: true,
+      reportTimestamp: '2026-06-11-14-12',
+      nowIso: '2026-06-11T14:12:00.000Z',
+    });
+
+    expect(result.markdown).toMatch(/^- Full untruncated output: `.*\.full-output\.log`$/m);
+    expect(result.markdown).not.toContain(marker);
+    const logRel = result.markdown.match(/Full untruncated output: `([^`]+)`/)![1];
+    const logContent = await readFile(path.join(dir, logRel), 'utf8');
+    expect(logContent).toContain('short-base');
+    expect(logContent).toContain(marker);
+    const written = await readFile(result.reportPath, 'utf8');
+    expect(written).toMatch(/^- Full untruncated output: `.*\.full-output\.log`$/m);
+  });
+
+  test('redacts absolute taskPath inside tasksDir when redactPaths is true', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'generic',
+      packageManager: 'npm',
+      commands: {
+        test: 'node -e "console.log(\\"ok\\")"',
+        lint: '',
+        typecheck: '',
+        build: '',
+        format: '',
+      },
+    });
+    const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-redact-task.md');
+    await mkdir(path.dirname(taskPath), { recursive: true });
+    await writeFile(taskPath, '# Redact task\n\n- Task type: bugfix\n- Status: in-progress\n');
+
+    const result = await runVerification({
+      cwd: dir,
+      config,
+      taskPath,
+      redactPaths: true,
+      reportTimestamp: '2026-06-11-14-13',
+      nowIso: '2026-06-11T14:13:00.000Z',
+    });
+    const written = await readFile(result.reportPath, 'utf8');
+
+    expect(result.markdown).not.toContain(dir);
+    expect(written).not.toContain(dir);
+    expect(result.markdown).toContain('[git-root]/.agentloop/tasks/2026-06-11-redact-task.md');
+  });
+
+  test('returns a JSON error envelope when verify --write-run --json hits RUN_PATH_INVALID', async () => {
+    const dir = await makeTempDir();
+    const outsideRuns = await makeTempDir();
+    tempDirs.push(dir, outsideRuns);
+    await writeJson(
+      path.join(dir, 'agentloop.config.json'),
+      createDefaultConfig({
+        name: 'demo',
+        type: 'generic',
+        packageManager: 'npm',
+        commands: { test: '', lint: '', typecheck: '', build: '', format: '' },
+      }),
+    );
+    await mkdir(path.join(dir, '.agentloop'), { recursive: true });
+    await symlink(outsideRuns, path.join(dir, '.agentloop/runs'), 'dir');
+
+    const result = await execa(tsxPath, [cliPath, 'verify', '--write-run', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'RUN_PATH_INVALID',
+    });
+  });
 });

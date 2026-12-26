@@ -4,7 +4,7 @@ import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
 import { analyzeContract } from '../src/core/harden.js';
-import { parseLoopRunnerCommand } from '../src/core/loop-runner.js';
+import { executeLoopRunner, parseLoopRunnerCommand } from '../src/core/loop-runner.js';
 import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
 
 const cliPath = path.resolve('src/cli/index.ts');
@@ -1028,5 +1028,213 @@ describe('loop command', () => {
     const statusResult = await execa(tsxPath, [cliPath, 'loop', 'status', '--json'], { cwd: dir });
     const status = JSON.parse(statusResult.stdout);
     expect(status.loop.id).toBe(second.loop.id);
+  });
+
+  test('scorecard returns ask-human on failed verification matching loop tick', async () => {
+    const dir = await createLoopFixture();
+    const createResult = await execa(
+      tsxPath,
+      [cliPath, 'loop', 'create', '--goal', 'Failed verification loop', '--json'],
+      { cwd: dir },
+    );
+    const created = JSON.parse(createResult.stdout);
+    await writeFile(
+      path.join(dir, '.agentloop/reports/2026-06-28-12-00-verification-report.md'),
+      '# Verification Report\n\n- Overall status: fail\n',
+    );
+
+    const scorecardResult = await execa(
+      tsxPath,
+      [cliPath, 'loop', 'scorecard', '--id', created.loop.id, '--json'],
+      { cwd: dir },
+    );
+    const scorecard = JSON.parse(scorecardResult.stdout);
+    expect(scorecard.decision).toBe('ask-human');
+    expect(scorecard.reasons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'ready-verification',
+          severity: 'blocking',
+        }),
+      ]),
+    );
+
+    const tickResult = await execa(
+      tsxPath,
+      [cliPath, 'loop', 'tick', '--id', created.loop.id, '--json'],
+      { cwd: dir },
+    );
+    const tick = JSON.parse(tickResult.stdout);
+    expect(tick.iteration.decision).toBe('ask-human');
+    expect(tick.loop.status).toBe('blocked');
+  });
+
+  test('rejects active loop with exhausted iteration or token budget without executing runner', async () => {
+    const dir = await createLoopFixture();
+    await writeFile(
+      path.join(dir, 'src/runner.mjs'),
+      [
+        "import { appendFileSync } from 'node:fs';",
+        "appendFileSync('src/runner-count.txt', 'run\\n');",
+        '',
+      ].join('\n'),
+    );
+    const createResult = await execa(
+      tsxPath,
+      [
+        cliPath,
+        'loop',
+        'create',
+        '--goal',
+        'Exhausted bounds loop',
+        '--max-iterations',
+        '1',
+        '--budget-tokens',
+        '1000',
+        '--runner-command',
+        'node src/runner.mjs',
+        '--json',
+      ],
+      { cwd: dir },
+    );
+    const created = JSON.parse(createResult.stdout);
+    const loopPath = path.join(dir, created.loop.path);
+    const baseLoop = JSON.parse(await readFile(loopPath, 'utf8'));
+
+    // Case 1: status stays active, iterations.length === budget.maxIterations
+    await writeJson(loopPath, {
+      ...baseLoop,
+      status: 'active',
+      iterations: [
+        {
+          index: 1,
+          createdAt: '2026-06-28T12:00:00.000Z',
+          readinessStatus: 'blocked',
+          decision: 'continue',
+          nextAction: 'agentloop verify',
+          contextHandles: [],
+          tokenReceipt: baseLoop.latestTokenReceipt,
+        },
+      ],
+    });
+    const iterResult = await execa(
+      tsxPath,
+      [cliPath, 'loop', 'run', '--id', created.loop.id, '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(iterResult.exitCode).toBe(1);
+    expect(JSON.parse(iterResult.stdout).error).toMatchObject({
+      code: 'LOOP_TERMINAL',
+    });
+    await expect(readFile(path.join(dir, 'src/runner-count.txt'), 'utf8')).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+
+    // Case 2: status stays active, usedEstimatedTokens === maxEstimatedTokens
+    await writeJson(loopPath, {
+      ...baseLoop,
+      status: 'active',
+      iterations: [],
+      budget: {
+        ...baseLoop.budget,
+        usedEstimatedTokens: baseLoop.budget.maxEstimatedTokens,
+      },
+    });
+    const tokenResult = await execa(
+      tsxPath,
+      [cliPath, 'loop', 'run', '--id', created.loop.id, '--json'],
+      { cwd: dir, reject: false },
+    );
+    expect(tokenResult.exitCode).toBe(1);
+    expect(JSON.parse(tokenResult.stdout).error).toMatchObject({
+      code: 'LOOP_TERMINAL',
+    });
+    await expect(readFile(path.join(dir, 'src/runner-count.txt'), 'utf8')).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
+  test('halts early when consecutive passing no-op runs make no progress', async () => {
+    const dir = await createLoopFixture();
+    await writeFile(path.join(dir, 'src/runner.mjs'), "console.log('noop');\n");
+    const createResult = await execa(
+      tsxPath,
+      [
+        cliPath,
+        'loop',
+        'create',
+        '--goal',
+        'No-op stuck loop',
+        '--max-iterations',
+        '5',
+        '--runner-command',
+        'node src/runner.mjs',
+        '--json',
+      ],
+      { cwd: dir },
+    );
+    const created = JSON.parse(createResult.stdout);
+
+    const firstRun = JSON.parse(
+      (await execa(tsxPath, [cliPath, 'loop', 'run', '--id', created.loop.id, '--json'], { cwd: dir }))
+        .stdout,
+    );
+    expect(firstRun.iteration.decision).toBe('continue');
+    expect(firstRun.loop.status).toBe('active');
+
+    const secondRun = JSON.parse(
+      (await execa(tsxPath, [cliPath, 'loop', 'run', '--id', created.loop.id, '--json'], { cwd: dir }))
+        .stdout,
+    );
+    expect(secondRun.iteration.index).toBe(2);
+    expect(secondRun.iteration.decision).toBe('ask-human');
+    expect(secondRun.loop.status).toBe('blocked');
+    expect(secondRun.loop.stopReason).toContain('no progress across consecutive iterations');
+    expect(secondRun.loop.iterations).toHaveLength(2);
+
+    // Also verify scorecard flags an active loop with 2+ identical trailing continue iterations
+    const loopPath = path.join(dir, created.loop.path);
+    const activeStuckLoop = JSON.parse(await readFile(loopPath, 'utf8'));
+    activeStuckLoop.status = 'active';
+    delete activeStuckLoop.stopReason;
+    activeStuckLoop.iterations[1].decision = 'continue';
+    delete activeStuckLoop.iterations[1].stopReason;
+    await writeJson(loopPath, activeStuckLoop);
+
+    const scorecard = JSON.parse(
+      (
+        await execa(tsxPath, [cliPath, 'loop', 'scorecard', '--id', created.loop.id, '--json'], {
+          cwd: dir,
+        })
+      ).stdout,
+    );
+    expect(scorecard.decision).toBe('ask-human');
+    expect(scorecard.reasons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'loop-no-progress',
+          severity: 'blocking',
+        }),
+      ]),
+    );
+  });
+
+  test('executeLoopRunner surfaces spawn error message when executable does not exist', async () => {
+    const dir = await createLoopFixture();
+    const execution = await executeLoopRunner({
+      cwd: dir,
+      runner: {
+        name: 'missing-bin',
+        command: 'agentloop-definitely-missing-runner-binary --flag',
+        timeoutMs: 5000,
+        maxOutputChars: 4000,
+        shell: false,
+      },
+    });
+
+    expect(execution.status).toBe('failed');
+    expect(execution.exitCode).toBe(1);
+    expect(execution.outputExcerpt.length).toBeGreaterThan(0);
+    expect(execution.outputExcerpt).toMatch(/ENOENT|EPERM|EACCES/i);
   });
 });

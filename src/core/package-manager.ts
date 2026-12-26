@@ -1,16 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PackageManager, PackageManagerSchema } from './config.js';
-import { pathExists } from './file-system.js';
+import { isInsidePath, normalizeExistingAncestor, pathExists } from './file-system.js';
+import { getGitRoot } from './git.js';
 
-export async function detectPackageManager(cwd: string): Promise<PackageManager> {
-  if (await pathExists(path.join(cwd, 'pnpm-lock.yaml'))) return 'pnpm';
-  if (await pathExists(path.join(cwd, 'bun.lockb'))) return 'bun';
-  if (await pathExists(path.join(cwd, 'bun.lock'))) return 'bun';
-  if (await pathExists(path.join(cwd, 'yarn.lock'))) return 'yarn';
-  if (await pathExists(path.join(cwd, 'package-lock.json'))) return 'npm';
+async function detectPackageManagerInDirectory(dir: string): Promise<PackageManager | undefined> {
+  if (await pathExists(path.join(dir, 'pnpm-lock.yaml'))) return 'pnpm';
+  if (await pathExists(path.join(dir, 'bun.lockb'))) return 'bun';
+  if (await pathExists(path.join(dir, 'bun.lock'))) return 'bun';
+  if (await pathExists(path.join(dir, 'yarn.lock'))) return 'yarn';
+  if (await pathExists(path.join(dir, 'package-lock.json'))) return 'npm';
 
-  const packageJsonPath = path.join(cwd, 'package.json');
+  const packageJsonPath = path.join(dir, 'package.json');
   if (await pathExists(packageJsonPath)) {
     try {
       const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf8')) as {
@@ -22,8 +23,30 @@ export async function detectPackageManager(cwd: string): Promise<PackageManager>
         if (parsed.success) return parsed.data;
       }
     } catch {
-      return 'npm';
+      return undefined;
     }
+  }
+
+  return undefined;
+}
+
+export async function detectPackageManager(cwd: string): Promise<PackageManager> {
+  const direct = await detectPackageManagerInDirectory(cwd);
+  if (direct) return direct;
+
+  const gitRoot = await getGitRoot(cwd);
+  if (!gitRoot) return 'npm';
+
+  const resolvedStart = normalizeExistingAncestor(path.resolve(cwd));
+  const resolvedGitRoot = normalizeExistingAncestor(path.resolve(gitRoot));
+
+  let current = resolvedStart;
+  while (current !== resolvedGitRoot && isInsidePath(resolvedGitRoot, current)) {
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+    const detected = await detectPackageManagerInDirectory(current);
+    if (detected) return detected;
   }
 
   return 'npm';

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import {
   OutputPathError,
   resolveOutputArtifactPath,
@@ -8,6 +8,7 @@ import {
 import { AgentLoopConfig } from './config.js';
 import { AgentLoopError } from './errors.js';
 import {
+  assertNotSymbolicLink,
   isInsidePath,
   normalizeExistingAncestor,
   pathExists,
@@ -64,6 +65,7 @@ export type TaskDoctorDiagnostic = {
     | 'active-task-deferred'
     | 'active-task-missing'
     | 'active-task-older-than-runs'
+    | 'active-task-state-corrupt'
     | 'active-task-terminal'
     | 'legacy-task-status'
     | 'missing-task-status'
@@ -328,32 +330,105 @@ async function latestEvidenceResolvesToArchivedTerminalTask(
   return !task.source && TERMINAL_TASK_STATUSES.has(task.status.trim().toLowerCase());
 }
 
-async function readState(cwd: string, config: AgentLoopConfig): Promise<TaskState> {
+type ReadStateResult = {
+  state: TaskState;
+  status: 'missing' | 'valid' | 'corrupt';
+  filePath?: string;
+  reason?: string;
+};
+
+async function readStateWithStatus(cwd: string, config: AgentLoopConfig): Promise<ReadStateResult> {
   let filePath: string;
   try {
     filePath = resolveStatePath(cwd, config);
   } catch (error) {
-    if (error instanceof OutputPathError) return { version: 1 };
+    if (error instanceof OutputPathError) return { state: { version: 1 }, status: 'missing' };
     throw error;
   }
-  if (!(await pathExists(filePath))) return { version: 1 };
-  const raw = await readFile(filePath, 'utf8');
+  if (!(await pathExists(filePath))) return { state: { version: 1 }, status: 'missing', filePath };
+  let raw: string;
   try {
-    const parsed = JSON.parse(raw) as Partial<TaskState>;
+    raw = await readFile(filePath, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
+      return { state: { version: 1 }, status: 'missing', filePath };
+    }
     return {
-      version: 1,
-      activeTaskPath:
-        typeof parsed.activeTaskPath === 'string' && parsed.activeTaskPath.trim()
-          ? parsed.activeTaskPath
-          : undefined,
+      state: { version: 1 },
+      status: 'corrupt',
+      filePath,
+      reason: 'Could not read active task state.',
+    };
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return {
+        state: { version: 1 },
+        status: 'corrupt',
+        filePath,
+        reason: 'Expected a JSON object with version 1.',
+      };
+    }
+    const candidate = parsed as Record<string, unknown>;
+    if (candidate.version !== 1) {
+      return {
+        state: { version: 1 },
+        status: 'corrupt',
+        filePath,
+        reason: 'Expected state version 1.',
+      };
+    }
+    if (candidate.activeTaskPath !== undefined && typeof candidate.activeTaskPath !== 'string') {
+      return {
+        state: { version: 1 },
+        status: 'corrupt',
+        filePath,
+        reason: 'activeTaskPath must be a string.',
+      };
+    }
+    return {
+      state: {
+        version: 1,
+        activeTaskPath:
+          typeof candidate.activeTaskPath === 'string' && candidate.activeTaskPath.trim()
+            ? candidate.activeTaskPath
+            : undefined,
+      },
+      status: 'valid',
+      filePath,
     };
   } catch {
-    return { version: 1 };
+    return {
+      state: { version: 1 },
+      status: 'corrupt',
+      filePath,
+      reason: 'Invalid JSON.',
+    };
   }
 }
 
+async function readState(cwd: string, config: AgentLoopConfig): Promise<TaskState> {
+  return (await readStateWithStatus(cwd, config)).state;
+}
+
 async function writeState(cwd: string, config: AgentLoopConfig, state: TaskState) {
-  await writeTextFile(resolveStatePath(cwd, config), `${JSON.stringify(state, null, 2)}\n`);
+  const filePath = resolveStatePath(cwd, config);
+  await assertNotSymbolicLink(filePath);
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await assertNotSymbolicLink(filePath);
+  const tmpPath = path.join(
+    path.dirname(filePath),
+    `.${path.basename(filePath)}.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}.tmp`,
+  );
+  try {
+    await writeFile(tmpPath, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
+    await assertNotSymbolicLink(filePath);
+    await rename(tmpPath, filePath);
+  } catch (error) {
+    await rm(tmpPath, { force: true }).catch(() => undefined);
+    throw error;
+  }
 }
 
 async function resolveTaskPath(options: {
@@ -531,9 +606,10 @@ export async function archiveTask(options: {
   const absolutePath = await resolveTaskPath({ ...options, strict: true });
   if (!absolutePath) throw new AgentLoopError(`Task contract not found: ${options.taskPath}`);
 
-  const root = tasksRoot(options.cwd, options.config);
-  const archiveRoot = path.join(root, 'archive');
-  if (path.dirname(absolutePath) === archiveRoot) {
+  const archiveRoot = taskArchiveRoot(options.cwd, options.config);
+  if (
+    isInsidePath(normalizeExistingAncestor(archiveRoot), normalizeExistingAncestor(absolutePath))
+  ) {
     throw new AgentLoopError(`Task contract is already archived: ${options.taskPath}`);
   }
 
@@ -719,11 +795,26 @@ export async function inspectTaskDirectory(options: {
   const tasks = (await listTasks(options)).slice(0, TASK_DOCTOR_TASK_LIMIT);
   const recentEvidence = await listRecentTaskEvidence(options);
   const diagnostics: TaskDoctorDiagnostic[] = [];
-  const state = await readState(options.cwd, options.config);
-  const stateStat = await stat(resolveStatePath(options.cwd, options.config)).catch(
-    () => undefined,
-  );
-  if (state.activeTaskPath) {
+  const stateResult = await readStateWithStatus(options.cwd, options.config);
+  const state = stateResult.state;
+  const stateStat = stateResult.filePath
+    ? await stat(stateResult.filePath).catch(() => undefined)
+    : undefined;
+  if (stateResult.status === 'corrupt') {
+    diagnostics.push({
+      id: 'active-task-state-corrupt',
+      severity: 'warn',
+      path: repoPath(options.config.paths.agentloopDir, 'state.json'),
+      title: 'Active task state',
+      status: 'corrupt',
+      message: stateResult.reason
+        ? `Active task state file is corrupt or invalid: ${stateResult.reason}`
+        : 'Active task state file is corrupt or invalid.',
+      recommendation:
+        'Run `agentloop task clear`, then run `agentloop task set <path>` to restore the active task pointer.',
+      commands: ['agentloop task clear', 'agentloop task set <path>'],
+    });
+  } else if (state.activeTaskPath) {
     const activeTaskPath = await resolveTaskPath({
       cwd: options.cwd,
       config: options.config,

@@ -23,6 +23,7 @@ import {
   renderEvidenceMapCompactMarkdown,
   type EvidenceMap,
 } from './evidence-map.js';
+import { redactJsonValue, redactLocalRoots } from './redaction.js';
 import {
   reconcileCriteriaCoverage,
   renderCriteriaCoverageMarkdown,
@@ -397,7 +398,7 @@ export async function preparePullRequest(options: {
     task?.content,
     preparedShip.verificationMarkdown,
   );
-  const body = buildPrBody({
+  const rawBody = buildPrBody({
     cwd: options.cwd,
     task,
     ship: preparedShip,
@@ -405,9 +406,14 @@ export async function preparePullRequest(options: {
     githubMetadata,
     criteriaCoverage,
   });
-  const githubComment = options.githubComment
+  const body = options.redactPaths ? redactLocalRoots(rawBody, [options.cwd]) : rawBody;
+  const rawGithubComment = options.githubComment
     ? buildGithubComment(preparedShip, options.cwd)
     : undefined;
+  const githubComment =
+    rawGithubComment !== undefined && options.redactPaths
+      ? redactLocalRoots(rawGithubComment, [options.cwd])
+      : rawGithubComment;
   let writtenPath: string | undefined;
 
   if (options.write) {
@@ -422,7 +428,7 @@ export async function preparePullRequest(options: {
     await writeTextFile(writtenPath, body);
   }
 
-  return {
+  const result: PreparePrResult = {
     titleSuggestion: task?.title ?? 'AgentLoopKit review-ready changes',
     body,
     ...(githubComment ? { githubComment } : {}),
@@ -437,5 +443,23 @@ export async function preparePullRequest(options: {
     evidenceMap,
     changedFiles: preparedShip.changedFiles,
     criteriaCoverage,
+  };
+
+  if (!options.redactPaths) return result;
+  return {
+    ...result,
+    titleSuggestion: redactLocalRoots(result.titleSuggestion, [options.cwd]),
+    shipReportPath: redactLocalRoots(result.shipReportPath, [options.cwd]),
+    ...(result.handoffPath
+      ? { handoffPath: redactLocalRoots(result.handoffPath, [options.cwd]) }
+      : {}),
+    ...(result.writtenPath
+      ? { writtenPath: redactLocalRoots(result.writtenPath, [options.cwd]) }
+      : {}),
+    githubMetadata: redactJsonValue(result.githubMetadata, [options.cwd]),
+    readiness: redactJsonValue(result.readiness, [options.cwd]),
+    evidenceMap: redactJsonValue(result.evidenceMap, [options.cwd]),
+    changedFiles: redactJsonValue(result.changedFiles, [options.cwd]),
+    criteriaCoverage: redactJsonValue(result.criteriaCoverage, [options.cwd]),
   } satisfies PreparePrResult;
 }

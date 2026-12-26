@@ -9,6 +9,7 @@ import { computeVerifiedStateFingerprint } from './verified-state.js';
 import { isInsidePath, normalizeExistingAncestor, writeTextFile } from './file-system.js';
 import { fencedCodeBlock, inlineCode } from './markdown-format.js';
 import { redactLocalRoots } from './redaction.js';
+import { findSectionBodyEnd, isFenceDelimiterLine } from './task-contract.js';
 
 export type VerificationCommandKey =
   | 'test'
@@ -128,14 +129,17 @@ function failureSnippet(output: string, maxLines = 12, maxChars = 2000) {
 [failure summary truncated]`;
 }
 
-function renderFailureSummary(results: VerificationCommandResult[]) {
+function renderFailureSummary(
+  results: VerificationCommandResult[],
+  redactValue: (value: string) => string = (value) => value,
+) {
   const failures = results.filter((result) => !result.passed);
   if (!failures.length) return '';
 
   return `## Failure Summary
 ${failures
   .map(
-    (result) => `### ${result.key}: ${inlineCode(result.command)}
+    (result) => `### ${result.key}: ${inlineCode(redactValue(result.command))}
 
 - Exit code: ${result.exitCode}
 
@@ -210,16 +214,35 @@ function parseTaskSectionCommands(
   emptyMessage: string | RegExp,
 ) {
   const lines = markdown.split(/\r?\n/);
-  const commands: string[] = [];
-  let inSection = false;
+  const targetHeading = `## ${sectionName}`;
+  let inFence = false;
+  let headingIndex = -1;
 
-  for (const line of lines) {
-    if (line.trim().replace(/\s+/g, ' ') === `## ${sectionName}`) {
-      inSection = true;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (isFenceDelimiterLine(line)) {
+      inFence = !inFence;
       continue;
     }
-    if (inSection && /^##\s+/.test(line.trim())) break;
-    if (!inSection) continue;
+    if (!inFence && line.trim().replace(/\s+/g, ' ') === targetHeading) {
+      headingIndex = index;
+      break;
+    }
+  }
+
+  if (headingIndex === -1) return [];
+
+  const bodyEnd = findSectionBodyEnd(lines, headingIndex + 1);
+  const commands: string[] = [];
+  let inBodyFence = false;
+
+  for (let index = headingIndex + 1; index < bodyEnd; index += 1) {
+    const line = lines[index];
+    if (isFenceDelimiterLine(line)) {
+      inBodyFence = !inBodyFence;
+      continue;
+    }
+    if (inBodyFence) continue;
 
     const match = line.match(/^\s*-\s+(.+?)\s*$/);
     const command = normalizeTaskVerificationCommand(match?.[1]);
@@ -251,7 +274,15 @@ function normalizeTaskVerificationCommand(raw: string | undefined) {
   if (!command) return undefined;
 
   const inlineCodeMatch = command.match(/^(`+)([\s\S]*?)\1$/);
-  return inlineCodeMatch?.[2]?.trim() || command;
+  if (inlineCodeMatch) {
+    const fence = inlineCodeMatch[1];
+    const inner = inlineCodeMatch[2];
+    const runs = inner.match(/`+/g) ?? [];
+    if (!runs.some((run) => run.length === fence.length)) {
+      return inner.trim() || command;
+    }
+  }
+  return command;
 }
 
 function resolveTaskPath(cwd: string, config: AgentLoopConfig, taskPath: string | undefined) {
@@ -332,10 +363,14 @@ function notRunConfiguredCommandKeys(
   });
 }
 
-function renderNotRunItem(config: AgentLoopConfig, key: VerificationCommandKey) {
+function renderNotRunItem(
+  config: AgentLoopConfig,
+  key: VerificationCommandKey,
+  redactValue: (value: string) => string = (value) => value,
+) {
   if (key === 'custom' || key === 'task' || key === 'post-verification') return key;
   const command = config.commands[key]?.trim();
-  return command ? `${key}: ${inlineCode(command)}` : key;
+  return command ? `${key}: ${inlineCode(redactValue(command))}` : key;
 }
 
 async function commandEntries(
@@ -476,7 +511,10 @@ function renderTaskCommandContext(selection: VerificationCommandSelection) {
 `;
 }
 
-function renderDuplicateCommandContext(selection: VerificationCommandSelection) {
+function renderDuplicateCommandContext(
+  selection: VerificationCommandSelection,
+  redactValue: (value: string) => string = (value) => value,
+) {
   if (selection.skippedDuplicateCommands.length === 0) return '';
 
   return `## Duplicate Commands
@@ -484,7 +522,7 @@ ${selection.skippedDuplicateCommands
   .map(
     (duplicate) =>
       `- Skipped duplicate ${inlineCode(duplicate.duplicateKey)} command ${inlineCode(
-        duplicate.command,
+        redactValue(duplicate.command),
       )}; already selected as ${inlineCode(duplicate.originalKey)}.`,
   )
   .join('\n')}
@@ -492,8 +530,11 @@ ${selection.skippedDuplicateCommands
 `;
 }
 
-function renderCommandEvidence(result: VerificationCommandResult) {
-  return `### ${result.key}: ${inlineCode(result.command)}
+function renderCommandEvidence(
+  result: VerificationCommandResult,
+  redactValue: (value: string) => string = (value) => value,
+) {
+  return `### ${result.key}: ${inlineCode(redactValue(result.command))}
 
 - Exit code: ${result.exitCode}
 - Status: ${result.passed ? 'pass' : 'fail'}
@@ -502,11 +543,14 @@ ${result.timedOut ? '- Timed out: yes\n' : ''}
 ${fencedCodeBlock('text', excerpt(result.output || '(no output)'))}`;
 }
 
-function renderPostVerificationGatesContext(options: {
-  requested: boolean;
-  foundCount: number;
-  results: VerificationCommandResult[];
-}) {
+function renderPostVerificationGatesContext(
+  options: {
+    requested: boolean;
+    foundCount: number;
+    results: VerificationCommandResult[];
+  },
+  redactValue: (value: string) => string = (value) => value,
+) {
   if (!options.requested) return '';
 
   if (options.foundCount === 0) {
@@ -517,7 +561,7 @@ function renderPostVerificationGatesContext(options: {
   }
 
   return `## Post-Verification Gates
-${options.results.map(renderCommandEvidence).join('\n\n')}
+${options.results.map((result) => renderCommandEvidence(result, redactValue)).join('\n\n')}
 
 `;
 }
@@ -553,26 +597,28 @@ async function renderTaskContext(
   cwd: string,
   config: AgentLoopConfig,
   taskPath: string | undefined,
+  redactValue: (value: string) => string = (value) => value,
 ) {
   if (!taskPath?.trim()) return '';
 
   const resolved = resolveTaskPath(cwd, config, taskPath);
   if (!resolved?.safe) {
     return `## Task Context
-- Path: ${inlineCode(taskPath.trim())}
+- Path: ${inlineCode(redactValue(taskPath.trim()))}
 - Status: ${inlineCode('unavailable')}
 - Note: Task path must point to a Markdown task contract.
 
 `;
   }
 
+  const displayPath = redactValue(resolved.cleanPath);
   try {
     const markdown = await readFile(resolved.absolutePath, 'utf8');
     const metadata = parseTaskMetadata(markdown);
-    const lines = [`- Path: ${inlineCode(resolved.cleanPath)}`];
-    if (metadata.title) lines.push(`- Title: ${inlineCode(metadata.title)}`);
-    if (metadata.type) lines.push(`- Task type: ${inlineCode(metadata.type)}`);
-    if (metadata.status) lines.push(`- Status: ${inlineCode(metadata.status)}`);
+    const lines = [`- Path: ${inlineCode(displayPath)}`];
+    if (metadata.title) lines.push(`- Title: ${inlineCode(redactValue(metadata.title))}`);
+    if (metadata.type) lines.push(`- Task type: ${inlineCode(redactValue(metadata.type))}`);
+    if (metadata.status) lines.push(`- Status: ${inlineCode(redactValue(metadata.status))}`);
 
     return `## Task Context
 ${lines.join('\n')}
@@ -580,12 +626,36 @@ ${lines.join('\n')}
 `;
   } catch {
     return `## Task Context
-- Path: ${inlineCode(resolved.cleanPath)}
+- Path: ${inlineCode(displayPath)}
 - Status: ${inlineCode('unavailable')}
 - Note: Task file could not be read.
 
 `;
   }
+}
+
+async function writeFullOutputLogIfTruncated(
+  cwd: string,
+  reportPath: string,
+  results: VerificationCommandResult[],
+  redactValue: (value: string) => string = (value) => value,
+) {
+  const outputTruncated = results.some(
+    (result) => (result.output ?? '').length > VERIFY_OUTPUT_EXCERPT_LIMIT,
+  );
+  if (!outputTruncated) return undefined;
+
+  const fullOutputPath = reportPath.replace(/\.md$/, '.full-output.log');
+  const fullOutputContent = `# Full Verification Command Output\n\n${results
+    .map(
+      (result) =>
+        `## ${result.key}: ${redactValue(result.command)}\n- Exit code: ${result.exitCode}\n- Status: ${
+          result.passed ? 'pass' : 'fail'
+        }\n\n${result.output || '(no output)'}`,
+    )
+    .join('\n\n')}\n`;
+  await writeTextFile(fullOutputPath, fullOutputContent);
+  return path.relative(cwd, fullOutputPath).split(path.sep).join('/');
 }
 
 export async function runVerification(options: VerificationOptions): Promise<VerificationResult> {
@@ -645,23 +715,12 @@ export async function runVerification(options: VerificationOptions): Promise<Ver
     output: redactValue(result.output),
   }));
 
-  const outputTruncated = reportResults.some(
-    (result) => (result.output ?? '').length > VERIFY_OUTPUT_EXCERPT_LIMIT,
+  let fullOutputRelPath = await writeFullOutputLogIfTruncated(
+    options.cwd,
+    reportPath,
+    reportResults,
+    redactValue,
   );
-  let fullOutputRelPath: string | undefined;
-  if (outputTruncated) {
-    const fullOutputPath = reportPath.replace(/\.md$/, '.full-output.log');
-    const fullOutputContent = `# Full Verification Command Output\n\n${reportResults
-      .map(
-        (result) =>
-          `## ${result.key}: ${result.command}\n- Exit code: ${result.exitCode}\n- Status: ${
-            result.passed ? 'pass' : 'fail'
-          }\n\n${result.output || '(no output)'}`,
-      )
-      .join('\n\n')}\n`;
-    await writeTextFile(fullOutputPath, fullOutputContent);
-    fullOutputRelPath = path.relative(options.cwd, fullOutputPath).split(path.sep).join('/');
-  }
 
   const statusForResults = (selectedResults: VerificationCommandResult[]) =>
     selectedResults.length === 0
@@ -678,7 +737,12 @@ export async function runVerification(options: VerificationOptions): Promise<Ver
     reportsDir: options.config.paths.reportsDir,
     handoffsDir: options.config.paths.handoffsDir,
   });
-  const taskContext = await renderTaskContext(options.cwd, options.config, options.taskPath);
+  const taskContext = await renderTaskContext(
+    options.cwd,
+    options.config,
+    options.taskPath,
+    redactValue,
+  );
   const workingTreeStatus = status.trim() ? 'dirty' : 'clean or unavailable';
   const renderMarkdown = (renderOptions: {
     overallStatus: 'pass' | 'fail' | 'not-run';
@@ -701,18 +765,18 @@ ${fullOutputRelPath ? `- Full untruncated output: ${inlineCode(fullOutputRelPath
 ${renderCiContext(ciContext)}
 ${taskContext}
 ${renderTaskCommandContext(commandSelection)}
-${renderDuplicateCommandContext(commandSelection)}
-${renderFailureSummary(renderOptions.allResults)}
+${renderDuplicateCommandContext(commandSelection, redactValue)}
+${renderFailureSummary(renderOptions.allResults, redactValue)}
 ## Commands Run
 ${
   reportResults.length === 0
     ? 'No verification commands were configured or selected.'
-    : reportResults.map(renderCommandEvidence).join('\n\n')
+    : reportResults.map((result) => renderCommandEvidence(result, redactValue)).join('\n\n')
 }
 
-${renderPostVerificationGatesContext(renderOptions.postVerificationGates)}
+${renderPostVerificationGatesContext(renderOptions.postVerificationGates, redactValue)}
 ## Not Run
-${notRun.length ? notRun.map((item) => `- ${renderNotRunItem(options.config, item)}`).join('\n') : '- Nothing skipped.'}
+${notRun.length ? notRun.map((item) => `- ${renderNotRunItem(options.config, item, redactValue)}`).join('\n') : '- Nothing skipped.'}
 
 ## Recommended Next Actions
 ${
@@ -778,6 +842,15 @@ ${
     output: redactValue(result.output),
   }));
   const allReportResults = [...reportResults, ...redactedPostVerificationGateResults];
+  if (options.postVerificationGates === true) {
+    fullOutputRelPath =
+      (await writeFullOutputLogIfTruncated(
+        options.cwd,
+        reportPath,
+        allReportResults,
+        redactValue,
+      )) ?? fullOutputRelPath;
+  }
   const overallStatus = statusForResults(allReportResults);
   const postVerificationGates = {
     requested: options.postVerificationGates === true,

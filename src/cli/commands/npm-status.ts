@@ -8,6 +8,8 @@ import {
 } from '../../core/npm-status.js';
 import { resolveAgentLoopWorkspaceCwd } from '../../core/config.js';
 import { AgentLoopError } from '../../core/errors.js';
+import { normalizeExistingAncestor } from '../../core/file-system.js';
+import { printAgentLoopJsonError } from '../json-errors.js';
 
 type NpmRegistryJsonErrorReason = 'missing' | 'unreadable' | 'invalid-json' | 'env-file';
 type NpmTimeoutErrorReason = 'not-positive-integer';
@@ -97,8 +99,17 @@ function isEnvFilePath(filePath: string) {
   return basename === '.env' || basename.startsWith('.env.');
 }
 
+function tryNormalizeExistingAncestor(filePath: string) {
+  try {
+    return normalizeExistingAncestor(path.resolve(filePath));
+  } catch {
+    return undefined;
+  }
+}
+
 async function readRegistryJsonFile(filePath: string) {
-  if (isEnvFilePath(filePath)) {
+  const resolvedPath = tryNormalizeExistingAncestor(filePath);
+  if (isEnvFilePath(filePath) || (resolvedPath && isEnvFilePath(resolvedPath))) {
     throw new NpmRegistryJsonError(
       `Captured npm registry JSON file must not be an env file: ${filePath}`,
       filePath,
@@ -166,14 +177,23 @@ export function npmStatusCommand() {
           }
           throw error;
         }
-        const result = await checkNpmStatus({
-          cwd: await resolveAgentLoopWorkspaceCwd(process.cwd()),
-          agentloopkit: options.agentloopkit,
-          packageName: options.packageName,
-          localVersion: options.localVersion,
-          registryJson,
-          timeoutMs,
-        });
+        let result: Awaited<ReturnType<typeof checkNpmStatus>>;
+        try {
+          result = await checkNpmStatus({
+            cwd: await resolveAgentLoopWorkspaceCwd(process.cwd()),
+            agentloopkit: options.agentloopkit,
+            packageName: options.packageName,
+            localVersion: options.localVersion,
+            registryJson,
+            timeoutMs,
+          });
+        } catch (error) {
+          if (options.json && error instanceof AgentLoopError) {
+            printAgentLoopJsonError(error);
+            return;
+          }
+          throw error;
+        }
 
         if (options.json) {
           console.log(JSON.stringify(result, null, 2));

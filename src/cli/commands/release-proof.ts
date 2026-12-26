@@ -8,6 +8,7 @@ import {
 } from '../../core/release-proof.js';
 import { resolveAgentLoopWorkspaceCwd } from '../../core/config.js';
 import { AgentLoopError } from '../../core/errors.js';
+import { normalizeExistingAncestor } from '../../core/file-system.js';
 import { printAgentLoopJsonError } from '../json-errors.js';
 
 type ReleaseProofCapture =
@@ -110,9 +111,18 @@ function isEnvFilePath(filePath: string) {
   return basename === '.env' || basename.startsWith('.env.');
 }
 
+function tryNormalizeExistingAncestor(filePath: string) {
+  try {
+    return normalizeExistingAncestor(path.resolve(filePath));
+  } catch {
+    return undefined;
+  }
+}
+
 async function readCaptureJsonFile(proof: ReleaseProofCapture, filePath: string) {
   const label = captureLabel(proof);
-  if (isEnvFilePath(filePath)) {
+  const resolvedPath = tryNormalizeExistingAncestor(filePath);
+  if (isEnvFilePath(filePath) || (resolvedPath && isEnvFilePath(resolvedPath))) {
     throw new ReleaseProofCaptureError(
       `Captured ${label} JSON file must not be an env file: ${filePath}`,
       proof,

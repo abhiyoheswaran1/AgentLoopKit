@@ -538,4 +538,45 @@ describe('handoff command', () => {
     expect(output.error.requestedPath).toContain('-pr-summary.md');
     expect(await readdir(outsideDir)).toEqual([]);
   });
+
+  test('ignores outside-symlinked runs root in summarize and handoff without crashing', async () => {
+    const dir = await makeTempDir();
+    const outsideRuns = await makeTempDir();
+    tempDirs.push(dir, outsideRuns);
+    const config = createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' });
+    await writeJson(path.join(dir, 'agentloop.config.json'), config);
+    await mkdir(path.join(dir, '.agentloop/reports'), { recursive: true });
+    await writeFile(
+      path.join(dir, '.agentloop/reports/2026-06-09-12-00-verification-report.md'),
+      '# Verification Report\n\nOverall status: pass\n',
+    );
+    await mkdir(path.join(outsideRuns, '2026-06-09-12-05-verify'), { recursive: true });
+    await writeJson(path.join(outsideRuns, '2026-06-09-12-05-verify/metadata.json'), {
+      id: '2026-06-09-12-05-verify',
+      command: 'verify',
+      createdAt: '2026-06-09-12-05',
+      createdAtEpochMs: 1_000,
+      task: {
+        path: '.agentloop/tasks/2026-06-09-outside.md',
+        title: 'Outside run task',
+        status: 'done',
+      },
+      overallStatus: 'pass',
+      changedFileCount: 1,
+    });
+    await symlink(outsideRuns, path.join(dir, '.agentloop/runs'), 'dir');
+
+    const [jsonResult, humanResult] = await Promise.all([
+      execa(tsxPath, [cliPath, 'summarize', '--json'], { cwd: dir, reject: false }),
+      execa(tsxPath, [cliPath, 'summarize'], { cwd: dir, reject: false }),
+    ]);
+
+    expect(jsonResult.exitCode).toBe(0);
+    expect(humanResult.exitCode).toBe(0);
+    expect(jsonResult.stdout).not.toContain('Outside run task');
+    expect(humanResult.stdout).not.toContain('Outside run task');
+    expect(JSON.parse(jsonResult.stdout).markdown).toContain(
+      `Task context: ${inlineCode('No task contract found.')}`,
+    );
+  });
 });

@@ -17,7 +17,7 @@ export const ProjectTypeSchema = z.enum([
 
 export const PackageManagerSchema = z.enum(['pnpm', 'npm', 'yarn', 'bun']);
 
-export const CommandConfigSchema = z.object({
+export const CommandConfigSchema = z.strictObject({
   test: z.string().default(''),
   lint: z.string().default(''),
   typecheck: z.string().default(''),
@@ -27,7 +27,7 @@ export const CommandConfigSchema = z.object({
 
 const configPathKeys = ['root', 'agentloopDir', 'tasksDir', 'reportsDir', 'handoffsDir'] as const;
 
-export const PolicyPackConfigSchema = z.object({
+export const PolicyPackConfigSchema = z.strictObject({
   name: z.string().min(1),
   path: z.string().optional(),
 });
@@ -59,15 +59,15 @@ function configPathIssueMessage(
 }
 
 export const AgentLoopConfigSchema = z
-  .object({
+  .strictObject({
     $schema: z.string().optional(),
     version: z.literal(1),
-    project: z.object({
+    project: z.strictObject({
       name: z.string(),
       type: ProjectTypeSchema,
       packageManager: PackageManagerSchema,
     }),
-    paths: z.object({
+    paths: z.strictObject({
       root: z.string(),
       agentloopDir: z.string(),
       tasksDir: z.string(),
@@ -75,14 +75,14 @@ export const AgentLoopConfigSchema = z
       handoffsDir: z.string(),
     }),
     commands: CommandConfigSchema,
-    safety: z.object({
+    safety: z.strictObject({
       requireCleanWorkingTree: z.boolean(),
       warnOnDirtyWorkingTree: z.boolean(),
       protectEnvFiles: z.boolean(),
       protectMigrations: z.boolean(),
       protectLockfiles: z.boolean(),
     }),
-    summary: z.object({
+    summary: z.strictObject({
       includeDiffStats: z.boolean(),
       includeChangedFiles: z.boolean(),
       includeVerification: z.boolean(),
@@ -90,7 +90,7 @@ export const AgentLoopConfigSchema = z
       includeRollback: z.boolean(),
     }),
     policies: z
-      .object({
+      .strictObject({
         packs: z.array(PolicyPackConfigSchema).default([]),
       })
       .default({ packs: [] }),

@@ -144,4 +144,44 @@ describe('project detection', () => {
       markers: ['turbo.json', 'nx.json', 'lerna.json', 'rush.json'],
     });
   });
+
+  test('ignores empty or malformed workspaces declarations in detectMonorepo', async () => {
+    const emptyArrayDir = await makeTempDir();
+    const emptyObjectDir = await makeTempDir();
+    const emptyPackagesDir = await makeTempDir();
+    tempDirs.push(emptyArrayDir, emptyObjectDir, emptyPackagesDir);
+
+    await writeJson(path.join(emptyArrayDir, 'package.json'), { workspaces: [] });
+    await writeJson(path.join(emptyObjectDir, 'package.json'), { workspaces: {} });
+    await writeJson(path.join(emptyPackagesDir, 'package.json'), { workspaces: { packages: [] } });
+
+    await expect(detectMonorepo(emptyArrayDir)).resolves.toEqual({ detected: false, markers: [] });
+    await expect(detectMonorepo(emptyObjectDir)).resolves.toEqual({ detected: false, markers: [] });
+    await expect(detectMonorepo(emptyPackagesDir)).resolves.toEqual({
+      detected: false,
+      markers: [],
+    });
+  });
+
+  test('ignores non-string and whitespace-only values in detectPackageScripts', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeJson(path.join(dir, 'package.json'), {
+      scripts: {
+        test: '   ',
+        lint: 123,
+        typecheck: true,
+        build: { run: 'tsc' },
+        format: 'prettier --check .',
+      },
+    });
+
+    await expect(detectPackageScripts(dir, 'npm')).resolves.toEqual({
+      test: '',
+      lint: '',
+      typecheck: '',
+      build: '',
+      format: 'npm run format',
+    });
+  });
 });

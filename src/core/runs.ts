@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { mkdir, readdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { AgentLoopError } from './errors.js';
 import { GitFileStatus } from './git.js';
 import { isInsidePath, normalizeExistingAncestor, pathExists, writeTextFile } from './file-system.js';
@@ -259,6 +259,26 @@ async function hydrateRunMetadata(cwd: string, metadata: RunMetadata): Promise<R
   return currentTask ? { ...safeMetadata, task: currentTask } : safeMetadata;
 }
 
+async function writeRunFilesAtomically(
+  directory: string,
+  writeFiles: (stageDirectory: string) => Promise<void>,
+) {
+  const runsDirectory = path.dirname(directory);
+  await mkdir(runsDirectory, { recursive: true });
+  const stageDirectory = path.join(
+    runsDirectory,
+    `.tmp-${path.basename(directory)}-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+  );
+  await mkdir(stageDirectory, { recursive: false });
+  try {
+    await writeFiles(stageDirectory);
+    await rename(stageDirectory, directory);
+  } catch (error) {
+    await rm(stageDirectory, { recursive: true, force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
 export async function writeShipRun(options: {
   cwd: string;
   timestamp: string;
@@ -272,7 +292,6 @@ export async function writeShipRun(options: {
   shipMarkdown: string;
 }) {
   const { id, directory } = await allocateRunDirectory(options.cwd, options.timestamp, 'ship');
-  await mkdir(directory, { recursive: true });
 
   const metadata: RunMetadata = {
     id,
@@ -291,21 +310,29 @@ export async function writeShipRun(options: {
   const safeMetadata = sanitizeRunMetadata(options.cwd, metadata);
   const safeChangedFiles = await changedFilesWithHashes(options.cwd, options.changedFiles);
 
-  await writeTextFile(
-    path.join(directory, 'metadata.json'),
-    `${JSON.stringify(safeMetadata, null, 2)}\n`,
-  );
-  await writeTextFile(path.join(directory, 'score.json'), `${JSON.stringify(options.score, null, 2)}\n`);
-  await writeTextFile(
-    path.join(directory, 'changed-files.json'),
-    `${JSON.stringify(safeChangedFiles, null, 2)}\n`,
-  );
-  await writeTextFile(path.join(directory, 'diffstat.txt'), options.diffStat);
-  await writeTextFile(path.join(directory, 'ship-report.md'), options.shipMarkdown);
+  await writeRunFilesAtomically(directory, async (stageDirectory) => {
+    await writeTextFile(
+      path.join(stageDirectory, 'metadata.json'),
+      `${JSON.stringify(safeMetadata, null, 2)}\n`,
+    );
+    await writeTextFile(
+      path.join(stageDirectory, 'score.json'),
+      `${JSON.stringify(options.score, null, 2)}\n`,
+    );
+    await writeTextFile(
+      path.join(stageDirectory, 'changed-files.json'),
+      `${JSON.stringify(safeChangedFiles, null, 2)}\n`,
+    );
+    await writeTextFile(path.join(stageDirectory, 'diffstat.txt'), options.diffStat);
+    await writeTextFile(path.join(stageDirectory, 'ship-report.md'), options.shipMarkdown);
 
-  if (options.handoffPath && (await pathExists(options.handoffPath))) {
-    await writeTextFile(path.join(directory, 'pr-summary.md'), await readFile(options.handoffPath, 'utf8'));
-  }
+    if (options.handoffPath && (await pathExists(options.handoffPath))) {
+      await writeTextFile(
+        path.join(stageDirectory, 'pr-summary.md'),
+        await readFile(options.handoffPath, 'utf8'),
+      );
+    }
+  });
 
   return {
     id,
@@ -324,7 +351,6 @@ export async function writeVerificationRun(options: {
   markdown: string;
 }) {
   const { id, directory } = await allocateRunDirectory(options.cwd, options.timestamp, 'verify');
-  await mkdir(directory, { recursive: true });
 
   const metadata: RunMetadata = {
     id,
@@ -339,15 +365,17 @@ export async function writeVerificationRun(options: {
   const safeMetadata = sanitizeRunMetadata(options.cwd, metadata);
   const safeChangedFiles = await changedFilesWithHashes(options.cwd, options.changedFiles);
 
-  await writeTextFile(
-    path.join(directory, 'metadata.json'),
-    `${JSON.stringify(safeMetadata, null, 2)}\n`,
-  );
-  await writeTextFile(
-    path.join(directory, 'changed-files.json'),
-    `${JSON.stringify(safeChangedFiles, null, 2)}\n`,
-  );
-  await writeTextFile(path.join(directory, 'verification-report.md'), options.markdown);
+  await writeRunFilesAtomically(directory, async (stageDirectory) => {
+    await writeTextFile(
+      path.join(stageDirectory, 'metadata.json'),
+      `${JSON.stringify(safeMetadata, null, 2)}\n`,
+    );
+    await writeTextFile(
+      path.join(stageDirectory, 'changed-files.json'),
+      `${JSON.stringify(safeChangedFiles, null, 2)}\n`,
+    );
+    await writeTextFile(path.join(stageDirectory, 'verification-report.md'), options.markdown);
+  });
 
   return {
     id,
@@ -367,7 +395,6 @@ export async function writeHandoffRun(options: {
   markdown: string;
 }) {
   const { id, directory } = await allocateRunDirectory(options.cwd, options.timestamp, 'handoff');
-  await mkdir(directory, { recursive: true });
 
   const metadata: RunMetadata = {
     id,
@@ -384,16 +411,18 @@ export async function writeHandoffRun(options: {
   const safeMetadata = sanitizeRunMetadata(options.cwd, metadata);
   const safeChangedFiles = await changedFilesWithHashes(options.cwd, options.changedFiles);
 
-  await writeTextFile(
-    path.join(directory, 'metadata.json'),
-    `${JSON.stringify(safeMetadata, null, 2)}\n`,
-  );
-  await writeTextFile(
-    path.join(directory, 'changed-files.json'),
-    `${JSON.stringify(safeChangedFiles, null, 2)}\n`,
-  );
-  await writeTextFile(path.join(directory, 'diffstat.txt'), options.diffStat);
-  await writeTextFile(path.join(directory, 'pr-summary.md'), options.markdown);
+  await writeRunFilesAtomically(directory, async (stageDirectory) => {
+    await writeTextFile(
+      path.join(stageDirectory, 'metadata.json'),
+      `${JSON.stringify(safeMetadata, null, 2)}\n`,
+    );
+    await writeTextFile(
+      path.join(stageDirectory, 'changed-files.json'),
+      `${JSON.stringify(safeChangedFiles, null, 2)}\n`,
+    );
+    await writeTextFile(path.join(stageDirectory, 'diffstat.txt'), options.diffStat);
+    await writeTextFile(path.join(stageDirectory, 'pr-summary.md'), options.markdown);
+  });
 
   return {
     id,
@@ -463,7 +492,7 @@ export async function listRuns(cwd: string, options: ListRunsOptions = {}): Prom
   const root = runsRoot(cwd);
   if (!(await pathExists(root))) return [];
   const entries = await readdir(root, { withFileTypes: true });
-  const directories = entries.filter((entry) => entry.isDirectory());
+  const directories = entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.tmp-'));
   const runs: SortableRunMetadata[] = [];
 
   const readCandidate = async (
@@ -567,7 +596,7 @@ async function listRunIdsNewestFirst(cwd: string) {
   if (!(await pathExists(root))) return [];
   const entries = await readdir(root, { withFileTypes: true });
   return entries
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.tmp-'))
     .map((entry) => entry.name)
     .sort((a, b) => b.localeCompare(a));
 }

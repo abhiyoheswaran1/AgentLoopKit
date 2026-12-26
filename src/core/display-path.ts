@@ -1,12 +1,18 @@
 import path from 'node:path';
+import { isInsidePath, normalizeExistingAncestor } from './file-system.js';
 
 export function toSafeDisplayPath(cwd: string, filePath: string) {
-  const normalized = filePath.split(path.sep).join('/');
-  const marker = '/.agentloop/';
-  const markerIndex = normalized.indexOf(marker);
-  if (markerIndex >= 0) return `.agentloop/${normalized.slice(markerIndex + marker.length)}`;
+  let normalizedCwd: string;
+  let normalizedTarget: string;
+  try {
+    normalizedCwd = normalizeExistingAncestor(path.resolve(cwd));
+    normalizedTarget = normalizeExistingAncestor(path.resolve(cwd, filePath));
+  } catch {
+    return path.basename(filePath);
+  }
 
-  const repoPath = path.isAbsolute(filePath) ? path.relative(cwd, filePath) : filePath;
-  if (repoPath.startsWith('..') || path.isAbsolute(repoPath)) return path.basename(filePath);
-  return repoPath.split(path.sep).join('/');
+  if (!isInsidePath(normalizedCwd, normalizedTarget)) {
+    return path.basename(filePath);
+  }
+  return path.relative(normalizedCwd, normalizedTarget).split(path.sep).join('/');
 }

@@ -17,7 +17,7 @@ import {
   printAgentLoopJsonError,
   printOutputPathJsonError,
 } from '../json-errors.js';
-import { redactJsonValue } from '../../core/redaction.js';
+import { redactJsonValue, redactLocalRoots } from '../../core/redaction.js';
 
 const DEFAULT_INTERVAL_MS = 2000;
 
@@ -52,6 +52,15 @@ function shouldFailStrict(snapshot: GuardSnapshot) {
 
 function setStrictExitCode(snapshots: GuardSnapshot[]) {
   if (snapshots.some(shouldFailStrict)) process.exitCode = 1;
+}
+
+function formatGuardMarkdown(
+  snapshot: GuardSnapshot,
+  cwd: string,
+  redactPaths: boolean | undefined,
+) {
+  const markdown = renderGuardMarkdown(snapshot);
+  return redactPaths === true ? redactLocalRoots(markdown, [cwd]) : markdown;
 }
 
 function stringifyGuardJson(value: unknown, cwd: string, redactPaths: boolean | undefined) {
@@ -122,7 +131,7 @@ export function guardCommand() {
               onSnapshot: options.json
                 ? undefined
                 : (snapshot) => {
-                    console.log(renderGuardMarkdown(snapshot));
+                    console.log(formatGuardMarkdown(snapshot, workspace.cwd, options.redactPaths));
                   },
             });
             if (options.json) {
@@ -190,8 +199,9 @@ export function guardCommand() {
                 options.redactPaths,
               ),
             );
+          } else {
+            console.log(formatGuardMarkdown(snapshot, workspace.cwd, options.redactPaths));
           }
-          else console.log(renderGuardMarkdown(snapshot));
           setStrictExitCode([snapshot]);
         } catch (error) {
           if (printJsonOrThrow(error, options.json)) return;

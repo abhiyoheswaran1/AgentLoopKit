@@ -351,6 +351,16 @@ export async function executeLoopRunner(options: {
     });
     const timedOut = 'timedOut' in result && (result as { timedOut?: unknown }).timedOut === true;
     const rawOutput = result.all ?? result.stdout ?? result.stderr ?? '';
+    const resultError = result as {
+      failed?: boolean;
+      shortMessage?: string;
+      originalMessage?: string;
+    };
+    const effectiveOutput =
+      rawOutput ||
+      (!timedOut && (resultError.failed === true || result.exitCode === undefined)
+        ? (resultError.shortMessage ?? resultError.originalMessage ?? '')
+        : '');
     return {
       name: options.runner.name,
       command: options.runner.command,
@@ -363,8 +373,8 @@ export async function executeLoopRunner(options: {
       ...(timedOut ? { timedOut: true } : {}),
       outputExcerpt: outputExcerpt(
         timedOut
-          ? `${rawOutput}${rawOutput ? '\n' : ''}Command timed out after ${options.runner.timeoutMs}ms.`
-          : rawOutput,
+          ? `${effectiveOutput}${effectiveOutput ? '\n' : ''}Command timed out after ${options.runner.timeoutMs}ms.`
+          : effectiveOutput,
         options.runner.maxOutputChars,
       ),
       changedFilesAfter: await changedFilePaths(options.cwd),

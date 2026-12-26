@@ -78,12 +78,52 @@ describe('redaction', () => {
     const serialized = JSON.stringify(redacted, null, 2);
     const parsed = JSON.parse(serialized);
 
+    expect(parsed.route).toBe('GET: /api/v1');
     expect(parsed.nested.file).toBe('[git-root]\\src\\index.ts');
     expect(parsed.nested.posixFile).toBe('[git-root]/src/index.ts');
+    expect(parsed.nested.items[0]).toBe('Endpoint: /api/v1/health');
     expect(parsed.nested.items[1]).toBe(42);
     expect(parsed.nested.items[2]).toBe(true);
     expect(parsed.nested.items[3]).toBeNull();
     expect(serialized).not.toContain('C:\\\\Users\\\\dev\\\\repo');
     expect(serialized).not.toContain('C:/Users/dev/repo');
+  });
+
+  test('preserves URLs and mid-token slashes on the same line as an AgentLoop path', () => {
+    const withUrl =
+      'See https://github.com/example/app and /Users/alice/repo/.agentloop/reports/r.md';
+    expect(redactLocalRoots(withUrl, [])).toBe(
+      'See https://github.com/example/app and [git-root]/.agentloop/reports/r.md',
+    );
+
+    const withFraction = 'Step 1/2 in /Users/alice/repo/.agentloop/reports/r.md';
+    expect(redactLocalRoots(withFraction, [])).toBe(
+      'Step 1/2 in [git-root]/.agentloop/reports/r.md',
+    );
+
+    const withUrlAndWinPath =
+      'See https://github.com/example/app and D:\\a\\repo\\.agentloop\\reports\\r.md';
+    expect(redactLocalRoots(withUrlAndWinPath, [])).toBe(
+      'See https://github.com/example/app and [git-root]\\.agentloop\\reports\\r.md',
+    );
+  });
+
+  test('strips trailing slashes when redacting roots', () => {
+    const redacted = redactLocalRoots('/Users/dev/repo and /Users/dev/repo/.agentloop/state.json', [
+      '/Users/dev/repo/',
+    ]);
+
+    expect(redacted).toBe('[git-root] and [git-root]/.agentloop/state.json');
+  });
+
+  test('does not mutate object prototype when redacting a JSON object with an own __proto__ key', () => {
+    const input = JSON.parse('{"__proto__":{"path":"/Users/dev/repo/a"}}');
+    const result = redactJsonValue(input, ['/Users/dev/repo']);
+
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+    expect(Object.prototype.hasOwnProperty.call(result, '__proto__')).toBe(true);
+    expect(Object.getOwnPropertyDescriptor(result, '__proto__')?.value).toEqual({
+      path: '[git-root]/a',
+    });
   });
 });

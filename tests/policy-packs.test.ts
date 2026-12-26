@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
@@ -402,6 +402,212 @@ describe('policy packs', () => {
       pack: { name: packName, title: packTitle, description: packDescription },
       created: [createdPolicyPath],
       skipped: [skippedPolicyPath],
+    });
+  });
+
+  test('rejects configured local pack paths that symlink outside the repo', async () => {
+    const dir = await makeTempDir();
+    const outsidePack = await makeTempDir('agentloopkit-outside-pack-root-');
+    tempDirs.push(dir, outsidePack);
+    const config = {
+      ...createDefaultConfig({
+        name: 'policy-pack-demo',
+        type: 'generic',
+        packageManager: 'npm',
+      }),
+      policies: {
+        packs: [{ name: 'org-review', path: '.agentloop/policy-packs/org-review' }],
+      },
+    };
+    await writeJson(path.join(dir, 'agentloop.config.json'), config);
+    await mkdir(path.join(outsidePack, 'policies'), { recursive: true });
+    await writeJson(path.join(outsidePack, 'manifest.json'), {
+      name: 'org-review',
+      title: 'Outside Pack',
+      description: 'Should not load.',
+      policies: ['release-policy.md'],
+    });
+    await writeFile(path.join(outsidePack, 'policies/release-policy.md'), '# Outside\n');
+    await mkdir(path.join(dir, '.agentloop/policy-packs'), { recursive: true });
+    await symlink(outsidePack, path.join(dir, '.agentloop/policy-packs/org-review'), 'dir');
+
+    await expect(listPolicyPacks({ cwd: dir, config })).rejects.toThrow(PolicyPackManifestError);
+    await expect(readPolicyPack({ cwd: dir, config, packName: 'org-review' })).rejects.toThrow(
+      /policy pack path must stay inside the repository/i,
+    );
+    await expect(applyPolicyPack({ cwd: dir, config, packName: 'org-review' })).rejects.toThrow(
+      /policy pack path must stay inside the repository/i,
+    );
+  });
+
+  test('rejects configured local packs whose manifest.json is missing', async () => {
+    const { dir, config } = await createPolicyPackFixture();
+    await rm(path.join(dir, '.agentloop/policy-packs/org-review/manifest.json'));
+
+    await expect(listPolicyPacks({ cwd: dir, config })).rejects.toThrow(PolicyPackManifestError);
+    await expect(readPolicyPack({ cwd: dir, config, packName: 'org-review' })).rejects.toThrow(
+      /failed to read or parse manifest JSON/i,
+    );
+    await expect(applyPolicyPack({ cwd: dir, config, packName: 'org-review' })).rejects.toThrow(
+      PolicyPackManifestError,
+    );
+  });
+
+  test('rejects manifests with unknown fields, duplicate policy entries, or ".md" filenames', async () => {
+    const { dir, config } = await createPolicyPackFixture();
+    const manifestPath = path.join(dir, '.agentloop/policy-packs/org-review/manifest.json');
+
+    await writeJson(manifestPath, {
+      name: 'org-review',
+      title: 'Org Review Pack',
+      description: 'Local organization review rules.',
+      policies: ['review-evidence-policy.md'],
+      policy: ['release-policy.md'],
+    });
+    await expect(listPolicyPacks({ cwd: dir, config })).rejects.toThrow(
+      /unknown manifest field\(s\): policy/i,
+    );
+
+    await writeJson(manifestPath, {
+      name: 'org-review',
+      title: 'Org Review Pack',
+      description: 'Local organization review rules.',
+      policies: ['review-evidence-policy.md', 'Review-Evidence-Policy.md'],
+    });
+    await expect(readPolicyPack({ cwd: dir, config, packName: 'org-review' })).rejects.toThrow(
+      /duplicate policy entry/i,
+    );
+
+    await writeJson(manifestPath, {
+      name: 'org-review',
+      title: 'Org Review Pack',
+      description: 'Local organization review rules.',
+      policies: ['.md'],
+    });
+    await expect(readPolicyPack({ cwd: dir, config, packName: 'org-review' })).rejects.toThrow(
+      /must be a simple Markdown filename/i,
+    );
+  });
+
+  test('rejects duplicate local pack names and local packs shadowing bundled packs', async () => {
+    const { dir, config } = await createPolicyPackFixture();
+    const secondPackDir = path.join(dir, '.agentloop/policy-packs/org-review-dup');
+    await mkdir(path.join(secondPackDir, 'policies'), { recursive: true });
+    await writeJson(path.join(secondPackDir, 'manifest.json'), {
+      name: 'ORG-REVIEW',
+      title: 'Duplicate Org Review Pack',
+      description: 'Duplicate name.',
+      policies: ['release-policy.md'],
+    });
+    await writeFile(path.join(secondPackDir, 'policies/release-policy.md'), '# Release\n');
+
+    const dupConfig = {
+      ...config,
+      policies: {
+        packs: [
+          { name: 'org-review', path: '.agentloop/policy-packs/org-review' },
+          { name: 'ORG-REVIEW', path: '.agentloop/policy-packs/org-review-dup' },
+        ],
+      },
+    };
+    await expect(listPolicyPacks({ cwd: dir, config: dupConfig })).rejects.toThrow(
+      /duplicate policy pack name/i,
+    );
+    await expect(
+      readPolicyPack({ cwd: dir, config: dupConfig, packName: 'org-review' }),
+    ).rejects.toThrow(PolicyPackManifestError);
+
+    const shadowDir = path.join(dir, '.agentloop/policy-packs/agentloop-baseline');
+    await mkdir(path.join(shadowDir, 'policies'), { recursive: true });
+    await writeJson(path.join(shadowDir, 'manifest.json'), {
+      name: 'agentloop-baseline',
+      title: 'Shadowed Baseline',
+      description: 'Attempts to shadow bundled pack.',
+      policies: ['release-policy.md'],
+    });
+    await writeFile(path.join(shadowDir, 'policies/release-policy.md'), '# Release\n');
+    const shadowConfig = {
+      ...config,
+      policies: {
+        packs: [{ name: 'agentloop-baseline', path: '.agentloop/policy-packs/agentloop-baseline' }],
+      },
+    };
+    await expect(listPolicyPacks({ cwd: dir, config: shadowConfig })).rejects.toThrow(
+      /duplicate policy pack name/i,
+    );
+    await expect(
+      readPolicyPack({ cwd: dir, config: shadowConfig, packName: 'agentloop-baseline' }),
+    ).rejects.toThrow(PolicyPackManifestError);
+  });
+
+  test('refuses broken symlink targets during applyPolicyPack for both dry-run and write', async () => {
+    const { dir, config } = await createPolicyPackFixture();
+    await mkdir(path.join(dir, '.agentloop/policies'), { recursive: true });
+    const targetPath = path.join(dir, '.agentloop/policies/release-policy.md');
+    await symlink(path.join(dir, 'does-not-exist.md'), targetPath);
+
+    await expect(
+      applyPolicyPack({ cwd: dir, config, packName: 'org-review', dryRun: true }),
+    ).rejects.toMatchObject({ code: 'SYMLINK_WRITE_REFUSED' });
+    await expect(
+      applyPolicyPack({ cwd: dir, config, packName: 'org-review', dryRun: false }),
+    ).rejects.toMatchObject({ code: 'SYMLINK_WRITE_REFUSED' });
+  });
+
+  test('prints invalid manifest and AgentLoopError failures as JSON on policy pack commands', async () => {
+    const { dir } = await createPolicyPackFixture();
+    const manifestPath = path.join(dir, '.agentloop/policy-packs/org-review/manifest.json');
+    const resolvedManifestPath = await realpath(manifestPath);
+    await writeFile(manifestPath, '{invalid json');
+
+    const commands = [
+      ['policy', 'packs', '--json'],
+      ['policy', 'pack', 'show', 'org-review', '--json'],
+      ['policy', 'pack', 'apply', 'org-review', '--json'],
+    ];
+
+    for (const args of commands) {
+      const result = await execa(tsxPath, [cliPath, ...args], {
+        cwd: dir,
+        reject: false,
+      });
+
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toBe('');
+      expect(JSON.parse(result.stdout)).toEqual({
+        error: {
+          code: 'POLICY_PACK_MANIFEST_INVALID',
+          manifestPath: resolvedManifestPath,
+          message: expect.stringContaining('Invalid policy pack manifest'),
+        },
+      });
+    }
+
+    await writeJson(manifestPath, {
+      name: 'org-review',
+      title: 'Org Review Pack',
+      description: 'Local organization review rules.',
+      policies: ['release-policy.md', 'review-evidence-policy.md'],
+    });
+    await mkdir(path.join(dir, '.agentloop/policies'), { recursive: true });
+    await symlink(
+      path.join(dir, 'missing-target.md'),
+      path.join(dir, '.agentloop/policies/release-policy.md'),
+    );
+
+    const symlinkResult = await execa(
+      tsxPath,
+      [cliPath, 'policy', 'pack', 'apply', 'org-review', '--dry-run', '--json'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(symlinkResult.exitCode).toBe(1);
+    expect(symlinkResult.stderr).toBe('');
+    expect(JSON.parse(symlinkResult.stdout)).toMatchObject({
+      error: {
+        code: 'SYMLINK_WRITE_REFUSED',
+        message: expect.stringContaining('Refusing to write through symbolic link'),
+      },
     });
   });
 });

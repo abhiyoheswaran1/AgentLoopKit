@@ -1,8 +1,12 @@
 import path from 'node:path';
 
 function pathVariants(root: string) {
-  const cleanRoot = root.trim();
-  if (!cleanRoot || cleanRoot === path.parse(cleanRoot).root) return [];
+  const trimmed = root.trim();
+  if (!trimmed || trimmed === path.parse(trimmed).root) return [];
+  const cleanRoot = trimmed.replace(/[\\/]+$/, '');
+  if (!cleanRoot || cleanRoot === path.parse(cleanRoot).root || /^[A-Za-z]:$/.test(cleanRoot)) {
+    return [];
+  }
 
   const variants = new Set([
     cleanRoot,
@@ -27,30 +31,37 @@ function pathVariants(root: string) {
 
 function inferredAgentLoopRoots(value: string) {
   const roots = new Set<string>();
-  const windowsPattern = /[A-Za-z]:[\\/][^\r\n`]*?(?=[\\/]\.agentloop(?:[\\/]|$))/g;
-  const posixPattern = /\/[^\r\n`]*?(?=\/\.agentloop(?:\/|$))/g;
+  const windowsPattern =
+    /(?:^|[\s"'`([{=])([A-Za-z]:[\\/](?:(?!\s(?:\/|[A-Za-z]:[\\/]))[^\r\n`])*?(?=[\\/]\.agentloop(?:[\\/]|$)))/g;
+  const posixPattern =
+    /(?:^|[\s"'`([{=])(\/(?!\/)(?:(?!\s(?:\/|[A-Za-z]:[\\/]))[^\r\n`])*?(?=\/\.agentloop(?:\/|$)))/g;
   const labeledWindowsPattern = /:\s+([A-Za-z]:[^\r\n`]+)/g;
-  const labeledPosixPattern = /:\s+(\/[^\r\n`]+)/g;
+  const labeledPosixPattern =
+    /\b(?:root|path|dir|directory|cwd|workspace|repo)\s*:\s+(\/[^\r\n`]+)/gi;
   const clean = (root: string) => {
     const trimmedRoot = root.trim();
     const agentLoopIndex = trimmedRoot.search(/[\\/]\.agentloop(?:[\\/]|$)/);
     const trimmed = (agentLoopIndex === -1 ? trimmedRoot : trimmedRoot.slice(0, agentLoopIndex))
       .trim()
       .replace(/[.,;]+$/, '');
-    return trimmed.startsWith('//') ? '' : trimmed;
+    return !trimmed || trimmed.startsWith('//') || trimmed.includes('://') ? '' : trimmed;
+  };
+  const addRoot = (raw: string) => {
+    const cleaned = clean(raw);
+    if (cleaned) roots.add(cleaned);
   };
 
   for (const match of value.matchAll(windowsPattern)) {
-    roots.add(clean(match[0]));
+    addRoot(match[1]);
   }
   for (const match of value.matchAll(posixPattern)) {
-    roots.add(clean(match[0]));
+    addRoot(match[1]);
   }
   for (const match of value.matchAll(labeledWindowsPattern)) {
-    roots.add(clean(match[1]));
+    addRoot(match[1]);
   }
   for (const match of value.matchAll(labeledPosixPattern)) {
-    roots.add(clean(match[1]));
+    addRoot(match[1]);
   }
 
   return [...roots];
@@ -83,7 +94,12 @@ export function redactJsonValue<T>(value: T, roots: string[], replacement = '[gi
     }
     const redacted: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value)) {
-      redacted[key] = redactJsonValue(entry, roots, replacement);
+      Object.defineProperty(redacted, key, {
+        value: redactJsonValue(entry, roots, replacement),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
     return redacted as T;
   }

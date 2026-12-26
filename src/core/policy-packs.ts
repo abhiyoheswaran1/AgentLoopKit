@@ -2,7 +2,7 @@ import { mkdir, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { AgentLoopConfig } from './config.js';
 import { AgentLoopError } from './errors.js';
-import { pathExists, resolvesInsidePath, writeFileIfMissing } from './file-system.js';
+import { assertNotSymbolicLink, pathExists, resolvesInsidePath, writeFileIfMissing } from './file-system.js';
 import { getTemplateRoot } from './template-renderer.js';
 
 export type PolicyPackSource = 'bundled' | 'local';
@@ -114,6 +114,8 @@ function requiredStringField(
   return value.trim();
 }
 
+const ALLOWED_MANIFEST_KEYS = new Set(['name', 'title', 'description', 'policies']);
+
 function validatePolicyFileName(fileName: unknown, manifestPath: string) {
   if (typeof fileName !== 'string') {
     throw new PolicyPackManifestError(manifestPath, 'policy entries must be strings.');
@@ -125,7 +127,8 @@ function validatePolicyFileName(fileName: unknown, manifestPath: string) {
     normalized.includes('..') ||
     path.isAbsolute(fileName) ||
     fileName.includes('\0') ||
-    !fileName.endsWith('.md')
+    !fileName.endsWith('.md') ||
+    fileName.length <= 3
   ) {
     throw new PolicyPackManifestError(
       manifestPath,
@@ -140,15 +143,32 @@ function normalizeManifest(raw: unknown, manifestPath: string): PolicyPackManife
     throw new PolicyPackManifestError(manifestPath, 'manifest must be a JSON object.');
   }
   const record = raw as Record<string, unknown>;
+  const unknownKeys = Object.keys(record).filter((key) => !ALLOWED_MANIFEST_KEYS.has(key));
+  if (unknownKeys.length > 0) {
+    throw new PolicyPackManifestError(
+      manifestPath,
+      `unknown manifest field(s): ${unknownKeys.sort().join(', ')}.`,
+    );
+  }
   const policies = record.policies;
   if (!Array.isArray(policies)) {
     throw new PolicyPackManifestError(manifestPath, 'policies must be an array.');
   }
+  const seenPolicies = new Set<string>();
+  const normalizedPolicies = policies.map((fileName) => {
+    const validated = validatePolicyFileName(fileName, manifestPath);
+    const key = validated.toLowerCase();
+    if (seenPolicies.has(key)) {
+      throw new PolicyPackManifestError(manifestPath, `duplicate policy entry: ${validated}`);
+    }
+    seenPolicies.add(key);
+    return validated;
+  });
   return {
     name: requiredStringField(record, 'name', manifestPath),
     title: requiredStringField(record, 'title', manifestPath),
     description: requiredStringField(record, 'description', manifestPath),
-    policies: policies.map((fileName) => validatePolicyFileName(fileName, manifestPath)),
+    policies: normalizedPolicies,
   };
 }
 
@@ -256,8 +276,12 @@ async function listLocalPolicyPacks(options: { cwd: string; config: AgentLoopCon
   for (const pack of configured) {
     if (!pack.path) continue;
     const root = path.resolve(options.cwd, pack.path);
-    if (!resolvesInsidePath(options.cwd, root)) continue;
-    if (!(await pathExists(path.join(root, 'manifest.json')))) continue;
+    if (!resolvesInsidePath(options.cwd, root)) {
+      throw new PolicyPackManifestError(
+        path.join(root, 'manifest.json'),
+        'policy pack path must stay inside the repository.',
+      );
+    }
     packs.push(
       await readPackAt({
         cwd: options.cwd,
@@ -271,17 +295,35 @@ async function listLocalPolicyPacks(options: { cwd: string; config: AgentLoopCon
   return packs;
 }
 
-export async function listPolicyPacks(options: {
+async function loadAllPolicyPacks(options: {
   cwd: string;
   config: AgentLoopConfig;
-}): Promise<PolicyPackSummary[]> {
+}): Promise<PolicyPack[]> {
   const packs = [
     ...(await listBundledPolicyPacks(options.cwd)),
     ...(await listLocalPolicyPacks(options)),
   ];
-  return packs
-    .map((pack) => summarizePolicyPack(pack))
-    .sort((left, right) => left.name.localeCompare(right.name));
+  const seen = new Map<string, PolicyPack>();
+  for (const pack of packs) {
+    const key = normalizePackName(pack.name);
+    const existing = seen.get(key);
+    if (existing) {
+      throw new PolicyPackManifestError(
+        path.join(path.resolve(options.cwd, pack.path), 'manifest.json'),
+        `duplicate policy pack name: ${pack.name} (conflicts with ${existing.source} pack at ${existing.path}).`,
+      );
+    }
+    seen.set(key, pack);
+  }
+  return packs.sort((left, right) => left.name.localeCompare(right.name));
+}
+
+export async function listPolicyPacks(options: {
+  cwd: string;
+  config: AgentLoopConfig;
+}): Promise<PolicyPackSummary[]> {
+  const packs = await loadAllPolicyPacks(options);
+  return packs.map((pack) => summarizePolicyPack(pack));
 }
 
 export async function readPolicyPack(options: {
@@ -289,10 +331,7 @@ export async function readPolicyPack(options: {
   config: AgentLoopConfig;
   packName: string;
 }): Promise<PolicyPack> {
-  const packs = [
-    ...(await listBundledPolicyPacks(options.cwd)),
-    ...(await listLocalPolicyPacks(options)),
-  ].sort((left, right) => left.name.localeCompare(right.name));
+  const packs = await loadAllPolicyPacks(options);
   const requested = normalizePackName(options.packName);
   const pack = packs.find((candidate) => normalizePackName(candidate.name) === requested);
   if (!pack) {
@@ -321,6 +360,7 @@ export async function applyPolicyPack(options: {
   for (const policy of pack.policies) {
     const targetPath = path.join(targetDir, policy.fileName);
     const displayPath = toStoredPath(options.cwd, targetPath);
+    await assertNotSymbolicLink(targetPath);
     if (await pathExists(targetPath)) {
       skipped.push(displayPath);
       continue;

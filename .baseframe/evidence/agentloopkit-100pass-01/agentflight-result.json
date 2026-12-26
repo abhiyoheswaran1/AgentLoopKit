@@ -1,0 +1,1758 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "agentflight-result",
+  "producer": {
+    "name": "agentflight",
+    "version": "0.16.6"
+  },
+  "taskId": "agentloopkit-100pass-01",
+  "generatedAt": "2026-12-26T18:50:06.183Z",
+  "source": {
+    "projscanAssessmentPath": ".baseframe/evidence/agentloopkit-100pass-01/projscan-assessment.json",
+    "agentloopkitTaskPath": ".baseframe/evidence/agentloopkit-100pass-01/agentloopkit-task.json"
+  },
+  "readiness": "ready_for_review",
+  "summary": "Readiness: ready_for_review. Repository assessment: caution. Task contract: 4 required verification gates. 1 acceptance criterion still pending. Execution: 142 files changed.",
+  "changedFiles": [
+    "CHANGELOG.md",
+    "package.json",
+    "ROADMAP.md",
+    "server.json",
+    "src/cli/commands/check-gates.ts",
+    "src/cli/commands/context.ts",
+    "src/cli/commands/create-task.ts",
+    "src/cli/commands/explain-diff.ts",
+    "src/cli/commands/guard.ts",
+    "src/cli/commands/init.ts",
+    "src/cli/commands/install-agent.ts",
+    "src/cli/commands/maintainer-check.ts",
+    "src/cli/commands/npm-status.ts",
+    "src/cli/commands/policy.ts",
+    "src/cli/commands/release-check.ts",
+    "src/cli/commands/release-notes.ts",
+    "src/cli/commands/release-proof.ts",
+    "src/cli/commands/report.ts",
+    "src/cli/commands/resume-pack.ts",
+    "src/cli/commands/review-context.ts",
+    "src/cli/commands/runs.ts",
+    "src/cli/commands/ship.ts",
+    "src/cli/commands/status.ts",
+    "src/cli/commands/summarize.ts",
+    "src/cli/commands/task.ts",
+    "src/cli/commands/verify.ts",
+    "src/cli/index.ts",
+    "src/cli/work-hint.ts",
+    "src/core/agent-installation.ts",
+    "src/core/agentloop-evidence.ts",
+    "src/core/baseframe.ts",
+    "src/core/change-areas.ts",
+    "src/core/completions.ts",
+    "src/core/config.ts",
+    "src/core/context-budget.ts",
+    "src/core/context-contract.ts",
+    "src/core/criteria-coverage.ts",
+    "src/core/dates.ts",
+    "src/core/display-path.ts",
+    "src/core/doctor.ts",
+    "src/core/errors.ts",
+    "src/core/evidence-map.ts",
+    "src/core/evidence.ts",
+    "src/core/file-system.ts",
+    "src/core/git.ts",
+    "src/core/handoff-coverage.ts",
+    "src/core/harden-resolve.ts",
+    "src/core/harden.ts",
+    "src/core/html-report.ts",
+    "src/core/init.ts",
+    "src/core/loop-contract.ts",
+    "src/core/loop-runner.ts",
+    "src/core/markdown-format.ts",
+    "src/core/markdown-links.ts",
+    "src/core/markdown-sections.ts",
+    "src/core/mcp-tools.ts",
+    "src/core/npm-status.ts",
+    "src/core/package-manager.ts",
+    "src/core/policy-packs.ts",
+    "src/core/policy.ts",
+    "src/core/post-verification-gates.ts",
+    "src/core/prepare-pr.ts",
+    "src/core/project-detection.ts",
+    "src/core/readiness-score.ts",
+    "src/core/ready.ts",
+    "src/core/redaction.ts",
+    "src/core/release-check.ts",
+    "src/core/release-notes.ts",
+    "src/core/review-context.ts",
+    "src/core/runs.ts",
+    "src/core/safe-markdown-file.ts",
+    "src/core/ship.ts",
+    "src/core/slug.ts",
+    "src/core/status.ts",
+    "src/core/task-contract.ts",
+    "src/core/task-state.ts",
+    "src/core/template-renderer.ts",
+    "src/core/token-receipt.ts",
+    "src/core/upgrade-harness.ts",
+    "src/core/verification-report-sections.ts",
+    "src/core/verification.ts",
+    "src/mcp/server.ts",
+    "tests/agent-installation.test.ts",
+    "tests/baseframe.test.ts",
+    "tests/change-areas.test.ts",
+    "tests/check-gates.test.ts",
+    "tests/cli-explain-diff.test.ts",
+    "tests/cli/json-errors.test.ts",
+    "tests/completion.test.ts",
+    "tests/config.test.ts",
+    "tests/context-contract.test.ts",
+    "tests/core/harden-resolve.test.ts",
+    "tests/core/harden.test.ts",
+    "tests/create-task.test.ts",
+    "tests/criteria-coverage.test.ts",
+    "tests/dates.test.ts",
+    "tests/display-path.test.ts",
+    "tests/doctor.test.ts",
+    "tests/errors.test.ts",
+    "tests/evidence-map.test.ts",
+    "tests/git.test.ts",
+    "tests/guard.test.ts",
+    "tests/handoff-coverage.test.ts",
+    "tests/handoff.test.ts",
+    "tests/html-report.test.ts",
+    "tests/init.test.ts",
+    "tests/loop-contract.test.ts",
+    "tests/maintainer-check.test.ts",
+    "tests/markdown-format.test.ts",
+    "tests/markdown-links.test.ts",
+    "tests/markdown-sections.test.ts",
+    "tests/mcp-server.test.ts",
+    "tests/mcp-tools.test.ts",
+    "tests/npm-status.test.ts",
+    "tests/package-manager.test.ts",
+    "tests/policy-packs.test.ts",
+    "tests/policy.test.ts",
+    "tests/post-verification-gates.test.ts",
+    "tests/pr-summary.test.ts",
+    "tests/prepare-pr.test.ts",
+    "tests/project-detection.test.ts",
+    "tests/readiness-score.test.ts",
+    "tests/ready.test.ts",
+    "tests/redaction.test.ts",
+    "tests/release-check.test.ts",
+    "tests/release-notes.test.ts",
+    "tests/release-proof.test.ts",
+    "tests/resume-pack.test.ts",
+    "tests/review-context.test.ts",
+    "tests/runs.test.ts",
+    "tests/safe-markdown-file.test.ts",
+    "tests/safety.test.ts",
+    "tests/ship.test.ts",
+    "tests/slug.test.ts",
+    "tests/status.test.ts",
+    "tests/task-archive.test.ts",
+    "tests/task-contract.test.ts",
+    "tests/task-state.test.ts",
+    "tests/template-renderer.test.ts",
+    "tests/upgrade-harness.test.ts",
+    "tests/verification.test.ts",
+    "tests/work-hint.test.ts"
+  ],
+  "scopeDrift": [],
+  "verification": [
+    {
+      "command": "npm run typecheck",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run lint",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "command": "npx vitest run tests/release-smoke.test.ts",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
+      "command": "npx vitest run tests/safe-markdown-file.test.ts tests/status.test.ts tests/mcp-server.test.ts tests/mcp-tools.test.ts tests/redaction.test.ts tests/config.test.ts tests/markdown-links.test.ts tests/markdown-format.test.ts tests/baseframe.test.ts",
+      "status": "passed",
+      "exitCode": 0
+    }
+  ],
+  "gates": [
+    {
+      "gateId": "VG-1",
+      "command": "npm run typecheck",
+      "status": "passed",
+      "verificationRunId": "verification-1"
+    },
+    {
+      "gateId": "VG-2",
+      "command": "npm run lint",
+      "status": "passed",
+      "verificationRunId": "verification-2"
+    },
+    {
+      "gateId": "VG-3",
+      "command": "npm run build",
+      "status": "passed",
+      "verificationRunId": "verification-3"
+    },
+    {
+      "gateId": "VG-4",
+      "command": "npx vitest run tests/safe-markdown-file.test.ts tests/status.test.ts tests/mcp-server.test.ts tests/mcp-tools.test.ts tests/redaction.test.ts tests/config.test.ts tests/markdown-links.test.ts tests/markdown-format.test.ts tests/baseframe.test.ts",
+      "status": "passed",
+      "verificationRunId": "verification-5"
+    },
+    {
+      "gateId": "VG-5",
+      "command": "projscan doctor --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-6",
+      "command": "npm test",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-7",
+      "command": "projscan bug-hunt --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-8",
+      "command": "projscan preflight --mode before_commit --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-9",
+      "command": "projscan file src/core/status.ts --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-10",
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/status.ts\" --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-11",
+      "command": "projscan quality-scorecard --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-12",
+      "command": "projscan file src/core/verification.ts --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-13",
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/verification.ts\" --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-14",
+      "command": "projscan file src/core/artifacts.ts --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-15",
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/artifacts.ts\" --format json",
+      "status": "skipped"
+    },
+    {
+      "gateId": "VG-16",
+      "command": "projscan assess --mode fix-first --format json",
+      "status": "skipped"
+    }
+  ],
+  "proofGaps": [
+    {
+      "severity": "warning",
+      "message": "ProjScan caution: caution: watch: 5 proof-backed action(s), projected risk delta +12"
+    },
+    {
+      "severity": "warning",
+      "message": "Acceptance criterion \"Typecheck, lint, test, and build pass with exit code 0\" is still pending."
+    }
+  ],
+  "reviewFocus": [
+    {
+      "path": "package.json",
+      "priority": "high",
+      "reasons": [
+        "changed dependencies file",
+        "Install lifecycle script present: prepublishOnly",
+        "Resolve preflight supply-chain signal",
+        "Supply-chain gate flags supply-chain-lifecycle-prepublishOnly: Install lifecycle script present: prepublishOnly",
+        "The package manifest defines \"prepublishOnly\": \"node scripts/prepublish-check.mjs && npm run typecheck && npm test && npm run build\". Install lifecycle scripts execute during dependency installation and are a common supply-chain execution path; verify this script before release or install."
+      ],
+      "sources": [
+        "projscan",
+        "agentloopkit",
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/artifacts.ts",
+      "priority": "high",
+      "reasons": [
+        "Hotspot src/core/artifacts.ts",
+        "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+      ],
+      "sources": [
+        "projscan",
+        "agentloopkit"
+      ]
+    },
+    {
+      "path": "src/core/status.ts",
+      "priority": "high",
+      "reasons": [
+        "changed source file",
+        "Hotspot src/core/status.ts",
+        "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+      ],
+      "sources": [
+        "projscan",
+        "agentloopkit",
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/token-receipt.ts",
+      "priority": "high",
+      "reasons": [
+        "changed security/secrets file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/verification.ts",
+      "priority": "high",
+      "reasons": [
+        "changed source file",
+        "Hotspot src/core/verification.ts",
+        "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+      ],
+      "sources": [
+        "projscan",
+        "agentloopkit",
+        "agentflight"
+      ]
+    },
+    {
+      "path": "server.json",
+      "priority": "medium",
+      "reasons": [
+        "changed unknown file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/check-gates.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/context.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/create-task.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/explain-diff.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/guard.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/init.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/install-agent.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/maintainer-check.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/npm-status.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/policy.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/release-check.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/release-notes.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/release-proof.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/report.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/resume-pack.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/review-context.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/runs.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/ship.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/status.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/summarize.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/task.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/commands/verify.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/index.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/cli/work-hint.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/agent-installation.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/agentloop-evidence.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/baseframe.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/change-areas.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/completions.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/config.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/context-budget.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/context-contract.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/criteria-coverage.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/dates.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/display-path.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/doctor.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/errors.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/evidence-map.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/evidence.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/file-system.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/git.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/handoff-coverage.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/harden-resolve.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/harden.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/html-report.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/init.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/loop-contract.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/loop-runner.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/markdown-format.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/markdown-links.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/markdown-sections.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/mcp-tools.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/npm-status.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/package-manager.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/policy-packs.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/policy.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/post-verification-gates.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/prepare-pr.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/project-detection.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/readiness-score.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/ready.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/redaction.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/release-check.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/release-notes.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/review-context.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/runs.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/safe-markdown-file.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/ship.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/slug.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/task-contract.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/task-state.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/template-renderer.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/upgrade-harness.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/core/verification-report-sections.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "src/mcp/server.ts",
+      "priority": "medium",
+      "reasons": [
+        "changed source file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "CHANGELOG.md",
+      "priority": "low",
+      "reasons": [
+        "changed docs file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "ROADMAP.md",
+      "priority": "low",
+      "reasons": [
+        "changed docs file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/agent-installation.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/baseframe.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/change-areas.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/check-gates.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/cli-explain-diff.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/cli/json-errors.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/completion.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/config.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/context-contract.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/core/harden-resolve.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/core/harden.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/create-task.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/criteria-coverage.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/dates.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/display-path.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/doctor.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/errors.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/evidence-map.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/git.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/guard.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/handoff-coverage.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/handoff.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/html-report.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/init.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/loop-contract.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/maintainer-check.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/markdown-format.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/markdown-links.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/markdown-sections.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/mcp-server.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/mcp-tools.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/npm-status.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/package-manager.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/policy-packs.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/policy.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/post-verification-gates.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/pr-summary.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/prepare-pr.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/project-detection.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/readiness-score.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/ready.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/redaction.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/release-check.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/release-notes.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/release-proof.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/resume-pack.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/review-context.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/runs.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/safe-markdown-file.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/safety.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/ship.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/slug.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/status.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/task-archive.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/task-contract.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/task-state.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/template-renderer.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/upgrade-harness.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/verification.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
+      "path": "tests/work-hint.test.ts",
+      "priority": "low",
+      "reasons": [
+        "changed tests file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "kind": "report",
+      "path": ".agentflight/reports/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4-proof.md"
+    },
+    {
+      "kind": "replay",
+      "path": ".agentflight/reports/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4-replay.html"
+    },
+    {
+      "kind": "resume",
+      "path": ".agentflight/reports/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4-resume.md"
+    },
+    {
+      "kind": "report",
+      "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-proof.md"
+    },
+    {
+      "kind": "replay",
+      "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-replay.html"
+    },
+    {
+      "kind": "resume",
+      "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-resume.md"
+    }
+  ]
+}

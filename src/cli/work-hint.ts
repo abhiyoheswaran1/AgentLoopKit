@@ -17,6 +17,7 @@ export const CI_ENV_VARS = [
 const NON_HUMAN_FLAGS = new Set([
   '--json',
   '--github-comment',
+  '--stdout',
   '--version',
   '-V',
   '--help',
@@ -73,6 +74,31 @@ export function stripWorkHintFlag(args: readonly string[]): {
 function getArgsBeforeDoubleDash(args: readonly string[]): string[] {
   const doubleDashIndex = args.indexOf('--');
   return doubleDashIndex === -1 ? [...args] : args.slice(0, doubleDashIndex);
+}
+
+export function isJsonOutputInvocation(args: readonly string[]): boolean {
+  const optionArgs = getArgsBeforeDoubleDash(args);
+
+  for (let i = 0; i < optionArgs.length; i += 1) {
+    const arg = optionArgs[i];
+    if (arg === '--json') {
+      return true;
+    }
+    if (/^--format=json$/i.test(arg)) {
+      return true;
+    }
+    if (arg === '--format') {
+      const next = optionArgs[i + 1];
+      if (next !== undefined && next.trim().toLowerCase() === 'json') {
+        return true;
+      }
+      if (next !== undefined) {
+        i += 1;
+      }
+    }
+  }
+
+  return false;
 }
 
 export function isMachineReadableOrNonHumanInvocation(args: readonly string[]): boolean {

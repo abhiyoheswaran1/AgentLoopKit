@@ -13,10 +13,12 @@ import {
 import {
   appendUntrackedFilesToDiffStat,
   getGitDiffStat,
+  getGitRoot,
   getGitStatus,
   parseGitStatus,
 } from './git.js';
 import { writeTextFile } from './file-system.js';
+import { redactJsonValue, redactLocalRoots } from './redaction.js';
 import {
   escapeMarkdownProse,
   fencedCodeBlock,
@@ -128,14 +130,18 @@ function renderInheritedDirtyWorkSection(input: ShipMarkdownInput) {
 `;
 }
 
-export function renderShipGithubComment(input: ShipResult, cwd?: string) {
+export function renderShipGithubComment(
+  input: ShipResult,
+  cwd?: string,
+  options?: { redactPaths?: boolean },
+) {
   const task = input.task
     ? `${inlineCode(input.task.title)} (${inlineCode(input.task.status)})`
     : 'No task contract found.';
   const verificationReportPath = relativePath(cwd, input.verificationReportPath);
   const shipReportPath = relativePath(cwd, input.shipReportPath) ?? input.shipReportPath;
 
-  return `## AgentLoopKit Review Readiness
+  const comment = `## AgentLoopKit Review Readiness
 
 - Score: ${input.readiness.totalScore}/100
 - Task: ${task}
@@ -158,6 +164,9 @@ ${renderList(input.readiness.warnings, 'No warnings recorded.')}
 
 ${renderList(input.readiness.recommendedNextActions, 'Review the diff and open the PR when ready.')}
 `;
+  return options?.redactPaths
+    ? redactLocalRoots(comment, cwd ? [cwd] : [])
+    : comment;
 }
 
 function renderShipMarkdown(input: ShipMarkdownInput) {
@@ -357,25 +366,58 @@ export async function createShipReport(options: {
     },
   });
 
+  const gitRoot = options.redactPaths ? await getGitRoot(options.cwd) : '';
+  const redactionRoots = options.redactPaths
+    ? [options.cwd, ...(gitRoot ? [gitRoot] : [])]
+    : [];
+  const taskSummary = task ? { path: task.path, title: task.title, status: task.status } : null;
+  const outputReadiness = options.redactPaths
+    ? redactJsonValue(readiness, redactionRoots)
+    : readiness;
+  const outputTask = options.redactPaths ? redactJsonValue(taskSummary, redactionRoots) : taskSummary;
+  const outputVerification = options.redactPaths
+    ? redactJsonValue(verification, redactionRoots)
+    : verification;
+  const outputGates = options.redactPaths ? redactJsonValue(gates, redactionRoots) : gates;
+  const outputEvidenceMap = options.redactPaths
+    ? redactJsonValue(evidenceMap, redactionRoots)
+    : evidenceMap;
+  const outputChangedFiles = options.redactPaths
+    ? redactJsonValue(changedFiles, redactionRoots)
+    : changedFiles;
+  const outputDiffStat = options.redactPaths
+    ? redactLocalRoots(diffStat, redactionRoots)
+    : diffStat;
+  const outputTaskRiskNotes = options.redactPaths
+    ? taskRiskNotes.map((note) => redactLocalRoots(note, redactionRoots))
+    : taskRiskNotes;
+  const outputVerificationMarkdown =
+    options.redactPaths && verificationMarkdown !== undefined
+      ? redactLocalRoots(verificationMarkdown, redactionRoots)
+      : verificationMarkdown;
+
   const withoutMarkdown = {
     timestamp,
-    readiness,
-    task: task ? { path: task.path, title: task.title, status: task.status } : null,
-    verification,
+    readiness: outputReadiness,
+    task: outputTask,
+    verification: outputVerification,
     verificationReportPath,
-    gates,
-    evidenceMap,
+    gates: outputGates,
+    evidenceMap: outputEvidenceMap,
     handoffPath,
-    changedFiles,
-    diffStat,
+    changedFiles: outputChangedFiles,
+    diffStat: outputDiffStat,
     shipReportPath,
   };
-  const markdown = renderShipMarkdown({
+  const renderedMarkdown = renderShipMarkdown({
     ...withoutMarkdown,
     cwd: options.cwd,
-    taskRiskNotes,
-    verificationMarkdown,
+    taskRiskNotes: outputTaskRiskNotes,
+    verificationMarkdown: outputVerificationMarkdown,
   });
+  const markdown = options.redactPaths
+    ? redactLocalRoots(renderedMarkdown, redactionRoots)
+    : renderedMarkdown;
   await writeTextFile(shipReportPath, markdown);
   const run = await writeShipRun({
     cwd: options.cwd,
@@ -384,9 +426,9 @@ export async function createShipReport(options: {
     verificationReportPath,
     shipReportPath,
     handoffPath,
-    score: readiness,
-    changedFiles,
-    diffStat,
+    score: outputReadiness,
+    changedFiles: outputChangedFiles,
+    diffStat: outputDiffStat,
     shipMarkdown: markdown,
   });
   return {

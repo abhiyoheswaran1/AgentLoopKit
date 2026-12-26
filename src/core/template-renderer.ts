@@ -1,11 +1,14 @@
 import { cp, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AgentLoopError } from './errors.js';
+import { resolvesInsidePath } from './file-system.js';
 
 export type TemplateValues = Record<string, string | number | boolean | undefined>;
 
 export function renderTemplateString(template: string, values: TemplateValues) {
   return template.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (match, key: string) => {
+    if (!Object.hasOwn(values, key)) return match;
     const value = values[key];
     return value === undefined ? match : String(value);
   });
@@ -15,8 +18,20 @@ export function getTemplateRoot() {
   return fileURLToPath(new URL('../templates', import.meta.url));
 }
 
+function resolveTemplatePath(relativePath: string) {
+  const root = getTemplateRoot();
+  const resolved = path.resolve(root, relativePath);
+  if (!resolvesInsidePath(root, resolved)) {
+    throw new AgentLoopError(
+      `Template path escapes templates directory: ${relativePath}`,
+      'TEMPLATE_PATH_INVALID',
+    );
+  }
+  return resolved;
+}
+
 export async function readTemplate(relativePath: string, values: TemplateValues = {}) {
-  const raw = await readFile(path.join(getTemplateRoot(), relativePath), 'utf8');
+  const raw = await readFile(resolveTemplatePath(relativePath), 'utf8');
   return renderTemplateString(raw, values);
 }
 
@@ -32,7 +47,7 @@ export async function copyTemplateFile(
 }
 
 export async function copyTemplateDirectory(sourceRelative: string, target: string) {
-  await cp(path.join(getTemplateRoot(), sourceRelative), target, { recursive: true, force: true });
+  await cp(resolveTemplatePath(sourceRelative), target, { recursive: true, force: true });
 }
 
 export async function listTemplateFiles() {

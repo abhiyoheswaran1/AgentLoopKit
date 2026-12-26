@@ -6,7 +6,8 @@ import {
 } from './artifacts.js';
 import { checkGates } from './check-gates.js';
 import { isAgentLoopEvidenceFile } from './agentloop-evidence.js';
-import { singleLineInlineCode as inlineCode } from './markdown-format.js';
+import { escapeMarkdownProse, singleLineInlineCode as inlineCode } from './markdown-format.js';
+import { redactJsonValue } from './redaction.js';
 import { readGithubMetadataContext, type GithubMetadataContext } from './github-metadata.js';
 import { getPolicyStatus } from './policy.js';
 import { listRuns } from './runs.js';
@@ -78,14 +79,14 @@ export async function getReviewContext(options: {
   const contextBudget = buildContextBudget({ evidenceMap });
   const recentRuns = runs.slice(0, 5);
   const latestShip =
-    recentRuns.find((run) => run.command === 'ship' && run.score !== undefined) ?? null;
+    runs.find((run) => run.command === 'ship' && run.score !== undefined) ?? null;
   const activeTaskRiskNotes = await readActiveTaskRiskNoteCount({
     cwd: options.cwd,
     config: options.config,
     activeTaskPath: status.activeTask?.path,
   });
 
-  return {
+  const result = {
     status: {
       project: status.project,
       workingTree: compactReviewWorkingTree(status.workingTree),
@@ -129,6 +130,8 @@ export async function getReviewContext(options: {
       projectCommandsRun: false,
     },
   };
+
+  return options.redactPaths ? redactJsonValue(result, [options.cwd]) : result;
 }
 
 function formatTask(task: Awaited<ReturnType<typeof getReviewContext>>['status']['activeTask']) {
@@ -305,9 +308,13 @@ ${formatRecentRuns(context.recentRuns, options?.recentRunChangedFiles)}
 
 ## Next Action
 
-Run ${inlineCode(context.status.nextAction.command)}.
+${
+  context.status.nextAction.command === 'none'
+    ? 'No command required.'
+    : `Run ${inlineCode(context.status.nextAction.command)}.`
+}
 
-${context.status.nextAction.reason}
+${escapeMarkdownProse(context.status.nextAction.reason)}
 
 ## Safety
 

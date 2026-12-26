@@ -1,6 +1,6 @@
 import { Command } from 'commander';
 import { loadAgentLoopWorkspace } from '../../core/config.js';
-import { ConfigError } from '../../core/errors.js';
+import { AgentLoopError, ConfigError } from '../../core/errors.js';
 import { getAgentLoopStatus, toBriefStatusJson } from '../../core/status.js';
 import { printAgentLoopJsonError } from '../json-errors.js';
 
@@ -21,11 +21,20 @@ export function statusCommand() {
         }
         throw error;
       }
-      const result = await getAgentLoopStatus({
-        cwd: workspace.cwd,
-        config: workspace.config,
-        redactPaths: options.redactPaths === true,
-      });
+      let result: Awaited<ReturnType<typeof getAgentLoopStatus>>;
+      try {
+        result = await getAgentLoopStatus({
+          cwd: workspace.cwd,
+          config: workspace.config,
+          redactPaths: options.redactPaths === true,
+        });
+      } catch (error) {
+        if (options.json && error instanceof AgentLoopError) {
+          printAgentLoopJsonError(error);
+          return;
+        }
+        throw error;
+      }
       if (options.json) {
         console.log(JSON.stringify(options.brief ? toBriefStatusJson(result) : result, null, 2));
       } else if (options.brief) {

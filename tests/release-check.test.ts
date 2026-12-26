@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { mkdir, readdir, readFile, realpath, utimes, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { releaseCheckCommand } from '../src/cli/commands/release-check.js';
 import { initializeAgentLoop } from '../src/core/init.js';
 import { makeTempDir, removeTempDir } from './helpers.js';
 
@@ -638,5 +639,107 @@ describe('release-check command', () => {
       'public/metadata/manifest.json',
     ]);
     expect(output.releaseDelta.recommendation).toBe('choose-next-version');
+  });
+
+  test('matches dated changelog headings and ignores longer version prefixes', async () => {
+    const dir = await createReleaseRepo();
+
+    for (const heading of ['## 1.2.3 — 2026-12-24', '## [1.2.3] - 2026-12-24']) {
+      await writeFile(
+        path.join(dir, 'CHANGELOG.md'),
+        `# Changelog\n\n${heading}\n\n- Dated release entry.\n`,
+      );
+      await git(dir, ['add', 'CHANGELOG.md']);
+      await git(dir, ['commit', '-m', `Update changelog to ${heading}`]);
+      const result = await execa(tsxPath, [cliPath, 'release-check', '--strict', '--json'], {
+        cwd: dir,
+        reject: false,
+      });
+      expect(result.exitCode).toBe(0);
+      const output = JSON.parse(result.stdout);
+      expect(output.checks).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: 'changelog-section',
+            status: 'pass',
+            message: 'CHANGELOG.md includes 1.2.3.',
+          }),
+        ]),
+      );
+    }
+
+    await writeFile(
+      path.join(dir, 'CHANGELOG.md'),
+      '# Changelog\n\n## 1.2.30 — 2026-12-25\n\n- Newer patch.\n\n## 1.2.3-rc.1\n\n- Prerelease.\n',
+    );
+    const prefixResult = await execa(tsxPath, [cliPath, 'release-check', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+    expect(prefixResult.exitCode).toBe(0);
+    const prefixOutput = JSON.parse(prefixResult.stdout);
+    expect(prefixOutput.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'changelog-section',
+          status: 'warn',
+          message: 'CHANGELOG.md has no section for 1.2.3.',
+        }),
+      ]),
+    );
+  });
+
+  test('detects pending Unreleased entries after a leading HTML comment', async () => {
+    const dir = await createReleaseRepo();
+    await writeFile(
+      path.join(dir, 'CHANGELOG.md'),
+      '# Changelog\n\n## Unreleased\n\n<!-- Keep unreleased changes here -->\n\n- Pending entry after comment.\n\n## 1.2.3 — 2026-12-24\n\n- Prepared release evidence.\n',
+    );
+
+    const result = await execa(tsxPath, [cliPath, 'release-check', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(0);
+    const output = JSON.parse(result.stdout);
+    expect(output.overallStatus).toBe('warn');
+    expect(output.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'changelog-unreleased',
+          status: 'warn',
+          message: 'CHANGELOG.md has pending Unreleased entries.',
+        }),
+      ]),
+    );
+  });
+
+  test('prints malformed package.json errors as a JSON error envelope', async () => {
+    const dir = await createReleaseRepo();
+    await writeFile(path.join(dir, 'package.json'), '{not valid json');
+
+    const prevCwd = process.cwd();
+    const prevExitCode = process.exitCode;
+    const logs: string[] = [];
+    const logSpy = vi.spyOn(console, 'log').mockImplementation((...args) => {
+      logs.push(args.join(' '));
+    });
+    try {
+      process.chdir(dir);
+      process.exitCode = undefined;
+      await releaseCheckCommand().parseAsync(['node', 'release-check', '--json']);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      logSpy.mockRestore();
+      process.chdir(prevCwd);
+      process.exitCode = prevExitCode;
+    }
+
+    const output = JSON.parse(logs.join('\n'));
+    expect(output.error).toMatchObject({
+      code: 'PACKAGE_JSON_INVALID',
+      message: expect.stringContaining('package.json could not be parsed'),
+    });
   });
 });

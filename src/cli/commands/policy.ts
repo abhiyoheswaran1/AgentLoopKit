@@ -6,7 +6,9 @@ import {
   PolicyNotFoundError,
   readPolicy,
 } from '../../core/policy.js';
+import { AgentLoopError } from '../../core/errors.js';
 import {
+  PolicyPackManifestError,
   PolicyPackNotFoundError,
   applyPolicyPack,
   listPolicyPacks,
@@ -51,6 +53,21 @@ function printMissingPolicyDirectoryError(error: unknown, options: { json?: bool
       policiesDir: error.policiesDir,
       nextCommand: error.nextCommand,
     });
+    return true;
+  }
+  return false;
+}
+
+function printPolicyPackJsonError(error: unknown, options: { json?: boolean }) {
+  if (!options.json) return false;
+  if (error instanceof PolicyPackManifestError) {
+    printJsonError(error, {
+      manifestPath: error.manifestPath,
+    });
+    return true;
+  }
+  if (error instanceof AgentLoopError) {
+    printJsonError(error);
     return true;
   }
   return false;
@@ -222,7 +239,13 @@ export function policyCommand() {
     .action(async (options: { json?: boolean }) => {
       const workspace = await loadWorkspaceForJsonCommand(process.cwd(), options.json);
       if (!workspace) return;
-      const packs = await listPolicyPacks({ cwd: workspace.cwd, config: workspace.config });
+      let packs: PolicyPackSummary[];
+      try {
+        packs = await listPolicyPacks({ cwd: workspace.cwd, config: workspace.config });
+      } catch (error) {
+        if (printPolicyPackJsonError(error, options)) return;
+        throw error;
+      }
       printPolicyPacks(packs, options);
     });
 
@@ -252,6 +275,7 @@ export function policyCommand() {
           });
           return;
         }
+        if (printPolicyPackJsonError(error, options)) return;
         throw error;
       }
     });
@@ -282,6 +306,7 @@ export function policyCommand() {
           });
           return;
         }
+        if (printPolicyPackJsonError(error, options)) return;
         throw error;
       }
     });

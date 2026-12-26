@@ -11,6 +11,13 @@ export type ChangeArea = {
 const CHANGE_AREAS: Array<{ key: string; title: string; matches: (filePath: string) => boolean }> =
   [
     {
+      key: 'tests',
+      title: 'Tests',
+      matches: (filePath) =>
+        /(^|\/)(tests?|__tests__)\//.test(filePath) ||
+        /\.(test|spec)\.[cm]?[jt]sx?$/.test(filePath),
+    },
+    {
       key: 'risk',
       title: 'Risk-Sensitive',
       matches: (filePath) =>
@@ -23,13 +30,6 @@ const CHANGE_AREAS: Array<{ key: string; title: string; matches: (filePath: stri
         ),
     },
     { key: 'source', title: 'Source', matches: (filePath) => /^src\//.test(filePath) },
-    {
-      key: 'tests',
-      title: 'Tests',
-      matches: (filePath) =>
-        /(^|\/)(tests?|__tests__)\//.test(filePath) ||
-        /\.(test|spec)\.[cm]?[jt]sx?$/.test(filePath),
-    },
     {
       key: 'agentloop',
       title: 'AgentLoop',
@@ -74,7 +74,7 @@ export function classifyChangedFiles(changedFiles: GitFileStatus[]) {
   const other: ChangeArea = { key: 'other', title: 'Other', files: [] };
 
   for (const file of changedFiles) {
-    const normalizedPath = file.path.replace(/\\/g, '/');
+    const normalizedPath = file.path.trim().replace(/\\/g, '/').replace(/^\.\/+/, '');
     const areaIndex = CHANGE_AREAS.findIndex((area) => area.matches(normalizedPath));
     if (areaIndex === -1) other.files.push(file);
     else areas[areaIndex]?.files.push(file);

@@ -1338,4 +1338,23 @@ describe('check-gates command', () => {
     // otherwise-clean next action.
     expect(output.nextAction.command).toBe('agentloop harden');
   });
+
+  test('returns a JSON error envelope when check-gates --json hits RUN_PATH_INVALID', async () => {
+    const dir = await createInitializedRepo();
+    const outsideRuns = await makeTempDir();
+    tempDirs.push(outsideRuns);
+    await rm(path.join(dir, '.agentloop/runs'), { recursive: true, force: true });
+    await symlink(outsideRuns, path.join(dir, '.agentloop/runs'), 'dir');
+
+    const result = await execa(tsxPath, [cliPath, 'check-gates', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'RUN_PATH_INVALID',
+    });
+  });
 });

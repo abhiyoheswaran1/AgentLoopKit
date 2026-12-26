@@ -640,4 +640,86 @@ describe('release-notes command', () => {
       code: 'GIT_REF_INVALID',
     });
   });
+
+  test('matches dated changelog headings and ignores longer version prefixes', async () => {
+    const dir = await createReleaseFixture({ withPreviousTag: true });
+    const config = createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' });
+
+    await writeFile(
+      path.join(dir, 'CHANGELOG.md'),
+      '# Changelog\n\n## 1.2.3 — 2026-12-24\n\n- Em-dash dated entry.\n\n## 1.2.2\n\n- Old.\n',
+    );
+    const emDash = await generateReleaseNotes({ cwd: dir, config, from: 'v1.2.2', to: 'HEAD' });
+    expect(emDash.changelogSection).toContain('Em-dash dated entry.');
+
+    await writeFile(
+      path.join(dir, 'CHANGELOG.md'),
+      '# Changelog\n\n## [1.2.3] - 2026-12-24\n\n- Keep a Changelog entry.\n\n## 1.2.2\n\n- Old.\n',
+    );
+    const keepAChangelog = await generateReleaseNotes({
+      cwd: dir,
+      config,
+      from: 'v1.2.2',
+      to: 'HEAD',
+    });
+    expect(keepAChangelog.changelogSection).toContain('Keep a Changelog entry.');
+
+    await writeFile(
+      path.join(dir, 'CHANGELOG.md'),
+      '# Changelog\n\n## 1.2.30 — 2026-12-25\n\n- Longer version.\n\n## 1.2.3-rc.1\n\n- Prerelease.\n',
+    );
+    const nonMatching = await generateReleaseNotes({
+      cwd: dir,
+      config,
+      from: 'v1.2.2',
+      to: 'HEAD',
+    });
+    expect(nonMatching.changelogSection).toBe('');
+    expect(nonMatching.markdown).toContain('- No matching CHANGELOG.md section found.');
+  });
+
+  test('returns GIT_REF_NOT_FOUND when explicit --to ref does not exist', async () => {
+    const dir = await createReleaseFixture({ withPreviousTag: true });
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'release-notes', '--to', 'v9.9.9', '--json'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'GIT_REF_NOT_FOUND',
+      message: 'Git ref "v9.9.9" was not found.',
+    });
+  });
+
+  test('handles default HEAD cleanly on an unborn repository', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await git(dir, ['init', '-q']);
+    await git(dir, ['config', 'user.email', 'agentloopkit@example.com']);
+    await git(dir, ['config', 'user.name', 'AgentLoopKit Test']);
+    const config = createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' });
+    await writeJson(path.join(dir, 'agentloop.config.json'), config);
+    await writeJson(path.join(dir, 'package.json'), {
+      name: 'demo',
+      version: '0.1.0',
+    });
+
+    const result = await execa(tsxPath, [cliPath, 'release-notes', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toBe('');
+    const output = JSON.parse(result.stdout);
+    expect(output.gitRange.to).toBe('HEAD');
+    expect(output.gitRange.from).toBeUndefined();
+    expect(output.gitRange.fallbackReason).toContain('Git ref "HEAD" was not found');
+    expect(output.commits).toEqual([]);
+    expect(output.changedFiles).toEqual([]);
+  });
 });

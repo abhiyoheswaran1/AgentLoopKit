@@ -1,8 +1,10 @@
 import path from 'node:path';
-import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
+import { AGENTLOOP_MANIFEST_FILE, CURRENT_TEMPLATE_VERSION } from '../src/core/constants.js';
 import { initializeAgentLoop } from '../src/core/init.js';
+import { inspectHarnessUpgrade } from '../src/core/upgrade-harness.js';
 import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
 
 const cliPath = path.resolve('src/cli/index.ts');
@@ -296,5 +298,96 @@ describe('upgrade-harness command', () => {
 
     const output = JSON.parse(jsonResult.stdout);
     expect(output.targetDirectory).toBe(resolvedDir);
+  });
+
+  test('classifies invalid templateVersion values as invalid', async () => {
+    for (const templateVersion of [0, -1, 1.5, '2']) {
+      const dir = await makeTempDir();
+      tempDirs.push(dir);
+      await initializeAgentLoop({ cwd: dir });
+      await writeJson(path.join(dir, AGENTLOOP_MANIFEST_FILE), {
+        version: 1,
+        templateVersion,
+        generatedBy: 'agentloopkit',
+      });
+
+      const report = await inspectHarnessUpgrade({ cwd: dir });
+      expect(report.manifest.status).toBe('invalid');
+      expect(report.manifest.templateVersion).toBeUndefined();
+      expect(report.status).toBe('warn');
+    }
+  });
+
+  test('handles corrupt, missing, and newer manifests cleanly', async () => {
+    const corruptDir = await makeTempDir();
+    const missingDir = await makeTempDir();
+    const newerDir = await makeTempDir();
+    tempDirs.push(corruptDir, missingDir, newerDir);
+
+    await initializeAgentLoop({ cwd: corruptDir });
+    await writeFile(path.join(corruptDir, AGENTLOOP_MANIFEST_FILE), '{not-json');
+    expect((await inspectHarnessUpgrade({ cwd: corruptDir })).manifest.status).toBe('invalid');
+
+    await initializeAgentLoop({ cwd: missingDir });
+    await rm(path.join(missingDir, AGENTLOOP_MANIFEST_FILE));
+    expect((await inspectHarnessUpgrade({ cwd: missingDir })).manifest).toMatchObject({
+      exists: false,
+      status: 'missing',
+    });
+
+    await initializeAgentLoop({ cwd: newerDir });
+    const newerVersion = CURRENT_TEMPLATE_VERSION + 1;
+    await writeJson(path.join(newerDir, AGENTLOOP_MANIFEST_FILE), {
+      version: 1,
+      templateVersion: newerVersion,
+      generatedBy: 'agentloopkit',
+    });
+    const newerReport = await inspectHarnessUpgrade({ cwd: newerDir });
+    expect(newerReport.manifest).toMatchObject({
+      exists: true,
+      status: 'newer',
+      templateVersion: newerVersion,
+    });
+    expect(newerReport.status).toBe('warn');
+  });
+
+  test('treats missing, directory, and escaping-symlink harness targets as missing without crashing', async () => {
+    const dir = await makeTempDir();
+    const outsideDir = await makeTempDir();
+    tempDirs.push(dir, outsideDir);
+    await initializeAgentLoop({ cwd: dir });
+
+    await rm(path.join(dir, 'AGENTLOOP.md'));
+    await rm(path.join(dir, 'AGENTS.md'));
+    await mkdir(path.join(dir, 'AGENTS.md'));
+    const outsideCommands = path.join(outsideDir, 'commands.md');
+    await writeFile(outsideCommands, '# Outside commands\n');
+    await rm(path.join(dir, '.agentloop/harness/commands.md'));
+    await symlink(outsideCommands, path.join(dir, '.agentloop/harness/commands.md'), 'file');
+
+    const report = await inspectHarnessUpgrade({ cwd: dir });
+    const byPath = new Map(report.files.map((file) => [file.path, file]));
+    expect(byPath.get('AGENTLOOP.md')).toMatchObject({ exists: false, status: 'missing' });
+    expect(byPath.get('AGENTS.md')).toMatchObject({ exists: false, status: 'missing' });
+    expect(byPath.get('.agentloop/harness/commands.md')).toMatchObject({
+      exists: false,
+      status: 'missing',
+    });
+    expect(report.status).toBe('warn');
+  });
+
+  test('returns CONFIG_ERROR JSON when agentloop.config.json is corrupt', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeFile(path.join(dir, 'agentloop.config.json'), '{broken-json');
+
+    const result = await execa(tsxPath, [cliPath, 'upgrade-harness', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error.code).toBe('CONFIG_ERROR');
   });
 });

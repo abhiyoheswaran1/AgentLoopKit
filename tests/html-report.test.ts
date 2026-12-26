@@ -532,4 +532,86 @@ describe('HTML report generation', () => {
     });
     expect(existsSync(outPath)).toBe(false);
   });
+
+  test('CLI report --redact-paths redacts workspace root from metadata and written HTML', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await execa('git', ['init', '-q'], { cwd: dir });
+    await initializeAgentLoop({ cwd: dir });
+    await writeFile(
+      path.join(dir, '.agentloop/tasks/2026-06-10-cli-task.md'),
+      `# Task in ${dir}\n\n- Status: in-progress\n\nDetails under ${dir}/src/index.ts\n`,
+    );
+    await mkdir(path.join(dir, '.agentloop/reports'), { recursive: true });
+    await writeFile(
+      path.join(dir, '.agentloop/reports/2026-06-10-12-00-verification-report.md'),
+      `# Verification Report\n\nOverall status: pass\n\nChecked ${dir}/src/index.ts\n`,
+    );
+    await mkdir(path.join(dir, '.agentloop/handoffs'), { recursive: true });
+    await writeFile(
+      path.join(dir, '.agentloop/handoffs/2026-06-10-12-05-pr-summary.md'),
+      `# PR Summary\n\nHandoff note for ${dir}/src/index.ts\n`,
+    );
+
+    const outPath = path.join(dir, '.agentloop/reports/redacted-artifact.html');
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'report', '--out', outPath, '--json', '--redact-paths'],
+      { cwd: dir },
+    );
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).not.toContain(dir);
+    const payload = JSON.parse(result.stdout);
+    expect(payload.metadata.taskTitle).toBe('Task in [git-root]');
+    const html = await readFile(outPath, 'utf8');
+    expect(html).not.toContain(dir);
+    expect(html).toContain('Task in [git-root]');
+    expect(html).toContain('Checked [git-root]/src/index.ts');
+    expect(html).toContain('Handoff note for [git-root]/src/index.ts');
+  });
+
+  test('keeps task context consistent between header and deterministic summary when only archived run task exists', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await execa('git', ['init', '-q'], { cwd: dir });
+    await initializeAgentLoop({ cwd: dir });
+    await mkdir(path.join(dir, '.agentloop/tasks/archive'), { recursive: true });
+    await writeFile(
+      path.join(dir, '.agentloop/tasks/archive/2026-06-10-archived.md'),
+      '# Archived task title\n\n- Status: done\n',
+    );
+    await mkdir(path.join(dir, '.agentloop/runs/2026-06-10-12-00-verify'), { recursive: true });
+    await writeFile(
+      path.join(dir, '.agentloop/runs/2026-06-10-12-00-verify/metadata.json'),
+      JSON.stringify(
+        {
+          id: '2026-06-10-12-00-verify',
+          command: 'verify',
+          createdAt: '2026-06-10T12:00:00.000Z',
+          task: {
+            path: '.agentloop/tasks/archive/2026-06-10-archived.md',
+            title: 'Archived task title',
+          },
+        },
+        null,
+        2,
+      ),
+    );
+
+    const config = createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' });
+    const result = await writeHtmlReport({
+      cwd: dir,
+      config,
+      timestamp: '2026-06-10-12-30',
+      nowIso: '2026-06-10T12:30:00.000Z',
+    });
+    const html = await readFile(result.outPath, 'utf8');
+
+    expect(result.metadata.taskTitle).toBe('No task contract found');
+    expect(result.sourcePaths.task).toBeUndefined();
+    expect(html).toContain('<h1>No task contract found</h1>');
+    expect(html).toContain('Task context: `No task contract found.`');
+    expect(html).not.toContain('Archived task title');
+  });
 });

@@ -145,6 +145,49 @@ describe('guard command', () => {
     expect(result.stdout).not.toContain(dir);
   });
 
+  test('redacts local workspace paths in markdown output for single-snapshot and watch modes', async () => {
+    const dir = await createGuardFixture({ includeLocalPathInTaskTitle: true });
+
+    const single = await execa(tsxPath, [cliPath, 'guard', '--redact-paths'], { cwd: dir });
+    expect(single.stdout).toContain('# AgentLoopKit Guard');
+    expect(single.stdout).not.toContain(dir);
+
+    const watch = await execa(
+      tsxPath,
+      [cliPath, 'guard', '--watch', '--max-iterations', '1', '--interval-ms', '5', '--redact-paths'],
+      { cwd: dir },
+    );
+    expect(watch.stdout).toContain('# AgentLoopKit Guard');
+    expect(watch.stdout).not.toContain(dir);
+  });
+
+  test('flags glob patterns and unlisted dot-directories in forbidden scope', async () => {
+    const dir = await createGuardFixture({
+      verification: true,
+      likelyAreas: ['src/auth'],
+      forbiddenAreas: ['src/billing/*', '*.lock', '.husky'],
+    });
+    await mkdir(path.join(dir, 'src/billing'), { recursive: true });
+    await mkdir(path.join(dir, '.husky'), { recursive: true });
+    await writeFile(path.join(dir, 'src/billing/charge.ts'), 'export const charge = 1;\n');
+    await writeFile(path.join(dir, 'yarn.lock'), '# lock\n');
+    await writeFile(path.join(dir, '.husky/pre-commit'), '#!/bin/sh\n');
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'guard', '--strict', '--json', '--redact-paths'],
+      { cwd: dir, reject: false },
+    );
+    const payload = JSON.parse(result.stdout);
+
+    expect(result.exitCode).toBe(1);
+    expect(payload.status).toBe('warn');
+    const forbidden = payload.findings.find((item: { id: string }) => item.id === 'forbidden-files');
+    expect(forbidden.paths).toEqual(
+      expect.arrayContaining(['src/billing/charge.ts', 'yarn.lock', '.husky/pre-commit']),
+    );
+  });
+
   test('emits JSON and returns non-zero in strict mode when evidence is not reviewable', async () => {
     const dir = await createGuardFixture({ includeLocalPathInTaskTitle: true });
 

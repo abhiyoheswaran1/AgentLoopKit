@@ -315,4 +315,41 @@ describe('review readiness scoring', () => {
     );
     expect(result.warnings).toContain('Large non-evidence change set; consider splitting before review.');
   });
+
+  test('excludes AgentLoop evidence files and nested test files from risk-sensitive checks', () => {
+    const result = evaluateReviewReadiness({
+      task: {
+        path: '.agentloop/tasks/auth-fix.md',
+        title: 'Fix login redirect bug',
+        status: 'in-progress',
+        content: clearTask,
+      },
+      changedFiles: [
+        { status: 'M', path: '.agentloop/tasks/auth-fix.md' },
+        { status: '??', path: '.agentloop/reports/security-audit.md' },
+        { status: 'M', path: 'src/auth/login.test.ts' },
+      ],
+      verification: {
+        status: 'pass',
+        fresh: true,
+        path: '.agentloop/reports/2026-06-11-12-00-verification-report.md',
+      },
+      gates: {
+        overallStatus: 'pass',
+        gates: [{ id: 'task-contract', name: 'Task contract', status: 'pass', message: 'Task found.' }],
+      },
+      handoff: {
+        path: '.agentloop/handoffs/2026-06-11-12-05-pr-summary.md',
+      },
+    });
+
+    expect(dimensionById(result, 'scope-control')?.score).toBe(100);
+    expect(dimensionById(result, 'risk-flags')).toMatchObject({
+      score: 100,
+      reason: 'No risk-sensitive files detected.',
+    });
+    expect(result.warnings.some((warning) => warning.includes('Risk-sensitive files changed:'))).toBe(
+      false,
+    );
+  });
 });

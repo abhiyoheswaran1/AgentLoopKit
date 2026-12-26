@@ -39,6 +39,14 @@ export async function getGitAbsoluteDir(cwd: string) {
   return result.exitCode === 0 ? result.stdout.trim() : '';
 }
 
+export async function getGitPath(cwd: string, repoRelativePath: string) {
+  const result = await execa('git', ['rev-parse', '--git-path', repoRelativePath], {
+    cwd,
+    reject: false,
+  });
+  return result.exitCode === 0 ? result.stdout.trim() : '';
+}
+
 export async function getGitStatus(cwd: string) {
   const result = await execa(
     'git',
@@ -143,21 +151,44 @@ export function dequoteGitPath(raw: string): string {
   return Buffer.from(bytes).toString('utf8');
 }
 
+function findGitRenameArrowIndex(rawPath: string): number {
+  let inQuotes = false;
+  for (let i = 0; i < rawPath.length; i += 1) {
+    const ch = rawPath[i];
+    if (inQuotes) {
+      if (ch === '\\') {
+        i += 1;
+      } else if (ch === '"') {
+        inQuotes = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+      continue;
+    }
+    if (rawPath.startsWith(' -> ', i)) {
+      return i;
+    }
+  }
+  return -1;
+}
+
 export async function parseGitStatus(status: string): Promise<GitFileStatus[]> {
   return status
     .split('\n')
-    .map((line) => line.trimEnd())
-    .filter(Boolean)
+    .map((line) => line.replace(/\r$/, ''))
+    .filter((line) => line.length > 3)
     .map((line) => {
-      const rawPath = line.slice(3).trim();
+      const rawPath = line.slice(3);
       const statusCode = line.slice(0, 2).trim() || '?';
       // Rename/copy entries (status R/C) are formatted as "old -> new"; the
       // path that matters for hashing/coverage is the new (current) path.
-      // Only R/C statuses carry an arrow at all, and we split on the LAST
-      // " -> " so an arrow occurring inside a quoted old path can't be
-      // mistaken for the real old/new separator.
+      // Only R/C statuses carry an arrow at all, and we scan outside double
+      // quotes so an arrow embedded inside either a quoted old or new path
+      // cannot be mistaken for the real old/new separator.
       const isRenameOrCopy = /[RC]/.test(statusCode);
-      const arrowIndex = isRenameOrCopy ? rawPath.lastIndexOf(' -> ') : -1;
+      const arrowIndex = isRenameOrCopy ? findGitRenameArrowIndex(rawPath) : -1;
       const finalRaw = arrowIndex === -1 ? rawPath : rawPath.slice(arrowIndex + 4).trim();
       return {
         status: statusCode,

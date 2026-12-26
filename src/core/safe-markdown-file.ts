@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { lstat, open } from 'node:fs/promises';
+import { type FileHandle, lstat, open } from 'node:fs/promises';
 import { AgentLoopError } from './errors.js';
 
 export type SafeMarkdownFile = {
@@ -46,6 +46,28 @@ function missingMarkdownFile(filePath: string, codePrefix: string) {
   return new AgentLoopError(`Markdown artifact not found: ${filePath}`, `${codePrefix}_FILE_MISSING`);
 }
 
+async function readFileHandleUtf8Bounded(
+  fileHandle: FileHandle,
+  maxBytes: number,
+): Promise<string | undefined> {
+  const limit = Math.max(0, maxBytes);
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+
+  while (true) {
+    const remaining = limit + 1 - totalBytes;
+    const chunkSize = Math.min(64 * 1024, remaining);
+    const buffer = Buffer.allocUnsafe(chunkSize);
+    const { bytesRead } = await fileHandle.read(buffer, 0, chunkSize, null);
+    if (bytesRead === 0) break;
+    totalBytes += bytesRead;
+    if (totalBytes > limit) return undefined;
+    chunks.push(buffer.subarray(0, bytesRead));
+  }
+
+  return Buffer.concat(chunks, totalBytes).toString('utf8');
+}
+
 export async function readSafeMarkdownFile(
   filePath: string,
   options: {
@@ -73,7 +95,7 @@ export async function readSafeMarkdownFile(
     throw oversizedMarkdownFile(filePath, codePrefix, maxBytes);
   }
 
-  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   const fileHandle = await open(filePath, flags).catch((error: unknown) => {
     if (isMissingFileError(error)) {
       if (!options.required) return undefined;
@@ -94,8 +116,13 @@ export async function readSafeMarkdownFile(
       if (!openedStat.isFile()) throw unsafeMarkdownFile(filePath, codePrefix);
       throw oversizedMarkdownFile(filePath, codePrefix, maxBytes);
     }
+    const content = await readFileHandleUtf8Bounded(fileHandle, maxBytes);
+    if (content === undefined) {
+      if (!options.required) return undefined;
+      throw oversizedMarkdownFile(filePath, codePrefix, maxBytes);
+    }
     return {
-      content: await fileHandle.readFile('utf8'),
+      content,
       modifiedAt: openedStat.mtime.toISOString(),
       modifiedMs: openedStat.mtimeMs,
     };

@@ -691,4 +691,84 @@ describe('review-context command', () => {
     );
     expect(markdown).not.toContain('- Latest ship score: none');
   });
+
+  test('redacts repo root paths embedded in task title for Markdown and JSON output', async () => {
+    const dir = await createRepoWithReviewContextEvidence();
+    const config = await loadAgentLoopConfig(dir);
+    const task = await createTaskContractFile({
+      cwd: dir,
+      config,
+      input: {
+        title: `Fix ${dir}/src/index.ts`,
+        type: 'bugfix',
+        problemStatement: 'Path leak repro.',
+        desiredOutcome: 'Paths are redacted.',
+        likelyFiles: ['src/index.ts'],
+        acceptanceCriteria: ['`npm test` passes'],
+        verificationCommands: ['npm test'],
+        riskNotes: ['None'],
+        rollbackNotes: 'Revert.',
+      },
+    });
+    await setActiveTask({ cwd: dir, config, taskPath: task.path });
+
+    const humanResult = await execa(tsxPath, [cliPath, 'review-context', '--redact-paths'], {
+      cwd: dir,
+    });
+    expect(humanResult.stdout).toContain('[git-root]/src/index.ts');
+    expect(humanResult.stdout).not.toContain(dir);
+
+    const jsonResult = await execa(
+      tsxPath,
+      [cliPath, 'review-context', '--json', '--redact-paths'],
+      { cwd: dir },
+    );
+    const payload = JSON.parse(jsonResult.stdout);
+    expect(payload.status.activeTask.title).toBe('Fix [git-root]/src/index.ts');
+    expect(jsonResult.stdout).not.toContain(dir);
+  });
+
+  test('keeps latestShip populated when more than 5 newer verify runs exist', async () => {
+    const dir = await createRepoWithReviewContextEvidence();
+    const config = await loadAgentLoopConfig(dir);
+
+    for (let i = 1; i <= 5; i += 1) {
+      const id = `2026-06-11-12-0${i}-verify`;
+      const runDir = path.join(dir, '.agentloop/runs', id);
+      await mkdir(runDir, { recursive: true });
+      await writeJson(path.join(runDir, 'metadata.json'), {
+        id,
+        command: 'verify',
+        createdAt: `2026-06-11-12-0${i}`,
+        createdAtEpochMs: Date.parse(`2026-06-11T12:0${i}:00Z`),
+        task: null,
+        overallStatus: 'pass',
+        changedFileCount: 0,
+      });
+      await writeJson(path.join(runDir, 'changed-files.json'), []);
+    }
+
+    const context = await getReviewContext({ cwd: dir, config });
+    expect(context.recentRuns).toHaveLength(5);
+    expect(context.recentRuns.every((run) => run.command === 'verify')).toBe(true);
+    expect(context.latestShip).toEqual({
+      id: '2026-06-10-12-32-ship',
+      score: 94,
+      shipReportPath: '.agentloop/reports/2026-06-10-12-32-ship-report.md',
+    });
+  });
+
+  test('renders No command required and escapes reason prose when nextAction.command is none', () => {
+    const context = makeMinimalReviewContext({});
+    context.status.nextAction = {
+      command: 'none',
+      reason: 'All clear [info](x).',
+    };
+
+    const markdown = renderReviewContextMarkdown(context);
+    expect(markdown).toContain('No command required.');
+    expect(markdown).not.toContain('Run `none`.');
+    expect(markdown).toContain('All clear \\[info\\]\\(x\\).');
+    expect(markdown).not.toContain('All clear [info](x).');
+  });
 });

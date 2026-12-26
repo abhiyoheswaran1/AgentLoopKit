@@ -1,16 +1,31 @@
 import path from 'node:path';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { contextCommand } from '../src/cli/commands/context.js';
+import {
+  buildContextBudget,
+  renderContextBudgetMarkdown,
+  type ContextBudgetSummary,
+} from '../src/core/context-budget.js';
 import { createDefaultConfig } from '../src/core/config.js';
+import * as contextContractModule from '../src/core/context-contract.js';
 import {
   buildContextHandleInventory,
   buildContextPack,
   showContextHandle,
 } from '../src/core/context-contract.js';
-import { buildEvidenceMap } from '../src/core/evidence-map.js';
+import { AgentLoopError } from '../src/core/errors.js';
+import { buildEvidenceMap, type EvidenceMap } from '../src/core/evidence-map.js';
 import * as runsModule from '../src/core/runs.js';
 import { setActiveTask } from '../src/core/task-state.js';
+import {
+  buildTokenReceipt,
+  estimateHeuristicTokens,
+  renderTokenReceiptMarkdown,
+  type AgentLoopTokenReceipt,
+} from '../src/core/token-receipt.js';
 import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
 
 const cliPath = path.resolve('src/cli/index.ts');
@@ -735,5 +750,365 @@ Revert the copy change.
 
     expect(payload.goal).toBe('research');
     expect(payload.markdown).toContain('Use this pack to continue local research');
+  });
+
+  test('redacts Windows local root paths inside run:latest JSON payload before digesting', async () => {
+    const winRoot = 'C:\\Users\\dev\\repo';
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'npm',
+      commands: { test: 'npm test' },
+    });
+    vi.spyOn(runsModule, 'listRuns').mockResolvedValue([
+      {
+        id: '2026-06-11-12-20-verify',
+        command: 'verify',
+        createdAt: '2026-06-11-12-20',
+        task: null,
+        changedFileCount: 1,
+      },
+    ]);
+    vi.spyOn(runsModule, 'readRun').mockResolvedValue({
+      metadata: {
+        id: '2026-06-11-12-20-verify',
+        command: 'verify',
+        createdAt: '2026-06-11-12-20',
+        createdAtEpochMs: Date.parse('2026-06-11T12:20:00Z'),
+        task: null,
+        changedFileCount: 1,
+      },
+      score: null,
+      diffStat: `Modified ${winRoot}\\src\\auth\\copy.ts`,
+      changedFiles: [
+        { status: 'M', path: 'src/auth/copy.ts', hash: 'internal-hash' } as runsModule.RunRecord['changedFiles'][number],
+      ],
+    });
+
+    const result = await showContextHandle({
+      cwd: winRoot,
+      config,
+      handle: 'run:latest',
+      redactPaths: true,
+    });
+
+    expect(result.content).toBeDefined();
+    expect(result.content).toContain('[git-root]');
+    expect(result.content).not.toContain('C:\\\\Users\\\\dev\\\\repo');
+    expect(result.content).not.toContain('C:\\Users\\dev\\repo');
+    expect(result.content).not.toContain('internal-hash');
+    const expectedDigest = `sha256:${createHash('sha256').update(result.content ?? '').digest('hex')}`;
+    expect(result.contentDigest).toBe(expectedDigest);
+  });
+
+  test('emits JSON error envelope for context budget, handles, and pack on AgentLoopError', async () => {
+    const dir = await createContextFixture();
+    const outsideDir = await makeTempDir();
+    tempDirs.push(outsideDir);
+    const runsDir = path.join(dir, '.agentloop/runs');
+    await rm(runsDir, { recursive: true, force: true });
+    await symlink(outsideDir, runsDir);
+
+    const subcommands: string[][] = [
+      ['context', 'budget', '--json'],
+      ['context', 'handles', '--json'],
+      ['context', 'pack', '--json'],
+    ];
+
+    for (const args of subcommands) {
+      const result = await execa(tsxPath, [cliPath, ...args], {
+        cwd: dir,
+        reject: false,
+      });
+      expect(result.exitCode, args.join(' ')).toBe(1);
+      expect(result.stderr, args.join(' ')).toBe('');
+      const payload = JSON.parse(result.stdout);
+      expect(payload.error).toMatchObject({
+        code: 'RUN_PATH_INVALID',
+        message: expect.any(String),
+      });
+    }
+  });
+
+  test('handles AgentLoopError directly inside contextCommand actions when --json is set', async () => {
+    const dir = await createContextFixture();
+    const originalCwd = process.cwd();
+    const previousExitCode = process.exitCode;
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(contextContractModule, 'buildContextBudgetContract').mockRejectedValue(
+      new AgentLoopError('Budget exploded', 'RUN_PATH_INVALID'),
+    );
+    vi.spyOn(contextContractModule, 'buildContextHandleInventory').mockRejectedValue(
+      new AgentLoopError('Handles exploded', 'RUN_PATH_INVALID'),
+    );
+    vi.spyOn(contextContractModule, 'buildContextPack').mockRejectedValue(
+      new AgentLoopError('Pack exploded', 'RUN_PATH_INVALID'),
+    );
+
+    try {
+      process.chdir(dir);
+      for (const [args, message] of [
+        [['budget', '--json'], 'Budget exploded'],
+        [['handles', '--json'], 'Handles exploded'],
+        [['pack', '--json'], 'Pack exploded'],
+      ] as const) {
+        logSpy.mockClear();
+        process.exitCode = undefined;
+        await contextCommand().parseAsync([...args], { from: 'user' });
+        expect(process.exitCode).toBe(1);
+        expect(JSON.parse(String(logSpy.mock.calls[0]?.[0]))).toEqual({
+          error: { code: 'RUN_PATH_INVALID', message },
+        });
+      }
+    } finally {
+      process.chdir(originalCwd);
+      process.exitCode = previousExitCode;
+    }
+  });
+});
+
+describe('token receipt and context budget', () => {
+  const baseBudget: ContextBudgetSummary = {
+    heuristic: 'chars-divided-by-four',
+    changedFileCount: 1,
+    nonEvidenceChangedFileCount: 1,
+    estimatedFileListTokens: 100,
+    estimatedResumePackTokens: 40,
+    savingsCommand: 'agentloop resume-pack --for codex --redact-paths',
+    note: 'Heuristic estimate.',
+  };
+
+  function makeSyntheticEvidenceMap(overrides?: Partial<EvidenceMap['summary']>): EvidenceMap {
+    return {
+      summary: {
+        reviewability: 'reviewable',
+        changedFileCount: 2,
+        nonEvidenceChangedFileCount: 1,
+        agentLoopEvidenceChangedFileCount: 1,
+        ...overrides,
+      },
+      task: null,
+      verification: {
+        status: 'pass',
+        fresh: true,
+        label: 'fresh',
+      },
+      files: [],
+      coverage: {
+        coveredFileCount: 0,
+        unexplainedFileCount: 0,
+        forbiddenFileCount: 0,
+        unexplainedExamples: [],
+      },
+      risk: {
+        riskSensitiveFileCount: 0,
+        riskSensitiveExamples: [],
+      },
+      nextActions: [],
+      claims: [],
+    };
+  }
+
+  test('estimateHeuristicTokens handles empty, rounding, and non-string runtime values', () => {
+    expect(estimateHeuristicTokens('')).toBe(0);
+    expect(estimateHeuristicTokens('a')).toBe(1);
+    expect(estimateHeuristicTokens('abcd')).toBe(1);
+    expect(estimateHeuristicTokens('abcde')).toBe(2);
+    expect(estimateHeuristicTokens(123 as unknown as string)).toBe(0);
+    expect(estimateHeuristicTokens({} as unknown as string)).toBe(0);
+    expect(estimateHeuristicTokens(null as unknown as string)).toBe(0);
+    expect(estimateHeuristicTokens(undefined as unknown as string)).toBe(0);
+  });
+
+  test('buildTokenReceipt clamps non-finite, negative, and overflowing values', () => {
+    const cases: Array<{
+      name: string;
+      broad: number;
+      compact: number;
+      output: unknown;
+      expectedBroad: number;
+      expectedCompact: number;
+      expectedOverhead: number;
+      expectedGross: number;
+      expectedNet: number;
+      expectedWarning: string;
+    }> = [
+      {
+        name: 'NaN inputs',
+        broad: Number.NaN,
+        compact: Number.NaN,
+        output: 123,
+        expectedBroad: 0,
+        expectedCompact: 0,
+        expectedOverhead: 0,
+        expectedGross: 0,
+        expectedNet: 0,
+        expectedWarning: 'No changed-file context to compact yet.',
+      },
+      {
+        name: 'Infinity and -Infinity',
+        broad: Number.POSITIVE_INFINITY,
+        compact: Number.NEGATIVE_INFINITY,
+        output: 'abcd',
+        expectedBroad: 0,
+        expectedCompact: 0,
+        expectedOverhead: 1,
+        expectedGross: 0,
+        expectedNet: -1,
+        expectedWarning: 'No changed-file context to compact yet.',
+      },
+      {
+        name: 'negative inputs',
+        broad: -10,
+        compact: -50,
+        output: '',
+        expectedBroad: 0,
+        expectedCompact: 0,
+        expectedOverhead: 0,
+        expectedGross: 0,
+        expectedNet: 0,
+        expectedWarning: 'No changed-file context to compact yet.',
+      },
+      {
+        name: 'Number.MAX_VALUE overflow',
+        broad: Number.MAX_VALUE,
+        compact: -Number.MAX_VALUE,
+        output: '',
+        expectedBroad: Number.MAX_SAFE_INTEGER,
+        expectedCompact: 0,
+        expectedOverhead: 0,
+        expectedGross: Number.MAX_SAFE_INTEGER,
+        expectedNet: Number.MAX_SAFE_INTEGER,
+        expectedWarning:
+          'AgentLoopKit estimates this compact evidence path saves context for this repo state.',
+      },
+      {
+        name: 'fractional inputs',
+        broad: 10.9,
+        compact: 4.2,
+        output: 'abcd',
+        expectedBroad: 10,
+        expectedCompact: 4,
+        expectedOverhead: 1,
+        expectedGross: 6,
+        expectedNet: 5,
+        expectedWarning:
+          'AgentLoopKit estimates this compact evidence path saves context for this repo state.',
+      },
+      {
+        name: 'zero net reduction warns',
+        broad: 10,
+        compact: 8,
+        output: '12345678',
+        expectedBroad: 10,
+        expectedCompact: 8,
+        expectedOverhead: 2,
+        expectedGross: 2,
+        expectedNet: 0,
+        expectedWarning:
+          'AgentLoopKit may cost more context than it avoids for this repo state. Use compact output or narrow scope.',
+      },
+      {
+        name: 'negative net reduction warns',
+        broad: 10,
+        compact: 15,
+        output: 'abcd',
+        expectedBroad: 10,
+        expectedCompact: 15,
+        expectedOverhead: 1,
+        expectedGross: -5,
+        expectedNet: -6,
+        expectedWarning:
+          'AgentLoopKit may cost more context than it avoids for this repo state. Use compact output or narrow scope.',
+      },
+    ];
+
+    for (const tc of cases) {
+      const receipt = buildTokenReceipt({
+        contextBudget: {
+          ...baseBudget,
+          estimatedFileListTokens: tc.broad,
+          estimatedResumePackTokens: tc.compact,
+        },
+        agentLoopOutput: tc.output as string,
+      });
+      const roundTripped = JSON.parse(JSON.stringify(receipt)) as AgentLoopTokenReceipt;
+
+      expect(Number.isFinite(roundTripped.estimatedBroadContextTokens), tc.name).toBe(true);
+      expect(Number.isFinite(roundTripped.estimatedCompactContextTokens), tc.name).toBe(true);
+      expect(Number.isFinite(roundTripped.estimatedAgentLoopOverheadTokens), tc.name).toBe(true);
+      expect(Number.isFinite(roundTripped.estimatedGrossContextReductionTokens), tc.name).toBe(
+        true,
+      );
+      expect(Number.isFinite(roundTripped.estimatedNetContextReductionTokens), tc.name).toBe(true);
+      expect(roundTripped.estimatedBroadContextTokens, tc.name).toBe(tc.expectedBroad);
+      expect(roundTripped.estimatedCompactContextTokens, tc.name).toBe(tc.expectedCompact);
+      expect(roundTripped.estimatedAgentLoopOverheadTokens, tc.name).toBe(tc.expectedOverhead);
+      expect(roundTripped.estimatedGrossContextReductionTokens, tc.name).toBe(tc.expectedGross);
+      expect(roundTripped.estimatedNetContextReductionTokens, tc.name).toBe(tc.expectedNet);
+      expect(roundTripped.warning, tc.name).toBe(tc.expectedWarning);
+    }
+  });
+
+  test('renderTokenReceiptMarkdown escapes markdown and tolerates malformed receipts', () => {
+    const escaped = renderTokenReceiptMarkdown({
+      heuristic: 'chars-divided-by-four',
+      estimatedBroadContextTokens: 10,
+      estimatedCompactContextTokens: 4,
+      estimatedAgentLoopOverheadTokens: 1,
+      estimatedGrossContextReductionTokens: 6,
+      estimatedNetContextReductionTokens: 5,
+      savingsCommand: 'cmd `with` backticks\nline2',
+      warning: 'Warning [link](https://example.com) *bold*',
+      note: 'Note _italic_',
+    });
+    expect(escaped).toContain('``cmd `with` backticks\\nline2``');
+    expect(escaped).toContain('\\[link\\]\\(https://example.com\\) \\*bold\\*');
+    expect(escaped).toContain('Note \\_italic\\_');
+
+    const malformed = renderTokenReceiptMarkdown({
+      heuristic: undefined,
+      estimatedBroadContextTokens: 0,
+      estimatedCompactContextTokens: 0,
+      estimatedAgentLoopOverheadTokens: 0,
+      estimatedGrossContextReductionTokens: 0,
+      estimatedNetContextReductionTokens: 0,
+      savingsCommand: 42,
+      warning: null,
+      note: {},
+    } as unknown as AgentLoopTokenReceipt);
+    expect(malformed).toContain('## Token Receipt');
+    expect(malformed).toContain('- Compact command: ``');
+    expect(malformed).toContain('- Warning: ');
+    expect(malformed).toContain('- Note: ');
+  });
+
+  test('buildContextBudget clamps invalid summary counts in JSON and markdown output', () => {
+    for (const [changedFileCount, nonEvidenceChangedFileCount] of [
+      [Number.NaN, Number.NEGATIVE_INFINITY],
+      [Number.POSITIVE_INFINITY, -5],
+      [-1, 0],
+    ]) {
+      const budget = buildContextBudget({
+        evidenceMap: makeSyntheticEvidenceMap({
+          changedFileCount,
+          nonEvidenceChangedFileCount,
+        }),
+      });
+      const json = JSON.parse(JSON.stringify(budget)) as ContextBudgetSummary;
+      expect(json.changedFileCount).toBe(0);
+      expect(json.nonEvidenceChangedFileCount).toBe(0);
+
+      const markdown = renderContextBudgetMarkdown(budget);
+      expect(markdown).toContain('- Changed files: `0` total; `0` non-evidence.');
+    }
+
+    const markdown = renderContextBudgetMarkdown({
+      ...baseBudget,
+      savingsCommand: 'cmd `x`',
+      note: 'Estimate [heuristic] *only*',
+    });
+    expect(markdown).toContain('`` cmd `x` ``');
+    expect(markdown).toContain('Estimate \\[heuristic\\] \\*only\\*');
   });
 });

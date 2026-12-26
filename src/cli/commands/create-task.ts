@@ -487,7 +487,10 @@ export function createTaskCommand() {
               rollbackNotes: stringOption(options, 'rollback'),
             }
           : await collectInteractive({ title, type });
-      const cleanTitle = typeof input.title === 'string' ? input.title.trim() : '';
+      const cleanTitle =
+        typeof input.title === 'string'
+          ? input.title.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
+          : '';
       if (!cleanTitle) {
         const error = new AgentLoopError(
           'Task title is required. Pass --title <title> and --type <type> for non-interactive use.',
@@ -536,8 +539,9 @@ export function createTaskCommand() {
       } catch (error) {
         if (options.json && error instanceof TaskOutputPathError) {
           printJsonError(error, {
-            requestedOut: error.requestedOut,
-            tasksDir: error.tasksDir,
+            message: redactPathValue(error.message, workspace.cwd, redactPaths),
+            requestedOut: redactPathValue(error.requestedOut, workspace.cwd, redactPaths),
+            tasksDir: redactPathValue(error.tasksDir, workspace.cwd, redactPaths),
             reason: error.reason,
           });
           return;

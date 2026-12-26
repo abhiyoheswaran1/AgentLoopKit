@@ -13,11 +13,23 @@ function normalizeEvidencePath(cwd: string, filePath: string) {
   return normalizeGitStatusPath(comparablePath);
 }
 
+function unwrapInlineCode(content: string) {
+  if (content.startsWith(' ') && content.endsWith(' ') && content.length >= 2) {
+    return content.slice(1, -1);
+  }
+  return content;
+}
+
 function parseHandoffChangedPaths(markdown: string) {
   const paths = new Set<string>();
   for (const line of markdown.split(/\r?\n/)) {
-    const match = line.match(/^\s*-\s+(?:[A-Z?!]{1,2})\s+`([^`]+)`\s*$/);
-    if (match?.[1]) paths.add(normalizeGitStatusPath(match[1]));
+    const match = line.match(/^\s*-\s+(?:[A-Z?!]{1,2})\s+(`+)([\s\S]*?)\1\s*$/);
+    if (!match?.[2]) continue;
+    const fenceLength = match[1].length;
+    const innerRuns = match[2].match(/`+/g) ?? [];
+    if (innerRuns.some((run) => run.length === fenceLength)) continue;
+    const unwrapped = unwrapInlineCode(match[2]);
+    if (unwrapped) paths.add(normalizeGitStatusPath(unwrapped));
   }
   return paths;
 }
@@ -25,9 +37,13 @@ function parseHandoffChangedPaths(markdown: string) {
 function parseHandoffEvidenceGroups(markdown: string) {
   const groups = new Set<string>();
   for (const line of markdown.split(/\r?\n/)) {
-    if (!line.includes('AgentLoop evidence:') || !line.includes('grouped under')) continue;
-    for (const match of line.matchAll(/`([^`]+\/)`/g)) {
-      groups.add(match[1].replace(/\\/g, '/'));
+    if (!line.includes('AgentLoop evidence:')) continue;
+    const groupedIndex = line.indexOf('grouped under');
+    if (groupedIndex === -1) continue;
+    const remainder = line.slice(groupedIndex + 'grouped under'.length);
+    for (const match of remainder.matchAll(/(`+)([\s\S]*?)\1/g)) {
+      const group = unwrapInlineCode(match[2]).replace(/\\/g, '/');
+      if (group) groups.add(group);
     }
   }
   return groups;
@@ -37,7 +53,9 @@ function isCoveredByEvidenceGroup(filePath: string, evidenceGroups: Set<string>)
   const normalizedPath = normalizeGitStatusPath(filePath);
   return [...evidenceGroups].some((groupPath) => {
     const normalizedGroup = normalizeGitStatusPath(groupPath);
-    return normalizedPath === normalizedGroup || normalizedPath.startsWith(groupPath);
+    return groupPath.endsWith('/')
+      ? normalizedPath === normalizedGroup || normalizedPath.startsWith(groupPath)
+      : normalizedPath === normalizedGroup;
   });
 }
 

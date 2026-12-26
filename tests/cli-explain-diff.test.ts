@@ -201,4 +201,57 @@ describe('explain-diff command', () => {
       unexplained: true,
     });
   });
+
+  test('redacts repo root paths embedded in task title for Markdown and JSON output', async () => {
+    const dir = await createExplainDiffFixture();
+    const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-add-auth-copy.md');
+    await writeFile(
+      taskPath,
+      `# Fix ${dir}/src/index.ts
+
+- Created date: 2026-06-11
+- Task type: feature
+- Status: in-progress
+
+## Problem Statement
+Auth copy is unclear.
+
+## Desired Outcome
+Users understand the auth redirect.
+
+## Likely Files or Areas
+- src/auth
+
+## Files or Areas Not to Touch
+- docs/private.md
+
+## Acceptance Criteria
+- \`npm test -- auth\` passes.
+
+## Verification Commands
+- npm test -- auth
+
+## Risk Notes
+- Auth-adjacent copy changed.
+
+## Rollback Notes
+Revert the copy change.
+`,
+    );
+
+    const humanResult = await execa(tsxPath, [cliPath, 'explain-diff', '--redact-paths'], {
+      cwd: dir,
+    });
+    expect(humanResult.stdout).toContain('[git-root]/src/index.ts');
+    expect(humanResult.stdout).not.toContain(dir);
+
+    const jsonResult = await execa(
+      tsxPath,
+      [cliPath, 'explain-diff', '--json', '--redact-paths'],
+      { cwd: dir },
+    );
+    const payload = JSON.parse(jsonResult.stdout);
+    expect(payload.task.title).toBe('Fix [git-root]/src/index.ts');
+    expect(jsonResult.stdout).not.toContain(dir);
+  });
 });

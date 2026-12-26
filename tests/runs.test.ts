@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { access, chmod, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
@@ -11,6 +11,7 @@ import {
   listRuns,
   readRun,
   readRunChangedFiles,
+  writeShipRun,
   writeVerificationRun,
 } from '../src/core/runs.js';
 import { setActiveTask } from '../src/core/task-state.js';
@@ -1505,6 +1506,116 @@ describe('run ledger commands', () => {
     });
     await expect(readRunChangedFiles(dir, '2026-06-12-00-00-changed-files')).rejects.toMatchObject({
       code: 'RUN_FILE_TOO_LARGE',
+    });
+  });
+
+  test('cleans up staged run directory when writeShipRun fails partway through', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const unreadableHandoffDir = path.join(dir, '.agentloop/handoffs/is-a-directory.md');
+    await mkdir(unreadableHandoffDir, { recursive: true });
+
+    await expect(
+      writeShipRun({
+        cwd: dir,
+        timestamp: '2026-06-12-00-00',
+        task: null,
+        shipReportPath: path.join(dir, '.agentloop/reports/ship-report.md'),
+        handoffPath: unreadableHandoffDir,
+        score: {
+          totalScore: 80,
+          verdict: 'ready',
+          categories: [],
+          strengths: [],
+          risks: [],
+          recommendations: [],
+        } as unknown as Parameters<typeof writeShipRun>[0]['score'],
+        changedFiles: [{ status: 'M', path: 'src/auth/callback.ts' }],
+        diffStat: '1 file changed\n',
+        shipMarkdown: '# Ship Report\n',
+      }),
+    ).rejects.toThrow();
+
+    const runsDir = path.join(dir, '.agentloop/runs');
+    const entries = await readdir(runsDir).catch(() => []);
+    expect(entries).toEqual([]);
+    await expect(listRuns(dir)).resolves.toEqual([]);
+  });
+
+  test('falls back to metadata changedFileCount when run artifacts are corrupt or symlinked', async () => {
+    const dir = await makeTempDir();
+    const outsideDir = await makeTempDir('agentloopkit-outside-run-fallback-');
+    tempDirs.push(dir, outsideDir);
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'npm',
+    });
+    await writeJson(path.join(dir, 'agentloop.config.json'), config);
+
+    const corruptChangedRun = path.join(dir, '.agentloop/runs/2026-06-12-00-01-verify');
+    const symlinkScoreRun = path.join(dir, '.agentloop/runs/2026-06-12-00-02-ship');
+    await mkdir(corruptChangedRun, { recursive: true });
+    await mkdir(symlinkScoreRun, { recursive: true });
+
+    await writeJson(path.join(corruptChangedRun, 'metadata.json'), {
+      id: '2026-06-12-00-01-verify',
+      command: 'verify',
+      createdAt: '2026-06-12-00-01',
+      createdAtEpochMs: 1_000,
+      task: null,
+      overallStatus: 'pass',
+      changedFileCount: 3,
+    });
+    await writeFile(path.join(corruptChangedRun, 'changed-files.json'), '{not json');
+
+    await writeJson(path.join(symlinkScoreRun, 'metadata.json'), {
+      id: '2026-06-12-00-02-ship',
+      command: 'ship',
+      createdAt: '2026-06-12-00-02',
+      createdAtEpochMs: 2_000,
+      task: null,
+      score: 88,
+      changedFileCount: 2,
+    });
+    await writeFile(path.join(outsideDir, 'score.json'), '{"totalScore": 88}\n');
+    await symlink(path.join(outsideDir, 'score.json'), path.join(symlinkScoreRun, 'score.json'));
+    await symlink(
+      path.join(outsideDir, 'missing-changed.json'),
+      path.join(symlinkScoreRun, 'changed-files.json'),
+    );
+
+    const result = await execa(tsxPath, [cliPath, 'runs'], { cwd: dir, reject: false });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain(
+      '- `2026-06-12-00-02-ship` `ship` score `88`/100 - `2` changed files',
+    );
+    expect(result.stdout).toContain(
+      '- `2026-06-12-00-01-verify` `verify` status `pass` - `3` changed files',
+    );
+  });
+
+  test('prints JSON error envelope when runs directory resolves outside the repo', async () => {
+    const dir = await makeTempDir();
+    const outsideRuns = await makeTempDir('agentloopkit-outside-runs-root-');
+    tempDirs.push(dir, outsideRuns);
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'npm',
+    });
+    await writeJson(path.join(dir, 'agentloop.config.json'), config);
+    await mkdir(path.join(dir, '.agentloop'), { recursive: true });
+    await symlink(outsideRuns, path.join(dir, '.agentloop/runs'), 'dir');
+
+    const result = await execa(tsxPath, [cliPath, 'runs', '--json'], { cwd: dir, reject: false });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'RUN_PATH_INVALID',
+      message: 'Run ledger path must stay inside the current repository.',
     });
   });
 });

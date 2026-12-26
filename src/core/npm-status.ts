@@ -102,15 +102,25 @@ export function parseNpmViewJson(json: string): NpmRegistryMetadata {
 }
 
 async function readPackageMetadata(cwd: string): Promise<PackageMetadata> {
+  const fallback: PackageMetadata = { name: path.basename(cwd), version: '0.0.0' };
   const packagePath = path.join(cwd, 'package.json');
   if (!(await pathExists(packagePath))) {
-    return { name: path.basename(cwd), version: '0.0.0' };
+    return fallback;
   }
 
-  const parsed = JSON.parse(await readFile(packagePath, 'utf8')) as Partial<PackageMetadata>;
+  let parsedValue: unknown;
+  try {
+    parsedValue = JSON.parse(await readFile(packagePath, 'utf8')) as unknown;
+  } catch {
+    return fallback;
+  }
+  if (!parsedValue || typeof parsedValue !== 'object' || Array.isArray(parsedValue)) {
+    return fallback;
+  }
+  const parsed = parsedValue as Partial<PackageMetadata>;
   return {
-    name: typeof parsed.name === 'string' && parsed.name ? parsed.name : path.basename(cwd),
-    version: typeof parsed.version === 'string' && parsed.version ? parsed.version : '0.0.0',
+    name: typeof parsed.name === 'string' && parsed.name ? parsed.name : fallback.name,
+    version: typeof parsed.version === 'string' && parsed.version ? parsed.version : fallback.version,
   };
 }
 
@@ -133,10 +143,13 @@ function defaultNpmViewRunner(cwd: string, timeoutMs: number): NpmViewRunner {
       reject: false,
       timeout: timeoutMs,
     });
+    const stderr =
+      result.stderr ||
+      (result.timedOut ? `npm view timed out after ${timeoutMs}ms` : result.shortMessage || '');
     return {
       exitCode: result.exitCode ?? 1,
       stdout: result.stdout,
-      stderr: result.stderr,
+      stderr,
     };
   };
 }

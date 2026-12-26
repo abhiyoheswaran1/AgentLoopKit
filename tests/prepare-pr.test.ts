@@ -778,4 +778,155 @@ The command stays deterministic for reviewers.`,
     },
     CLI_PREPARE_PR_TEST_TIMEOUT_MS,
   );
+
+  test(
+    'redacts local workspace roots across JSON, body, comment, and written file for fresh and reused ship runs',
+    async () => {
+      const dir = await createPreparePrFixture();
+      const realRoot = await realpath(dir);
+      const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-fix-login.md');
+      const taskContent = await readFile(taskPath, 'utf8');
+      await writeFile(
+        taskPath,
+        taskContent
+          .replace('# Fix login redirect bug', `# Fix login under ${realRoot}`)
+          .replace(
+            'Users land on the intended destination after a successful login.',
+            `Investigate failure under ${dir}/src/auth/callback.ts.`,
+          )
+          .replace(
+            /## Acceptance Criteria[\s\S]*?## Verification Commands/,
+            `## Acceptance Criteria\n- Redirect succeeds for ${dir}/src/auth/callback.ts (verified by: task)\n\n## Verification Commands`,
+          ),
+      );
+      await writeFile(
+        path.join(dir, '.agentloop/reports/2026-06-11-12-00-verification-report.md'),
+        `# Verification Report
+
+- Overall status: pass
+
+## Commands Run
+### task: \`npm test -- auth\`
+- Exit code: 0
+- Status: pass
+
+## Not Run
+- lint: \`eslint ${dir}/src/auth/callback.ts\`
+`,
+      );
+      await writeJson(path.join(dir, '.agentloop/github/context.json'), {
+        issue: {
+          number: 42,
+          title: `Failure at ${realRoot}/src/auth/callback.ts`,
+          state: 'OPEN',
+          url: 'https://github.com/example/app/issues/42',
+          author: 'octocat',
+          labels: ['bug'],
+          bodyExcerpt: `Logs show ${dir}/src/auth/callback.ts`,
+        },
+      });
+      await git(dir, ['add', '.agentloop/tasks/2026-06-11-fix-login.md', '.agentloop/reports']);
+      await git(dir, ['commit', '-m', 'Add fixture paths']);
+
+      // Fresh ship run
+      const freshResult = await execa(
+        tsxPath,
+        [cliPath, 'prepare-pr', '--redact-paths', '--json', '--write', '--github-comment'],
+        { cwd: dir },
+      );
+      const freshOutput = JSON.parse(freshResult.stdout);
+      const freshWritten = await readFile(path.join(dir, freshOutput.writtenPath), 'utf8');
+
+      expect(freshOutput.shipEvidence.source).toBe('refreshed');
+      expect(freshResult.stdout).not.toContain(dir);
+      expect(freshResult.stdout).not.toContain(realRoot);
+      expect(freshOutput.titleSuggestion).toBe('Fix login under [git-root]');
+      expect(freshOutput.githubMetadata.issue.title).toContain('[git-root]');
+      expect(freshOutput.githubMetadata.issue.bodyExcerpt).toContain('[git-root]');
+      expect(freshOutput.criteriaCoverage.criteria[0].text).toContain('[git-root]');
+      expect(freshOutput.body).toContain('[git-root]');
+      expect(freshWritten).not.toContain(dir);
+      expect(freshWritten).not.toContain(realRoot);
+      expect(freshWritten).toContain('[git-root]');
+
+      // Reused ship run
+      const reusedResult = await execa(
+        tsxPath,
+        [cliPath, 'prepare-pr', '--redact-paths', '--json', '--write', '--github-comment'],
+        { cwd: dir },
+      );
+      const reusedOutput = JSON.parse(reusedResult.stdout);
+      const reusedWritten = await readFile(path.join(dir, reusedOutput.writtenPath), 'utf8');
+
+      expect(reusedOutput.shipEvidence.source).toBe('reused');
+      expect(reusedResult.stdout).not.toContain(dir);
+      expect(reusedResult.stdout).not.toContain(realRoot);
+      expect(reusedOutput.titleSuggestion).toBe('Fix login under [git-root]');
+      expect(reusedOutput.githubMetadata.issue.title).toContain('[git-root]');
+      expect(reusedOutput.body).toContain('[git-root]');
+      expect(reusedWritten).not.toContain(dir);
+      expect(reusedWritten).not.toContain(realRoot);
+      expect(reusedWritten).toContain('[git-root]');
+    },
+    CLI_PREPARE_PR_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    'escapes unpaired/mismatched backticks and raw HTML in imported GitHub context and acceptance criteria',
+    async () => {
+      const dir = await createPreparePrFixture({
+        acceptanceCriteria:
+          '- Handle ``foo` and <img src=x onerror=alert(1)> safely <!-- hidden -->',
+      });
+      await writeJson(path.join(dir, '.agentloop/github/context.json'), {
+        issue: {
+          number: 42,
+          title: 'Fix `foo',
+          state: 'OPEN',
+          url: 'https://github.com/example/app/issues/42',
+          author: 'octocat',
+          labels: ['bug'],
+          bodyExcerpt: 'Body with ``bar` and <a href="https://evil.example">click</a> <!-- x -->',
+        },
+        pullRequest: {
+          number: 77,
+          title: 'PR with <script>alert(1)</script> and `unclosed',
+          state: 'OPEN',
+          url: 'https://github.com/example/app/pull/77',
+          author: 'contributor',
+          labels: [],
+          isDraft: false,
+          baseRefName: 'main',
+          headRefName: 'fix/escape',
+          changedFiles: 1,
+          additions: 1,
+          deletions: 1,
+          bodyExcerpt: 'See <!-- secret -->',
+        },
+      });
+
+      const output = JSON.parse(
+        (await execa(tsxPath, [cliPath, 'prepare-pr', '--json'], { cwd: dir })).stdout,
+      );
+
+      expect(output.body).toContain(
+        '- Issue: `#42` `OPEN` - Fix \\`foo (`https://github.com/example/app/issues/42`)',
+      );
+      expect(output.body).toContain(
+        '- Issue excerpt: Body with \\`\\`bar\\` and \\<a href="https://evil.example">click\\</a> \\<\\!-- x -->',
+      );
+      expect(output.body).toContain(
+        '- Pull request: `#77` `OPEN` - PR with \\<script>alert\\(1\\)\\</script> and \\`unclosed (`https://github.com/example/app/pull/77`)',
+      );
+      expect(output.body).toContain('- PR excerpt: See \\<\\!-- secret -->');
+      expect(output.body).toContain(
+        '- Handle \\`\\`foo\\` and \\<img src=x onerror=alert\\(1\\)> safely \\<\\!-- hidden -->',
+      );
+      expect(output.body).not.toMatch(/(?<!\\)<img src=x/);
+      expect(output.body).not.toMatch(/(?<!\\)<script>/);
+      expect(output.body).not.toMatch(/(?<!\\)<!-- hidden -->/);
+      expect(output.body).not.toMatch(/(?<!\\)<!-- secret -->/);
+    },
+    CLI_PREPARE_PR_TEST_TIMEOUT_MS,
+  );
 });

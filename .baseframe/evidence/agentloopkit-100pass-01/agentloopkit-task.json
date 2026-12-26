@@ -1,0 +1,240 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "agentloopkit-task",
+  "producer": {
+    "name": "agentloopkit",
+    "version": "1.2.4"
+  },
+  "taskId": "agentloopkit-100pass-01",
+  "intent": "18 feature-by-feature hardening passes across AgentLoopKit (v1.2.4)",
+  "title": "18-pass hardening and bug fixes (v1.2.4)",
+  "createdAt": "2026-12-26T17:00:06.126Z",
+  "sourceAssessment": {
+    "path": ".baseframe/evidence/agentloopkit-100pass-01/projscan-assessment.json",
+    "producerVersion": "5.2.1",
+    "verdict": "caution"
+  },
+  "scope": {
+    "allowedPaths": [
+      "package.json",
+      "ROADMAP.md",
+      "src/core/artifacts.ts",
+      "src/core/status.ts",
+      "src/core/verification.ts",
+      "src/**",
+      "tests/**",
+      "server.json",
+      "CHANGELOG.md"
+    ],
+    "reviewFirst": [
+      {
+        "path": "package.json",
+        "reasons": [
+          "Install lifecycle script present: prepublishOnly",
+          "The package manifest defines \"prepublishOnly\": \"node scripts/prepublish-check.mjs && npm run typecheck && npm test && npm run build\". Install lifecycle scripts execute during dependency installation and are a common supply-chain execution path; verify this script before release or install.",
+          "Resolve preflight supply-chain signal",
+          "Supply-chain gate flags supply-chain-lifecycle-prepublishOnly: Install lifecycle script present: prepublishOnly"
+        ]
+      },
+      {
+        "path": "src/core/artifacts.ts",
+        "reasons": [
+          "Hotspot src/core/artifacts.ts",
+          "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+        ]
+      },
+      {
+        "path": "src/core/status.ts",
+        "reasons": [
+          "Hotspot src/core/status.ts",
+          "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+        ]
+      },
+      {
+        "path": "src/core/verification.ts",
+        "reasons": [
+          "Hotspot src/core/verification.ts",
+          "This file concentrates churn, complexity, issue, or ownership risk and deserves a bounded review before broad changes."
+        ]
+      }
+    ],
+    "excludedPaths": [
+      ".github/workflows/**"
+    ]
+  },
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "text": "Typecheck, lint, test, and build pass with exit code 0",
+      "status": "pending"
+    }
+  ],
+  "verificationGates": [
+    {
+      "id": "VG-1",
+      "command": "npm run typecheck",
+      "reason": "Explicit task verification command.",
+      "required": true,
+      "status": "passed"
+    },
+    {
+      "id": "VG-2",
+      "command": "npm run lint",
+      "reason": "Explicit task verification command.",
+      "required": true,
+      "status": "passed"
+    },
+    {
+      "id": "VG-3",
+      "command": "npm run build",
+      "reason": "Explicit task verification command.",
+      "required": true,
+      "status": "passed"
+    },
+    {
+      "id": "VG-4",
+      "command": "npx vitest run tests/safe-markdown-file.test.ts tests/status.test.ts tests/mcp-server.test.ts tests/mcp-tools.test.ts tests/redaction.test.ts tests/config.test.ts tests/markdown-links.test.ts tests/markdown-format.test.ts tests/baseframe.test.ts",
+      "reason": "Explicit task verification command.",
+      "required": true,
+      "status": "passed"
+    },
+    {
+      "id": "VG-5",
+      "command": "projscan doctor --format json",
+      "reason": "Proof-card verification for Resolve preflight supply-chain signal.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-6",
+      "command": "npm test",
+      "reason": "Proof-card verification for Install lifecycle script present: prepublishOnly.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-7",
+      "command": "projscan bug-hunt --format json",
+      "reason": "Proof-card verification for Resolve preflight supply-chain signal.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-8",
+      "command": "projscan preflight --mode before_commit --format json",
+      "reason": "Proof-card verification for Resolve preflight supply-chain signal.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-9",
+      "command": "projscan file src/core/status.ts --format json",
+      "reason": "Proof-card verification for Hotspot src/core/status.ts.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-10",
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/status.ts\" --format json",
+      "reason": "Proof-card verification for Hotspot src/core/status.ts.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-11",
+      "command": "projscan quality-scorecard --format json",
+      "reason": "Proof-card verification for Hotspot src/core/artifacts.ts.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-12",
+      "command": "projscan file src/core/verification.ts --format json",
+      "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-13",
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/verification.ts\" --format json",
+      "reason": "Proof-card verification for Hotspot src/core/verification.ts.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-14",
+      "command": "projscan file src/core/artifacts.ts --format json",
+      "reason": "Proof-card verification for Hotspot src/core/artifacts.ts.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-15",
+      "command": "projscan simulate --plan \"Reduce the risk behind Hotspot src/core/artifacts.ts\" --format json",
+      "reason": "Proof-card verification for Hotspot src/core/artifacts.ts.",
+      "required": false,
+      "status": "skipped"
+    },
+    {
+      "id": "VG-16",
+      "command": "projscan assess --mode fix-first --format json",
+      "reason": "ProjScan assessment follow-up.",
+      "required": false,
+      "status": "skipped"
+    }
+  ],
+  "risks": [
+    {
+      "id": "proof-bh-issue-supply-chain-lifecycle-prepublishOnly",
+      "severity": "warning",
+      "message": "Install lifecycle script present: prepublishOnly",
+      "files": [
+        "package.json"
+      ]
+    },
+    {
+      "id": "proof-bh-preflight-1",
+      "severity": "warning",
+      "message": "Resolve preflight supply-chain signal",
+      "files": [
+        "package.json"
+      ]
+    },
+    {
+      "id": "proof-qs-hotspot-src-core-status-ts",
+      "severity": "warning",
+      "message": "Hotspot src/core/status.ts",
+      "files": [
+        "src/core/status.ts"
+      ]
+    },
+    {
+      "id": "proof-qs-hotspot-src-core-verification-ts",
+      "severity": "warning",
+      "message": "Hotspot src/core/verification.ts",
+      "files": [
+        "src/core/verification.ts"
+      ]
+    },
+    {
+      "id": "proof-qs-hotspot-src-core-artifacts-ts",
+      "severity": "warning",
+      "message": "Hotspot src/core/artifacts.ts",
+      "files": [
+        "src/core/artifacts.ts"
+      ]
+    },
+    {
+      "id": "AF-PROOF-1",
+      "severity": "warning",
+      "message": "ProjScan caution: caution: watch: 5 proof-backed action(s), projected risk delta +12"
+    },
+    {
+      "id": "AF-PROOF-2",
+      "severity": "warning",
+      "message": "Acceptance criterion \"Typecheck, lint, test, and build pass with exit code 0\" is still pending."
+    }
+  ],
+  "status": "active",
+  "nativeTaskPath": ".agentloop/tasks/2026-12-26-18-pass-hardening-and-bug-fixes-v1-2-4.md"
+}

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { writeFile } from 'node:fs/promises';
+import { symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
@@ -633,5 +633,32 @@ describe('release proof', () => {
         status: 'pass',
       }),
     ]);
+  });
+
+  test('CLI rejects symlinked captured proof files targeting env files', async () => {
+    const dir = await createReleaseProofRepo();
+    const envPath = path.join(dir, '.env');
+    const linkPath = path.join(dir, 'github-release.json');
+    await writeFile(envPath, 'SECRET_VALUE=do-not-print\n');
+    await symlink(envPath, linkPath);
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'release-proof', '--json', '--only', 'github-release', '--github-release-json', linkPath],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(result.stdout).not.toContain('do-not-print');
+    expect(JSON.parse(result.stdout)).toEqual({
+      error: {
+        code: 'RELEASE_PROOF_CAPTURE_INVALID',
+        message: `Captured GitHub release JSON file must not be an env file: ${linkPath}`,
+        path: linkPath,
+        proof: 'github-release',
+        reason: 'env-file',
+      },
+    });
   });
 });

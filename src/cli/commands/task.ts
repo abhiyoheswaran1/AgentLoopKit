@@ -530,6 +530,12 @@ export function taskCommand() {
           });
           return;
         }
+        if (options.json && error instanceof AgentLoopError) {
+          printJsonError(error, {
+            message: redactOutputText(error.message, { ...options, cwd: workspace.cwd }),
+          });
+          return;
+        }
         throw error;
       }
       printUpdatedTask(task, { ...options, cwd: workspace.cwd });
@@ -637,6 +643,12 @@ export function taskCommand() {
               return;
             }
             if (printTaskOutputPathJsonError(error, options)) return;
+            if (options.json && error instanceof AgentLoopError) {
+              printJsonError(error, {
+                message: redactOutputText(error.message, { ...options, cwd: workspace.cwd }),
+              });
+              return;
+            }
             throw error;
           }
           printBulkTaskArchive(result, { ...options, cwd: workspace.cwd });
@@ -661,6 +673,12 @@ export function taskCommand() {
         } catch (error) {
           if (printTaskPathJsonError(error, { ...options, cwd: workspace.cwd })) return;
           if (printTaskOutputPathJsonError(error, options)) return;
+          if (options.json && error instanceof AgentLoopError) {
+            printJsonError(error, {
+              message: redactOutputText(error.message, { ...options, cwd: workspace.cwd }),
+            });
+            return;
+          }
           throw error;
         }
         printArchivedTask(task, { ...options, cwd: workspace.cwd });

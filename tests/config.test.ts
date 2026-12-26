@@ -164,6 +164,53 @@ describe('config', () => {
     expect(workspace.config.project.name).toBe('root-demo');
   });
 
+  test('rejects unrecognized top-level, nested, and __proto__ keys as config errors', () => {
+    const config = createDefaultConfig();
+
+    expect(() => parseAgentLoopConfig({ ...config, saftey: {} })).toThrow(ConfigError);
+    expect(() =>
+      parseAgentLoopConfig({
+        ...config,
+        project: { ...config.project, extra: true },
+      }),
+    ).toThrow(ConfigError);
+    expect(() =>
+      parseAgentLoopConfig({
+        ...config,
+        paths: { ...config.paths, extraDir: '.agentloop/extra' },
+      }),
+    ).toThrow(ConfigError);
+    expect(() =>
+      parseAgentLoopConfig({
+        ...config,
+        commands: { ...config.commands, smoke: 'npm run smoke' },
+      }),
+    ).toThrow(ConfigError);
+    expect(() =>
+      parseAgentLoopConfig({
+        ...config,
+        safety: { ...config.safety, allowForce: false },
+      }),
+    ).toThrow(ConfigError);
+    expect(() =>
+      parseAgentLoopConfig({
+        ...config,
+        summary: { ...config.summary, includeExtra: false },
+      }),
+    ).toThrow(ConfigError);
+    expect(() =>
+      parseAgentLoopConfig({
+        ...config,
+        policies: {
+          packs: [{ name: 'org-review', extra: true }],
+        },
+      }),
+    ).toThrow(ConfigError);
+    expect(() =>
+      parseAgentLoopConfig(JSON.parse(JSON.stringify(config).slice(0, -1) + ',"__proto__":{}}')),
+    ).toThrow(ConfigError);
+  });
+
   test('reports missing workspace config as a config error', async () => {
     const dir = await makeTempDir();
     const nested = path.join(dir, 'src');

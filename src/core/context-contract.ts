@@ -23,7 +23,7 @@ import {
   escapeMarkdownProse,
   singleLineInlineCode as inlineCode,
 } from './markdown-format.js';
-import { redactLocalRoots } from './redaction.js';
+import { redactJsonValue, redactLocalRoots } from './redaction.js';
 import { readSafeMarkdownFile } from './safe-markdown-file.js';
 import {
   RESUME_PACK_TARGETS,
@@ -683,19 +683,19 @@ export async function showContextHandle(options: {
         throw new AgentLoopError('No run is available for handle run:latest.', 'CONTEXT_HANDLE_EMPTY');
       }
       const latestRunRecord = await readRun(options.cwd, latestRun.id);
+      // Strip the internal content-addressing `hash` before this run
+      // record reaches user-facing context-handle output.
+      const publicRunRecord = {
+        ...latestRunRecord,
+        changedFiles: toPublicChangedFiles(latestRunRecord.changedFiles),
+      };
+      const payload = options.redactPaths
+        ? redactJsonValue(publicRunRecord, [options.cwd])
+        : publicRunRecord;
       return finalize({
         handle: options.handle,
         kind: 'run',
-        content: redactContextContent(
-          // Strip the internal content-addressing `hash` before this run
-          // record reaches user-facing context-handle output.
-          `${JSON.stringify(
-            { ...latestRunRecord, changedFiles: toPublicChangedFiles(latestRunRecord.changedFiles) },
-            null,
-            2,
-          )}\n`,
-          options,
-        ),
+        content: redactContextContent(`${JSON.stringify(payload, null, 2)}\n`, options),
       });
     }
     case 'evidence-map:current': {

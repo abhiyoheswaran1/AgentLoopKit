@@ -22,26 +22,30 @@ export function releaseNotesCommand() {
     .option('--json', 'print machine-readable output')
     .option('--redact-paths', 'redact local absolute paths in public output and written notes')
     .action(
-      async (options: {
-        from?: string;
-        to?: string;
-        releaseVersion?: string;
-        public?: boolean;
-        write?: boolean;
-        out?: string;
-        json?: boolean;
-        redactPaths?: boolean;
-      }) => {
+      async (
+        options: {
+          from?: string;
+          to?: string;
+          releaseVersion?: string;
+          public?: boolean;
+          write?: boolean;
+          out?: string;
+          json?: boolean;
+          redactPaths?: boolean;
+        },
+        command: Command,
+      ) => {
         if (!validateOutRequiresWrite(options)) return;
         const workspace = await loadWorkspaceForJsonCommand(process.cwd(), options.json);
         if (!workspace) return;
+        const explicitTo = command.getOptionValueSource('to') === 'default' ? undefined : options.to;
         let result: Awaited<ReturnType<typeof generateReleaseNotes>>;
         try {
           result = await generateReleaseNotes({
             cwd: workspace.cwd,
             config: workspace.config,
             from: options.from,
-            to: options.to,
+            to: explicitTo,
             version: options.releaseVersion,
             format: options.public ? 'public' : 'detailed',
             write: options.write,

@@ -1,9 +1,10 @@
 import { Command } from 'commander';
 import { OutputPathError } from '../../core/artifacts.js';
+import { AgentLoopError } from '../../core/errors.js';
 import { InitSetupError, initializeAgentLoop } from '../../core/init.js';
 import { consoleLogger as logger } from '../../core/logger.js';
 import { redactLocalRoots } from '../../core/redaction.js';
-import { printOutputPathJsonError } from '../json-errors.js';
+import { printAgentLoopJsonError, printOutputPathJsonError } from '../json-errors.js';
 
 function formatList(values: string[]) {
   return values.length ? values.join(', ') : 'none';
@@ -62,6 +63,10 @@ export function initCommand() {
           }
           if (options.json && error instanceof OutputPathError) {
             printOutputPathJsonError(error);
+            return;
+          }
+          if (options.json && error instanceof AgentLoopError) {
+            printAgentLoopJsonError(error);
             return;
           }
           throw error;

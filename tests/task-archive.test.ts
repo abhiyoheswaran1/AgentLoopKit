@@ -141,4 +141,76 @@ describe('task archive command', () => {
       },
     });
   });
+
+  test('prints structured JSON errors for already-archived and colliding archive targets', async () => {
+    const { dir } = await createTaskArchiveFixture();
+    await writeTask(dir, '2026-06-12-dup.md', 'Duplicate done task', 'done');
+    const archiveDir = path.join(dir, '.agentloop/tasks/archive');
+    const nestedArchiveDir = path.join(archiveDir, 'sub');
+    await mkdir(nestedArchiveDir, { recursive: true });
+    await writeFile(
+      path.join(archiveDir, '2026-06-12-dup.md'),
+      '# Already archived duplicate\n\n- Status: done\n',
+    );
+    await writeFile(
+      path.join(nestedArchiveDir, '2026-06-12-nested.md'),
+      '# Nested archived task\n\n- Status: done\n',
+    );
+
+    const alreadyArchived = await execa(
+      tsxPath,
+      [cliPath, 'task', 'archive', '.agentloop/tasks/archive/2026-06-12-dup.md', '--json'],
+      { cwd: dir, reject: false, timeout: CLI_PROCESS_TIMEOUT_MS },
+    );
+    expect(alreadyArchived.exitCode).toBe(1);
+    expect(alreadyArchived.stderr).toBe('');
+    expect(JSON.parse(alreadyArchived.stdout)).toMatchObject({
+      error: {
+        code: 'AGENTLOOP_ERROR',
+        message: expect.stringContaining('already archived'),
+      },
+    });
+
+    const nestedAlreadyArchived = await execa(
+      tsxPath,
+      [cliPath, 'task', 'archive', '.agentloop/tasks/archive/sub/2026-06-12-nested.md', '--json'],
+      { cwd: dir, reject: false, timeout: CLI_PROCESS_TIMEOUT_MS },
+    );
+    expect(nestedAlreadyArchived.exitCode).toBe(1);
+    expect(nestedAlreadyArchived.stderr).toBe('');
+    expect(JSON.parse(nestedAlreadyArchived.stdout)).toMatchObject({
+      error: {
+        code: 'AGENTLOOP_ERROR',
+        message: expect.stringContaining('already archived'),
+      },
+    });
+
+    const singleCollision = await execa(
+      tsxPath,
+      [cliPath, 'task', 'archive', '.agentloop/tasks/2026-06-12-dup.md', '--json'],
+      { cwd: dir, reject: false, timeout: CLI_PROCESS_TIMEOUT_MS },
+    );
+    expect(singleCollision.exitCode).toBe(1);
+    expect(singleCollision.stderr).toBe('');
+    expect(JSON.parse(singleCollision.stdout)).toMatchObject({
+      error: {
+        code: 'AGENTLOOP_ERROR',
+        message: expect.stringContaining('Archived task already exists'),
+      },
+    });
+
+    const bulkCollision = await execa(
+      tsxPath,
+      [cliPath, 'task', 'archive', '--status', 'done', '--json'],
+      { cwd: dir, reject: false, timeout: CLI_PROCESS_TIMEOUT_MS },
+    );
+    expect(bulkCollision.exitCode).toBe(1);
+    expect(bulkCollision.stderr).toBe('');
+    expect(JSON.parse(bulkCollision.stdout)).toMatchObject({
+      error: {
+        code: 'AGENTLOOP_ERROR',
+        message: expect.stringContaining('Archived task already exists'),
+      },
+    });
+  });
 });

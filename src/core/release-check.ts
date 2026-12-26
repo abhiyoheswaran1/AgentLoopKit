@@ -5,6 +5,7 @@ import type { AgentLoopConfig } from './config.js';
 import { isAgentLoopEvidenceFile } from './agentloop-evidence.js';
 import { latestMarkdownFile, prSummaryPattern, releaseNotesPattern } from './artifacts.js';
 import { resolveCurrentTaskVerificationEvidence } from './evidence.js';
+import { AgentLoopError } from './errors.js';
 import { pathExists } from './file-system.js';
 import {
   getGitBranch,
@@ -126,7 +127,20 @@ async function readPackageMetadata(cwd: string): Promise<PackageMetadata> {
   if (!(await pathExists(packagePath))) {
     return { name: path.basename(cwd), version: '0.0.0', scripts: {}, files: [] };
   }
-  const parsed = JSON.parse(await readFile(packagePath, 'utf8')) as {
+  let parsedValue: unknown;
+  try {
+    parsedValue = JSON.parse(await readFile(packagePath, 'utf8')) as unknown;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new AgentLoopError(
+      `package.json could not be parsed: ${detail}`,
+      'PACKAGE_JSON_INVALID',
+    );
+  }
+  if (!parsedValue || typeof parsedValue !== 'object' || Array.isArray(parsedValue)) {
+    throw new AgentLoopError('package.json must contain a JSON object.', 'PACKAGE_JSON_INVALID');
+  }
+  const parsed = parsedValue as {
     name?: unknown;
     version?: unknown;
     scripts?: unknown;
@@ -206,7 +220,10 @@ async function readChangelogSection(cwd: string, version: string) {
   if (!(await pathExists(changelogPath))) return undefined;
   const changelog = await readFile(changelogPath, 'utf8');
   const escapedVersion = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const heading = new RegExp(`^##\\s+\\[?${escapedVersion}\\]?\\s*$`, 'im');
+  const heading = new RegExp(
+    `^##[ \\t]+\\[?v?${escapedVersion}\\]?(?:[ \\t]+[-—–(][^\\r\\n]*)?[ \\t\\r]*$`,
+    'im',
+  );
   const match = heading.exec(changelog);
   if (!match || match.index === undefined) return '';
   const sectionStart = match.index + match[0].length;
@@ -219,8 +236,13 @@ async function readUnreleasedChangelogSection(cwd: string) {
   const changelogPath = path.join(cwd, 'CHANGELOG.md');
   if (!(await pathExists(changelogPath))) return undefined;
   const changelog = await readFile(changelogPath, 'utf8');
-  const match = changelog.match(/^##\s+Unreleased\s*\n([\s\S]*?)(?=^##\s+|\s*$)/m);
-  return match?.[1]?.trim() ?? '';
+  const heading = /^##[ \t]+\[?Unreleased\]?(?:[ \t]+[-—–(][^\r\n]*)?[ \t\r]*$/im;
+  const match = heading.exec(changelog);
+  if (!match || match.index === undefined) return '';
+  const sectionStart = match.index + match[0].length;
+  const rest = changelog.slice(sectionStart);
+  const nextHeading = rest.search(/^##\s+/m);
+  return (nextHeading === -1 ? rest : rest.slice(0, nextHeading)).trim();
 }
 
 function hasUnreleasedChangelogEntries(section: string | undefined) {

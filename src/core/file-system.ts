@@ -1,5 +1,16 @@
-import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
-import { access, lstat, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+import { constants, lstatSync, readlinkSync, realpathSync } from 'node:fs';
+import {
+  access,
+  lstat,
+  mkdir,
+  open,
+  readFile,
+  readdir,
+  rename,
+  stat,
+  unlink,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { AgentLoopError } from './errors.js';
 
@@ -19,35 +30,126 @@ export async function readTextIfExists(filePath: string) {
   return readFile(filePath, 'utf8');
 }
 
-async function assertNotSymbolicLink(filePath: string) {
+export type SafeTextFileReadResult =
+  | { status: 'missing' }
+  | { status: 'ok'; content: string }
+  | { status: 'unsafe' | 'too-large' | 'unreadable'; error?: unknown };
+
+export async function readSafeTextFile(
+  filePath: string,
+  options: { maxBytes?: number } = {},
+): Promise<SafeTextFileReadResult> {
+  let metadata;
+  try {
+    metadata = await lstat(filePath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return { status: 'missing' };
+    return { status: 'unreadable', error };
+  }
+  if (!metadata.isFile()) return { status: 'unsafe' };
+  if (options.maxBytes !== undefined && metadata.size > options.maxBytes) {
+    return { status: 'too-large' };
+  }
+  try {
+    return { status: 'ok', content: await readFile(filePath, 'utf8') };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return { status: 'missing' };
+    return { status: 'unreadable', error };
+  }
+}
+
+function isMissingPathError(error: unknown) {
+  const code = (error as NodeJS.ErrnoException)?.code;
+  return code === 'ENOENT' || code === 'ENOTDIR';
+}
+
+function isSymlinkOpenError(error: unknown) {
+  const code = (error as NodeJS.ErrnoException)?.code;
+  return code === 'ELOOP' || code === 'EMLINK';
+}
+
+function symlinkWriteRefused(filePath: string) {
+  return new AgentLoopError(
+    `Refusing to write through symbolic link: ${filePath}`,
+    'SYMLINK_WRITE_REFUSED',
+  );
+}
+
+export async function assertNotSymbolicLink(filePath: string) {
   const entryStat = await lstat(filePath).catch(() => undefined);
   if (entryStat?.isSymbolicLink()) {
-    throw new AgentLoopError(
-      `Refusing to write through symbolic link: ${filePath}`,
-      'SYMLINK_WRITE_REFUSED',
-    );
+    throw symlinkWriteRefused(filePath);
   }
 }
 
 export async function writeFileIfMissing(filePath: string, content: string) {
   await assertNotSymbolicLink(filePath);
-  if (await pathExists(filePath)) return false;
   await mkdir(path.dirname(filePath), { recursive: true });
   await assertNotSymbolicLink(filePath);
-  await writeFile(filePath, content);
+
+  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0);
+  let handle;
+  try {
+    handle = await open(filePath, flags);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    if (code === 'EEXIST') {
+      await assertNotSymbolicLink(filePath);
+      return false;
+    }
+    if (isSymlinkOpenError(error)) {
+      throw symlinkWriteRefused(filePath);
+    }
+    throw error;
+  }
+
+  try {
+    await handle.writeFile(content, 'utf8');
+  } catch (error) {
+    await handle.close().catch(() => undefined);
+    await unlink(filePath).catch(() => undefined);
+    throw error;
+  }
+  await handle.close();
   return true;
 }
 
 export async function writeTextFile(filePath: string, content: string) {
   await assertNotSymbolicLink(filePath);
-  await mkdir(path.dirname(filePath), { recursive: true });
+  const dir = path.dirname(filePath);
+  await mkdir(dir, { recursive: true });
   await assertNotSymbolicLink(filePath);
-  await writeFile(filePath, content);
+
+  const tempPath = path.join(
+    dir,
+    `.${path.basename(filePath)}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`,
+  );
+  const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0);
+  let handle;
+  try {
+    handle = await open(tempPath, flags);
+    try {
+      await handle.writeFile(content, 'utf8');
+    } finally {
+      await handle.close();
+    }
+    await assertNotSymbolicLink(filePath);
+    await rename(tempPath, filePath);
+  } catch (error) {
+    await unlink(tempPath).catch(() => undefined);
+    throw error;
+  }
 }
 
 export function isInsidePath(parent: string, child: string) {
   const relative = path.relative(parent, child);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+  return (
+    relative === '' ||
+    (relative !== '..' &&
+      !relative.startsWith(`..${path.sep}`) &&
+      !relative.startsWith('../') &&
+      !path.isAbsolute(relative))
+  );
 }
 
 export function resolvesInsidePath(parent: string, child: string) {
@@ -64,12 +166,19 @@ export function resolvesInsidePath(parent: string, child: string) {
 function lstatOrUndefined(filePath: string) {
   try {
     return lstatSync(filePath);
-  } catch {
-    return undefined;
+  } catch (error) {
+    if (isMissingPathError(error)) return undefined;
+    throw error;
   }
 }
 
 function normalizeExistingAncestorWithHops(filePath: string, remainingHops: number): string {
+  if (filePath.includes('\0')) {
+    throw new AgentLoopError(
+      `Path contains NUL byte: ${filePath.replace(/\0/g, '\\0')}`,
+      'INVALID_PATH',
+    );
+  }
   if (remainingHops < 0) {
     throw new AgentLoopError(
       `Too many levels of symbolic links while resolving path: ${filePath}`,
@@ -86,12 +195,7 @@ function normalizeExistingAncestorWithHops(filePath: string, remainingHops: numb
       if (entryStat.isSymbolicLink()) {
         const target = readlinkSync(current);
         const parentDir = path.dirname(current);
-        let resolvedParent: string;
-        try {
-          resolvedParent = realpathSync.native(parentDir);
-        } catch {
-          resolvedParent = parentDir;
-        }
+        const resolvedParent = realpathSync.native(parentDir);
         const resolvedTarget = path.resolve(resolvedParent, target);
         const nextPath = missingSegments.length
           ? path.join(resolvedTarget, ...missingSegments)
@@ -101,8 +205,8 @@ function normalizeExistingAncestorWithHops(filePath: string, remainingHops: numb
 
       try {
         return path.join(realpathSync.native(current), ...missingSegments);
-      } catch {
-        return path.join(current, ...missingSegments);
+      } catch (error) {
+        if (!isMissingPathError(error)) throw error;
       }
     }
 

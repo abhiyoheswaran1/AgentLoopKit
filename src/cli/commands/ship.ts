@@ -70,14 +70,23 @@ export function shipCommand() {
         console.log(
           JSON.stringify(
             githubComment
-              ? { ...result, githubComment: renderShipGithubComment(result, workspace.cwd) }
+              ? {
+                  ...result,
+                  githubComment: renderShipGithubComment(result, workspace.cwd, {
+                    redactPaths: options.redactPaths === true,
+                  }),
+                }
               : result,
             null,
             2,
           ),
         );
       } else if (githubComment) {
-        console.log(renderShipGithubComment(result, workspace.cwd));
+        console.log(
+          renderShipGithubComment(result, workspace.cwd, {
+            redactPaths: options.redactPaths === true,
+          }),
+        );
       } else {
         console.log(result.markdown);
         console.log(`\nShip report written: ${inlineCode(result.shipReportPath)}`);

@@ -948,4 +948,39 @@ None recorded yet.
       code: 'TIMEOUT_MS_INVALID',
     });
   });
+
+  test('redacts absolute repo roots in task risk notes, verification Not Run, and githubComment', async () => {
+    const dir = await createShipFixture();
+    const realRoot = await realpath(dir);
+    const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-fix-login.md');
+    const task = await readFile(taskPath, 'utf8');
+    await writeFile(
+      taskPath,
+      task.replace(
+        '# Fix login redirect bug',
+        `# Fix login redirect bug in ${realRoot}/src/auth`,
+      ).replace(
+        '- Auth flow touched; review redirect edge cases.',
+        `- Auth flow touched at ${realRoot}/src/auth/callback.ts.`,
+      ),
+    );
+    await writeFile(
+      path.join(dir, '.agentloop/reports/2026-06-11-12-00-verification-report.md'),
+      `# Verification Report\n\n- Overall status: pass\n\n## Not Run\n- lint: skipped at ${realRoot}/src/auth\n`,
+    );
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'ship', '--json', '--github-comment', '--redact-paths'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(0);
+    const output = JSON.parse(result.stdout);
+    expect(JSON.stringify(output)).not.toContain(realRoot);
+    expect(output.task.title).toContain('[git-root]/src/auth');
+    expect(output.markdown).toContain('\\[git-root\\]/src/auth/callback.ts');
+    expect(output.markdown).toContain('skipped at \\[git-root\\]/src/auth');
+    expect(output.githubComment).toContain('[git-root]/src/auth');
+  });
 });

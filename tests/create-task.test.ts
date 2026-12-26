@@ -7,6 +7,10 @@ import { TASK_TYPES } from '../src/core/constants.js';
 import { initializeAgentLoop } from '../src/core/init.js';
 import { inlineCode, singleLineInlineCode } from '../src/core/markdown-format.js';
 import { setActiveTask } from '../src/core/task-state.js';
+import {
+  createTaskContractFile,
+  TaskOutputPathError,
+} from '../src/core/task-contract.js';
 import { CLI_PROCESS_TIMEOUT_MS, makeTempDir, removeTempDir, writeJson } from './helpers.js';
 
 const cliPath = path.resolve('src/cli/index.ts');
@@ -1603,5 +1607,156 @@ describe('create-task command', () => {
     expect(cancelledInteractive.exitCode).toBe(1);
     expect(cancelledInteractive.stderr).toContain('Task title is required');
     expect(cancelledInteractive.stderr).not.toContain('TypeError');
+  });
+
+  test('creates task contracts cleanly for very long titles without ENAMETOOLONG', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeJson(
+      path.join(dir, 'agentloop.config.json'),
+      createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' }),
+    );
+
+    const longTitle = 'a'.repeat(300);
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'create-task', '--title', longTitle, '--type', 'feature', '--json'],
+      { cwd: dir, timeout: CLI_PROCESS_TIMEOUT_MS },
+    );
+
+    const parsed = JSON.parse(result.stdout);
+    const fileName = path.basename(parsed.task.path);
+    expect(fileName.length).toBeLessThan(120);
+    expect(fileName.endsWith('.md')).toBe(true);
+    await expect(stat(parsed.task.path)).resolves.toBeTruthy();
+  });
+
+  test('normalizes multiline titles and whitespace-only scalar fields via CLI', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeJson(
+      path.join(dir, 'agentloop.config.json'),
+      createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' }),
+    );
+
+    const result = await execa(
+      tsxPath,
+      [
+        cliPath,
+        'create-task',
+        '--title',
+        'Fix bug\n- Status: done',
+        '--type',
+        'bugfix',
+        '--problem',
+        '   ',
+        '--outcome',
+        '  ',
+        '--rollback',
+        '\t',
+        '--likely-file',
+        'src/app.ts',
+        '--acceptance',
+        'Handles bug',
+        '--verify-command',
+        'npm test',
+        '--json',
+      ],
+      { cwd: dir, timeout: CLI_PROCESS_TIMEOUT_MS },
+    );
+
+    const parsed = JSON.parse(result.stdout);
+    expect(parsed.activeTask.status).toBe('proposed');
+    expect(parsed.activeTask.title).toBe('Fix bug - Status: done');
+    expect(parsed.task.markdown.split('\n')[0]).toBe('# Fix bug - Status: done');
+    expect(parsed.warnings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'TASK_CONTRACT_PLACEHOLDER_SECTIONS',
+          sections: ['Problem Statement', 'Desired Outcome', 'Rollback Notes'],
+        }),
+      ]),
+    );
+  });
+
+  test('rejects null bytes, reserved README.md, and archive paths and redacts outside paths', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const config = createDefaultConfig({ name: 'demo', type: 'generic', packageManager: 'npm' });
+    await writeJson(path.join(dir, 'agentloop.config.json'), config);
+
+    await expect(
+      createTaskContractFile({
+        cwd: dir,
+        config,
+        input: { title: 'Null byte task', type: 'feature' },
+        out: '.agentloop/tasks/bad\0.md',
+      }),
+    ).rejects.toMatchObject({
+      name: TaskOutputPathError.name,
+      code: 'TASK_OUTPUT_PATH_INVALID',
+      reason: 'invalid-path',
+    });
+
+    for (const reservedOut of [
+      '.agentloop/tasks/README.md',
+      '.agentloop/tasks/archive/test.md',
+    ]) {
+      const result = await execa(
+        tsxPath,
+        [
+          cliPath,
+          'create-task',
+          '--title',
+          'Reserved path task',
+          '--type',
+          'feature',
+          '--out',
+          reservedOut,
+          '--json',
+        ],
+        { cwd: dir, reject: false, timeout: CLI_PROCESS_TIMEOUT_MS },
+      );
+
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toBe('');
+      expect(JSON.parse(result.stdout)).toMatchObject({
+        error: {
+          code: 'TASK_OUTPUT_PATH_RESERVED',
+          requestedOut: reservedOut,
+          tasksDir: '.agentloop/tasks',
+          reason: 'reserved-path',
+        },
+      });
+    }
+
+    const outsideAbsPath = path.join(dir, 'outside-task.md');
+    const redactedResult = await execa(
+      tsxPath,
+      [
+        cliPath,
+        'create-task',
+        '--title',
+        'Outside task',
+        '--type',
+        'feature',
+        '--out',
+        outsideAbsPath,
+        '--json',
+        '--redact-paths',
+      ],
+      { cwd: dir, reject: false, timeout: CLI_PROCESS_TIMEOUT_MS },
+    );
+
+    expect(redactedResult.exitCode).toBe(1);
+    expect(redactedResult.stderr).toBe('');
+    const parsed = JSON.parse(redactedResult.stdout);
+    expect(parsed.error).toMatchObject({
+      code: 'TASK_OUTPUT_PATH_OUTSIDE_TASKS_DIR',
+      requestedOut: '[git-root]/outside-task.md',
+      tasksDir: '.agentloop/tasks',
+      reason: 'outside-tasks-dir',
+    });
+    expect(redactedResult.stdout).not.toContain(dir);
   });
 });

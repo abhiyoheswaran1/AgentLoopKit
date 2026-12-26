@@ -1,3 +1,4 @@
+import { advanceFenceState, stripVerifiedByTag, type OpenFence } from './criteria-coverage.js';
 import { AgentLoopError } from './errors.js';
 import { analyzeContract, type SoftSpot } from './harden.js';
 import { escapeMarkdownProse } from './markdown-format.js';
@@ -49,12 +50,11 @@ function appendToSection(markdown: string, heading: string, entry: string): stri
 
 // Replace the qualifying acceptance line at `ordinal` in place. The qualifying
 // set matches `acceptanceLines()` in harden.ts: within the Acceptance Criteria
-// body, lines that are non-empty after stripping a leading `- ` and are not the
-// acceptance placeholder, skipping fence-delimiter lines (``` / ~~~) the same
-// way harden.ts does so ordinals stay aligned between the two files — and so
-// a fence delimiter can never itself be selected for in-place replacement,
-// which would corrupt the fence. In-place replacement keeps other lines'
-// ordinals stable, which is what makes the spot converge.
+// body, lines outside fenced code blocks that are non-empty after stripping a
+// leading `- ` and trailing `(verified by: ...)` tag and are not the
+// acceptance placeholder. Keeping fence-state tracking and post-tag filtering
+// aligned with harden.ts prevents in-place replacement from landing on a
+// fence delimiter, fenced body line, or wrong criterion ordinal.
 function replaceAcceptanceLine(markdown: string, ordinal: number, entry: string): string {
   const lines = markdown.split('\n');
   const range = sectionBodyRange(lines, 'Acceptance Criteria');
@@ -62,13 +62,17 @@ function replaceAcceptanceLine(markdown: string, ordinal: number, entry: string)
     throw new HardenResolutionError('No "Acceptance Criteria" section to resolve against.');
   }
   let count = -1;
+  let openFence: OpenFence | undefined;
   for (let i = range.start; i < range.end; i += 1) {
     const trimmed = lines[i].trim();
     if (!trimmed) continue;
-    if (isFenceDelimiterLine(trimmed)) continue;
+    const next = advanceFenceState(trimmed, openFence);
+    openFence = next.openFence;
+    if (next.skip) continue;
     const stripped = trimmed.replace(/^-\s*/, '').trim();
     if (!stripped) continue;
     if (stripped.toLowerCase() === ACCEPTANCE_PLACEHOLDER) continue;
+    if (!stripVerifiedByTag(stripped)) continue;
     count += 1;
     if (count === ordinal) {
       lines[i] = entry;
@@ -80,7 +84,12 @@ function replaceAcceptanceLine(markdown: string, ordinal: number, entry: string)
 
 // Replace this section's template placeholder line in place, preserving format:
 // list sections keep their leading `- `, paragraph sections stay dash-free.
-function replacePlaceholderLine(markdown: string, section: string, clean: string): string {
+function replacePlaceholderLine(
+  markdown: string,
+  section: string,
+  clean: string,
+  raw = clean,
+): string {
   const placeholder = REVIEW_CRITICAL_TASK_PLACEHOLDERS.find((p) => p.heading === section)?.placeholder;
   if (!placeholder) {
     throw new HardenResolutionError(`No known placeholder for section "${section}".`);
@@ -95,6 +104,11 @@ function replacePlaceholderLine(markdown: string, section: string, clean: string
     if (!trimmed) continue;
     const hadDash = /^-\s*/.test(trimmed);
     if (normalizeTaskSectionLine(trimmed) === placeholder) {
+      if (!hadDash && (isFenceDelimiterLine(raw) || isFenceDelimiterLine(clean))) {
+        throw new HardenResolutionError(
+          `Resolution for "${section}" cannot start with a fenced code block delimiter.`,
+        );
+      }
       lines[i] = hadDash ? `- ${clean}` : clean;
       return lines.join('\n');
     }
@@ -138,6 +152,11 @@ export function applyResolution(markdown: string, spotId: string, answer: string
   switch (spot.type) {
     case 'untestable-acceptance':
     case 'contradiction': {
+      if (normalized.replace(/\s+/g, ' ').toLowerCase() === ACCEPTANCE_PLACEHOLDER) {
+        throw new HardenResolutionError(
+          `Resolution cannot reuse the acceptance criteria placeholder for ${spotId}.`,
+        );
+      }
       const ordinal = Number(spotId.split(':').pop());
       if (!Number.isInteger(ordinal)) {
         throw new HardenResolutionError(`Malformed soft-spot id "${spotId}".`);
@@ -146,7 +165,7 @@ export function applyResolution(markdown: string, spotId: string, answer: string
       break;
     }
     case 'placeholder': {
-      withAnswer = replacePlaceholderLine(markdown, spot.section, clean);
+      withAnswer = replacePlaceholderLine(markdown, spot.section, clean, normalized);
       break;
     }
     case 'unbounded-scope':

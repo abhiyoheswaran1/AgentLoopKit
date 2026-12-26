@@ -16,8 +16,14 @@ import {
 } from './constants.js';
 import { resolveOutputArtifactPath } from './artifacts.js';
 import { AgentLoopConfig, createDefaultConfig } from './config.js';
-import { pathExists, readTextIfExists, writeTextFile } from './file-system.js';
-import { getGitAbsoluteDir, getGitRoot, isInsideGitRepo, listTrackedPaths } from './git.js';
+import {
+  assertNotSymbolicLink,
+  normalizeExistingAncestor,
+  pathExists,
+  readTextIfExists,
+  writeTextFile,
+} from './file-system.js';
+import { getGitPath, getGitRoot, isInsideGitRepo, listTrackedPaths } from './git.js';
 import { detectPackageManager } from './package-manager.js';
 import { detectPackageScripts, detectProjectName, detectProjectType } from './project-detection.js';
 import { getTemplateRoot, readTemplate, TemplateValues } from './template-renderer.js';
@@ -163,12 +169,13 @@ async function validateInitOutputTargets(cwd: string) {
   for (const group of TEMPLATE_GROUPS) {
     if (group === 'tasks') continue;
     for (const entry of await listTemplateEntries(group)) {
-      resolveInitFilePath({
+      const filePath = resolveInitFilePath({
         cwd,
         requestedPath: repoPath(AGENTLOOP_DIR, group, entry.name),
         expectedDir: repoPath(AGENTLOOP_DIR, group),
         expectedExtension: path.extname(entry.name),
       });
+      await assertNotSymbolicLink(filePath);
     }
   }
 
@@ -209,7 +216,8 @@ async function validateInitOutputTargets(cwd: string) {
   ];
 
   for (const target of rootTargets) {
-    resolveInitFilePath({ cwd, ...target });
+    const filePath = resolveInitFilePath({ cwd, ...target });
+    await assertNotSymbolicLink(filePath);
   }
 }
 
@@ -288,9 +296,13 @@ async function upsertAgentsFile(cwd: string, content: string, result: InitResult
 
 async function resolveGitInfoExcludePath(cwd: string) {
   if (!(await isInsideGitRepo(cwd))) return undefined;
-  const gitDir = await getGitAbsoluteDir(cwd);
-  if (!gitDir) return undefined;
-  return path.join(await resolveComparablePath(gitDir), 'info', 'exclude');
+  const gitExcludePath = await getGitPath(cwd, 'info/exclude');
+  if (!gitExcludePath) return undefined;
+  const absoluteExcludePath = path.resolve(cwd, gitExcludePath);
+  return path.join(
+    normalizeExistingAncestor(path.dirname(absoluteExcludePath)),
+    path.basename(absoluteExcludePath),
+  );
 }
 
 async function upsertLocalOnlyGitExclude(cwd: string, result: InitResult) {
@@ -310,6 +322,7 @@ async function upsertLocalOnlyGitExclude(cwd: string, result: InitResult) {
   };
 
   const excludeExists = await pathExists(excludePath);
+  await assertNotSymbolicLink(excludePath);
   const existing = await readTextIfExists(excludePath);
   if (existing.includes(LOCAL_ONLY_EXCLUDE_START)) return;
 

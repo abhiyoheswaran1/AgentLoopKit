@@ -84,6 +84,33 @@ describe('policy reader', () => {
     );
   });
 
+  test('prefers exact policy name match before stripping -policy suffix', async () => {
+    const { dir, config } = await createPolicyFixture();
+    await writeFile(
+      path.join(dir, '.agentloop/policies/security.md'),
+      '# Security\n\nShort policy.\n',
+    );
+
+    await expect(
+      readPolicy({ cwd: dir, config, policyName: 'security-policy.md' }),
+    ).resolves.toMatchObject({
+      name: 'security-policy',
+      path: '.agentloop/policies/security-policy.md',
+    });
+    await expect(
+      readPolicy({ cwd: dir, config, policyName: 'security-policy' }),
+    ).resolves.toMatchObject({
+      name: 'security-policy',
+      path: '.agentloop/policies/security-policy.md',
+    });
+    await expect(
+      readPolicy({ cwd: dir, config, policyName: 'security.md' }),
+    ).resolves.toMatchObject({
+      name: 'security',
+      path: '.agentloop/policies/security.md',
+    });
+  });
+
   test('explains when local policies have not been initialized', async () => {
     const dir = await makeTempDir();
     tempDirs.push(dir);
