@@ -354,6 +354,83 @@ describe('section boundary is fence-aware, and resolution never corrupts a fence
     expect(result).not.toContain('- The feature works well');
     expect(analyzeContract(result).some((s) => s.id === spot!.id)).toBe(false);
   });
+
+  it('keeps acceptance ordinals aligned when a tag-only line precedes a fenced block and real criterion', () => {
+    const markdown = [
+      '## Acceptance Criteria',
+      '- (verified by: test)',
+      '```json',
+      '{"note": "vague fenced body line"}',
+      '```',
+      '- The feature works well',
+      '## Files or Areas Not to Touch',
+      '- src/legacy',
+    ].join('\n');
+
+    const spots = analyzeContract(markdown);
+    expect(spots).toEqual([
+      {
+        id: 'untestable-acceptance:acceptance-criteria:0',
+        type: 'untestable-acceptance',
+        section: 'Acceptance Criteria',
+        question: '"The feature works well" has no checkable predicate — what command or observable output proves it?',
+        severity: 'blocking',
+      },
+    ]);
+
+    const result = applyResolution(markdown, spots[0].id, PROOF_ANSWER);
+    expect(result).toContain('- (verified by: test)');
+    expect(result).toContain('```json\n{"note": "vague fenced body line"}\n```');
+    expect(result).toContain(`- ${PROOF_ANSWER}`);
+    expect(result).not.toContain('- The feature works well');
+    expect(analyzeContract(result)).toEqual([]);
+  });
+});
+
+describe('applyResolution rejects malformed contract transitions', () => {
+  it('throws when resolving a contradiction with the acceptance criteria placeholder', () => {
+    const markdown = [
+      '## Non-Goals',
+      '- No caching layer',
+      '## Acceptance Criteria',
+      '- Caching returns 200 within 50ms',
+      '- `npm test` passes',
+      '## Files or Areas Not to Touch',
+      '- src/legacy',
+    ].join('\n');
+
+    const spot = analyzeContract(markdown).find((s) => s.type === 'contradiction')!;
+    expect(() =>
+      applyResolution(markdown, spot.id, 'Add acceptance criteria before implementation starts.'),
+    ).toThrow(HardenResolutionError);
+  });
+
+  it('throws when resolving an untestable-acceptance spot with the acceptance criteria placeholder', () => {
+    const markdown = [
+      '## Acceptance Criteria',
+      '- The feature works well',
+      '## Files or Areas Not to Touch',
+      '- src/legacy',
+    ].join('\n');
+
+    const spot = analyzeContract(markdown).find((s) => s.type === 'untestable-acceptance')!;
+    expect(() =>
+      applyResolution(markdown, spot.id, 'Add acceptance criteria before implementation starts.'),
+    ).toThrow(HardenResolutionError);
+  });
+
+  it('does not create an unclosed fence when resolving an unbulleted placeholder with ``` or ~~~', () => {
+    const markdown = [
+      '## Problem Statement',
+      'Describe the problem this task should solve.',
+      '## Files or Areas Not to Touch',
+      '- src/legacy',
+    ].join('\n');
+
+    const spot = analyzeContract(markdown).find((s) => s.id === 'placeholder:problem-statement:0')!;
+    expect(() => applyResolution(markdown, spot.id, '```')).toThrow(HardenResolutionError);
+    expect(() => applyResolution(markdown, spot.id, '~~~')).toThrow(HardenResolutionError);
+  });
 });
 
 describe('placeholder resolution with non-canonical spacing (FIX A)', () => {

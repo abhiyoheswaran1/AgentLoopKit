@@ -1,10 +1,9 @@
 import {
   extractMarkdownSectionLines,
   findPlaceholderTaskSections,
-  isFenceDelimiterLine,
   type TaskType,
 } from './task-contract.js';
-import { stripVerifiedByTag } from './criteria-coverage.js';
+import { stripFencedLines, stripVerifiedByTag } from './criteria-coverage.js';
 
 export type SoftSpotType =
   | 'placeholder'
@@ -37,6 +36,12 @@ const EMPTY_MARKERS = new Set(['none recorded yet.', 'none.', '']);
 const STOPWORDS = new Set([
   'the', 'and', 'for', 'with', 'this', 'that', 'from', 'into', 'when', 'must',
   'works', 'work', 'new', 'add', 'adds', 'change', 'changes', 'flow', 'well', 'feature',
+  'existing', 'without', 'instead', 'should', 'would', 'could', 'does', 'will',
+  'have', 'been', 'were', 'they', 'them', 'their', 'there', 'then', 'than',
+  'only', 'also', 'more', 'most', 'some', 'such', 'each', 'make', 'keep',
+  'need', 'needs', 'used', 'using', 'none', 'still', 'never', 'avoid', 'skip',
+  'remain', 'remains', 'unchanged', 'before', 'after', 'while', 'where', 'which',
+  'what', 'about', 'other', 'same', 'both', 'just',
 ]);
 
 // A line is "verifiable" if it references a command, path, number/comparison, or a proof verb.
@@ -96,21 +101,18 @@ function significantTokens(line: string): Set<string> {
 }
 
 function acceptanceLines(markdown: string): string[] {
-  return extractMarkdownSectionLines(markdown, 'Acceptance Criteria')
-    // A fenced code block's opening/closing delimiter is markdown syntax
-    // scaffolding, not a criterion in its own right — without this it would
-    // itself get flagged as "untestable" (in harden-resolve.ts's matching
-    // replaceAcceptanceLine ordinal loop, skipping it too keeps the two
-    // files' line-counting aligned so in-place replacement can't land on a
-    // fence marker and corrupt it).
-    .filter((l) => !isFenceDelimiterLine(l))
+  // Skip fenced code blocks (both delimiters and body lines) so pasted
+  // snippets are not evaluated as criteria, and keep line-counting aligned
+  // with replaceAcceptanceLine in harden-resolve.ts.
+  return stripFencedLines(extractMarkdownSectionLines(markdown, 'Acceptance Criteria'))
     .map((l) => l.replace(/^-\s*/, '').trim())
     .filter(Boolean)
     .filter((l) => l.toLowerCase() !== 'add acceptance criteria before implementation starts.')
     // Strip the `(verified by: ...)` tag before it reaches the untestable/
     // contradiction rules — the tag's own tokens/digits must not mask an
     // untestable line or manufacture a false contradiction with Non-Goals.
-    .map((l) => stripVerifiedByTag(l));
+    .map((l) => stripVerifiedByTag(l))
+    .filter(Boolean);
 }
 
 function untestableAcceptanceRule(markdown: string): SoftSpot[] {
@@ -127,7 +129,7 @@ function untestableAcceptanceRule(markdown: string): SoftSpot[] {
 }
 
 function contradictionRule(markdown: string): SoftSpot[] {
-  const nonGoalTokens = extractMarkdownSectionLines(markdown, 'Non-Goals')
+  const nonGoalTokens = stripFencedLines(extractMarkdownSectionLines(markdown, 'Non-Goals'))
     .filter((l) => !EMPTY_MARKERS.has(l.replace(/^-\s*/, '').trim().toLowerCase()))
     .flatMap((l) => [...significantTokens(l)]);
   const nonGoalSet = new Set(nonGoalTokens);

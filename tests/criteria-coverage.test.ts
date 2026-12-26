@@ -154,17 +154,32 @@ describe('reconcileCriteriaCoverage', () => {
     expect(c.summary).toEqual({ total: 1, proven: 0, failing: 1, notRun: 0, unlinked: 0 });
   });
 
-  it('skips fenced code delimiter lines inside Acceptance Criteria', () => {
+  it('skips fenced code blocks (delimiters and body lines) and tag-only lines inside Acceptance Criteria', () => {
     const fencedTask = [
       '## Acceptance Criteria',
+      '- (verified by: test)',
       '- Command succeeds (verified by: test)',
       '```bash',
+      '### Example heading',
+      'echo "not a criterion"',
       '~~~',
+      'still inside the backtick fence',
+      '```',
+      '~~~~json',
+      '{"key": "value"}',
+      '```',
+      '{"still": "inside tilde fence"}',
+      '~~~~',
+      '- Trailing criterion',
     ].join('\n');
     const c = reconcileCriteriaCoverage(fencedTask, report);
-    expect(c.criteria).toEqual([
-      { text: 'Command succeeds', linkedKeys: ['test'], status: 'proven' },
-    ]);
+    expect(c).toEqual({
+      criteria: [
+        { text: 'Command succeeds', linkedKeys: ['test'], status: 'proven' },
+        { text: 'Trailing criterion', linkedKeys: [], status: 'unlinked' },
+      ],
+      summary: { total: 2, proven: 1, failing: 0, notRun: 0, unlinked: 1 },
+    });
   });
 
   it('ignores the acceptance placeholder and degrades with no report', () => {

@@ -91,14 +91,38 @@ describe('section boundary is fence-aware (FIX F2)', () => {
     ].join('\n');
 
     const spots = analyzeContract(md);
-    const untestable = spots.filter((s) => s.type === 'untestable-acceptance');
+    // Only the real trailing criterion is untestable — neither the fence
+    // delimiters nor the fenced snippet body lines (including `### Example
+    // heading`) may be treated as acceptance criteria.
+    expect(spots).toEqual([
+      {
+        id: 'untestable-acceptance:acceptance-criteria:2',
+        type: 'untestable-acceptance',
+        section: 'Acceptance Criteria',
+        question: '"The feature works well" has no checkable predicate — what command or observable output proves it?',
+        severity: 'blocking',
+      },
+    ]);
+  });
 
-    // A regression that truncates the section at the fenced `###` line
-    // would drop this trailing criterion entirely — it must be flagged.
-    expect(untestable.some((s) => s.question.includes('The feature works well'))).toBe(true);
-    // The fence delimiter itself (```) must never be treated as a criterion
-    // and questioned — it is markdown syntax scaffolding, not content.
-    expect(untestable.some((s) => s.question.includes('```'))).toBe(false);
+  it('ignores multi-line fenced code blocks inside Non-Goals and Acceptance Criteria for contradictions', () => {
+    const md = [
+      '## Non-Goals',
+      '- No billing changes',
+      '```json',
+      '{ "service": "authentication", "mode": "legacy" }',
+      '```',
+      '## Acceptance Criteria',
+      '- `npm test` passes for authentication flow',
+      '~~~~text',
+      '### Example billing payload',
+      'billing summary prose without proof hint',
+      '~~~~',
+      '## Files or Areas Not to Touch',
+      '- src/legacy',
+    ].join('\n');
+
+    expect(analyzeContract(md)).toEqual([]);
   });
 
   it('still bounds a section at a real, non-fenced `### Notes` subheading (earlier fix intent preserved)', () => {
@@ -120,9 +144,46 @@ describe('contradiction rule', () => {
     ].join('\n');
     expect(analyzeContract(md).some((s) => s.type === 'contradiction' && s.severity === 'blocking')).toBe(true);
   });
+
+  it('does not flag contradictions on common English function or qualifier words', () => {
+    const md = [
+      '## Non-Goals', '- Do not modify existing CLI flags without review',
+      '## Acceptance Criteria', '- Existing `npm test` suite passes without errors',
+      '## Files or Areas Not to Touch', '- src/legacy',
+    ].join('\n');
+    expect(analyzeContract(md)).toEqual([]);
+  });
+
+  it('still flags contradictions on domain terms like caching', () => {
+    const md = [
+      '## Non-Goals', '- Skip caching layer for now',
+      '## Acceptance Criteria', '- Caching returns 200 within 50ms',
+      '## Files or Areas Not to Touch', '- src/legacy',
+    ].join('\n');
+    expect(analyzeContract(md)).toEqual([
+      {
+        id: 'contradiction:acceptance-criteria:0',
+        type: 'contradiction',
+        section: 'Acceptance Criteria',
+        question: 'Acceptance criterion "Caching returns 200 within 50ms" overlaps Non-Goals on "caching" — which one wins?',
+        severity: 'blocking',
+      },
+    ]);
+  });
 });
 
 describe('acceptanceLines strips the (verified by: ...) tag before rule evaluation (FIX 3)', () => {
+  it('drops tag-only acceptance lines instead of emitting an empty untestable-acceptance spot', () => {
+    const md = [
+      '## Acceptance Criteria',
+      '- (verified by: test)',
+      '- `npm test` passes',
+      '## Files or Areas Not to Touch',
+      '- src/legacy',
+    ].join('\n');
+    expect(analyzeContract(md)).toEqual([]);
+  });
+
   it('still flags a line as untestable when its only proof hint lived in the tag', () => {
     // "perf2" contains a digit, which would satisfy PROOF_HINTS if the raw,
     // tagged line were evaluated. After stripping the tag, "The app feels
