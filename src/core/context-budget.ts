@@ -17,8 +17,15 @@ export type ContextBudgetSummary = {
 
 export const DEFAULT_CONTEXT_SAVINGS_COMMAND = 'agentloop resume-pack --for codex --redact-paths';
 
+function normalizeNonNegativeInt(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return 0;
+  }
+  return Math.trunc(value);
+}
+
 function estimateTokens(value: string) {
-  if (!value) return 0;
+  if (typeof value !== 'string' || !value) return 0;
   return Math.ceil(value.length / 4);
 }
 
@@ -34,8 +41,8 @@ export function buildContextBudget(input: {
 
   return {
     heuristic: 'chars-divided-by-four',
-    changedFileCount: map.summary.changedFileCount,
-    nonEvidenceChangedFileCount: map.summary.nonEvidenceChangedFileCount,
+    changedFileCount: normalizeNonNegativeInt(map.summary.changedFileCount),
+    nonEvidenceChangedFileCount: normalizeNonNegativeInt(map.summary.nonEvidenceChangedFileCount),
     estimatedFileListTokens: estimateTokens(changedPathList),
     estimatedResumePackTokens: estimateTokens(compactSummary),
     savingsCommand: input.savingsCommand ?? DEFAULT_CONTEXT_SAVINGS_COMMAND,

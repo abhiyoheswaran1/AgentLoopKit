@@ -73,13 +73,18 @@ export function contextCommand() {
     .action(async (options: { json?: boolean; redactPaths?: boolean }) => {
       const workspace = await loadWorkspaceForJsonCommand(process.cwd(), options.json);
       if (!workspace) return;
-      const result = await buildContextBudgetContract({
-        cwd: workspace.cwd,
-        config: workspace.config,
-      });
+      try {
+        const result = await buildContextBudgetContract({
+          cwd: workspace.cwd,
+          config: workspace.config,
+        });
 
-      if (options.json) console.log(stringifyContextOutput(result, workspace.cwd, options.redactPaths));
-      else console.log(stringifyContextOutput(result.markdown, workspace.cwd, options.redactPaths));
+        if (options.json) console.log(stringifyContextOutput(result, workspace.cwd, options.redactPaths));
+        else console.log(stringifyContextOutput(result.markdown, workspace.cwd, options.redactPaths));
+      } catch (error) {
+        if (printJsonErrorIfNeeded(error, options.json)) return;
+        throw error;
+      }
     });
 
   command
@@ -93,13 +98,18 @@ export function contextCommand() {
     .action(async (options: { json?: boolean; redactPaths?: boolean }) => {
       const workspace = await loadWorkspaceForJsonCommand(process.cwd(), options.json);
       if (!workspace) return;
-      const result = await buildContextHandleInventory({
-        cwd: workspace.cwd,
-        config: workspace.config,
-      });
+      try {
+        const result = await buildContextHandleInventory({
+          cwd: workspace.cwd,
+          config: workspace.config,
+        });
 
-      if (options.json) console.log(stringifyContextOutput(result, workspace.cwd, options.redactPaths));
-      else console.log(stringifyContextOutput(result.markdown, workspace.cwd, options.redactPaths));
+        if (options.json) console.log(stringifyContextOutput(result, workspace.cwd, options.redactPaths));
+        else console.log(stringifyContextOutput(result.markdown, workspace.cwd, options.redactPaths));
+      } catch (error) {
+        if (printJsonErrorIfNeeded(error, options.json)) return;
+        throw error;
+      }
     });
 
   command
@@ -125,15 +135,20 @@ export function contextCommand() {
 
       const workspace = await loadWorkspaceForJsonCommand(process.cwd(), options.json);
       if (!workspace) return;
-      const result = await buildContextPack({
-        cwd: workspace.cwd,
-        config: workspace.config,
-        target,
-        goal,
-      });
+      try {
+        const result = await buildContextPack({
+          cwd: workspace.cwd,
+          config: workspace.config,
+          target,
+          goal,
+        });
 
-      if (options.json) console.log(stringifyContextOutput(result, workspace.cwd, options.redactPaths));
-      else console.log(stringifyContextOutput(result.markdown, workspace.cwd, options.redactPaths));
+        if (options.json) console.log(stringifyContextOutput(result, workspace.cwd, options.redactPaths));
+        else console.log(stringifyContextOutput(result.markdown, workspace.cwd, options.redactPaths));
+      } catch (error) {
+        if (printJsonErrorIfNeeded(error, options.json)) return;
+        throw error;
+      }
     });
 
   command
