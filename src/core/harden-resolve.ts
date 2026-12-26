@@ -84,7 +84,12 @@ function replaceAcceptanceLine(markdown: string, ordinal: number, entry: string)
 
 // Replace this section's template placeholder line in place, preserving format:
 // list sections keep their leading `- `, paragraph sections stay dash-free.
-function replacePlaceholderLine(markdown: string, section: string, clean: string): string {
+function replacePlaceholderLine(
+  markdown: string,
+  section: string,
+  clean: string,
+  raw = clean,
+): string {
   const placeholder = REVIEW_CRITICAL_TASK_PLACEHOLDERS.find((p) => p.heading === section)?.placeholder;
   if (!placeholder) {
     throw new HardenResolutionError(`No known placeholder for section "${section}".`);
@@ -99,7 +104,7 @@ function replacePlaceholderLine(markdown: string, section: string, clean: string
     if (!trimmed) continue;
     const hadDash = /^-\s*/.test(trimmed);
     if (normalizeTaskSectionLine(trimmed) === placeholder) {
-      if (!hadDash && isFenceDelimiterLine(clean)) {
+      if (!hadDash && (isFenceDelimiterLine(raw) || isFenceDelimiterLine(clean))) {
         throw new HardenResolutionError(
           `Resolution for "${section}" cannot start with a fenced code block delimiter.`,
         );
@@ -160,7 +165,7 @@ export function applyResolution(markdown: string, spotId: string, answer: string
       break;
     }
     case 'placeholder': {
-      withAnswer = replacePlaceholderLine(markdown, spot.section, clean);
+      withAnswer = replacePlaceholderLine(markdown, spot.section, clean, normalized);
       break;
     }
     case 'unbounded-scope':

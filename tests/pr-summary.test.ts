@@ -389,4 +389,56 @@ Overall status: pass
     expect(summarize.exitCode).toBe(0);
     expect(summarize.stdout).toContain('# PR Summary');
   });
+
+  test('tracks fence length/character and resets command status when filtering Not Run', () => {
+    const spoofedOutput = [
+      '```',
+      '## Fake Heading',
+      '### test: `npm test`',
+      '- Status: pass',
+      '```',
+    ].join('\n');
+    const summary = generatePrSummary({
+      timestamp: '2026-06-15-12-10',
+      status: ' M src/index.ts',
+      changedFiles: [{ status: 'M', path: 'src/index.ts' }],
+      taskMarkdown: '# Demo\n',
+      verificationMarkdown: `# Verification Report
+
+Overall status: pass
+
+## Commands Run
+### task: \`npm run dogfood\`
+- Exit code: 0
+- Status: pass
+
+${fencedCodeBlock('text', spoofedOutput)}
+
+### task: \`npm run lint\`
+- Exit code: 0
+- Status: pass
+
+### task: \`npm run check\`
+- Exit code: 1
+- Status: fail
+
+~~~text
+- Status: pass
+~~~
+
+- Status: pass
+
+## Not Run
+- test: \`npm test\`
+- lint: \`npm run lint\`
+- check: \`npm run check\`
+`,
+      diffStat: '1 file changed',
+    });
+
+    expect(summary.markdown).toContain('## Verification Report Not Run');
+    expect(summary.markdown).toContain('- test: `npm test`');
+    expect(summary.markdown).toContain('- check: `npm run check`');
+    expect(summary.markdown).not.toContain('- lint: `npm run lint`');
+  });
 });

@@ -21,7 +21,8 @@ import {
   GitFileStatus,
   parseGitStatus,
 } from './git.js';
-import { summarizeRepository } from './pr-summary.js';
+import { generatePrSummary } from './pr-summary.js';
+import { redactJsonValue } from './redaction.js';
 import { getActiveTaskPath, getFallbackTaskPath } from './task-state.js';
 
 export type HtmlReportInput = {
@@ -64,6 +65,7 @@ export type WriteHtmlReportOptions = {
   reportPath?: string;
   handoffPath?: string;
   outPath?: string;
+  redactPaths?: boolean;
 };
 
 export type WrittenHtmlReport = HtmlReportResult & {
@@ -318,15 +320,15 @@ export async function writeHtmlReport(options: WriteHtmlReportOptions): Promise<
     ]);
   const changedFiles = await parseGitStatus(status);
   const diffStat = appendUntrackedFilesToDiffStat(rawDiffStat, changedFiles);
-  const summary = await summarizeRepository({
-    cwd,
-    config: options.config,
-    taskPath,
-    reportPath: verificationPath,
+  const summary = generatePrSummary({
     timestamp,
-    write: false,
+    status,
+    changedFiles,
+    taskMarkdown,
+    verificationMarkdown,
+    diffStat,
   });
-  const report = generateHtmlReport({
+  const htmlInput: HtmlReportInput = {
     timestamp,
     nowIso: options.nowIso,
     repoName: options.config.project.name || path.basename(cwd),
@@ -342,7 +344,10 @@ export async function writeHtmlReport(options: WriteHtmlReportOptions): Promise<
     verificationMarkdown,
     handoffMarkdown,
     summaryMarkdown: summary.markdown,
-  });
+  };
+  const report = generateHtmlReport(
+    options.redactPaths ? redactJsonValue(htmlInput, [cwd]) : htmlInput,
+  );
   const outPath =
     (options.outPath
       ? resolveOutputArtifactPath({

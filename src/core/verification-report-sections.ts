@@ -1,5 +1,6 @@
 import { listItems, sectionContent } from './markdown-sections.js';
 import { escapeMarkdownProse } from './markdown-format.js';
+import { advanceFenceState, type OpenFence } from './criteria-coverage.js';
 
 const NOTHING_SKIPPED_VALUES = new Set(['nothing skipped', 'nothing skipped.']);
 
@@ -10,14 +11,15 @@ function fencedAwareSectionContent(markdown: string, heading: string) {
   if (startIndex === -1) return '';
 
   const sectionLines: string[] = [];
-  let inFence = false;
+  let openFence: OpenFence | undefined;
   for (const line of lines.slice(startIndex + 1)) {
-    if (line.trim().startsWith('```')) {
-      inFence = !inFence;
+    const next = advanceFenceState(line, openFence);
+    openFence = next.openFence;
+    if (next.skip) {
       sectionLines.push(line);
       continue;
     }
-    if (!inFence && /^##\s+/.test(line.trim())) break;
+    if (/^##\s+/.test(line.trim())) break;
     sectionLines.push(line);
   }
 
@@ -74,16 +76,26 @@ function commandIdentities(command: string) {
 function passedCommandsRun(markdown: string) {
   const commands = new Set<string>();
   let currentCommand: string | undefined;
+  let openFence: OpenFence | undefined;
 
   for (const line of fencedAwareSectionContent(markdown, 'Commands Run').split(/\r?\n/)) {
-    const heading = line.trim().match(/^###\s+[^:]+:\s+(.+)$/);
+    const next = advanceFenceState(line, openFence);
+    openFence = next.openFence;
+    if (next.skip) continue;
+
+    const trimmed = line.trim();
+    const heading = trimmed.match(/^###\s+[^:]+:\s+(.+)$/);
     if (heading) {
       currentCommand = unwrapInlineCode(heading[1]);
       continue;
     }
 
-    if (currentCommand && /^-\s+Status:\s+pass\s*$/i.test(line.trim())) {
-      for (const identity of commandIdentities(currentCommand)) commands.add(identity);
+    const status = trimmed.match(/^-\s+Status:\s+([a-z-]+)\s*$/i);
+    if (currentCommand && status) {
+      if (status[1].toLowerCase() === 'pass') {
+        for (const identity of commandIdentities(currentCommand)) commands.add(identity);
+      }
+      currentCommand = undefined;
     }
   }
 

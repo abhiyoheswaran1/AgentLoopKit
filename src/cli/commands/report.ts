@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { ArtifactPathError, OutputPathError } from '../../core/artifacts.js';
 import { writeHtmlReport } from '../../core/html-report.js';
 import { singleLineInlineCode as inlineCode } from '../../core/markdown-format.js';
-import { redactLocalRoots } from '../../core/redaction.js';
+import { redactJsonValue, redactLocalRoots } from '../../core/redaction.js';
 import { loadWorkspaceForJsonCommand, printOutputPathJsonError } from '../json-errors.js';
 
 function printArtifactPathJsonError(error: ArtifactPathError) {
@@ -69,6 +69,7 @@ export function reportCommand() {
             reportPath,
             handoffPath: options.handoff,
             outPath: options.out,
+            redactPaths: options.redactPaths,
           });
         } catch (error) {
           if (options.json && error instanceof ArtifactPathError) {
@@ -96,11 +97,14 @@ export function reportCommand() {
               options.redactPaths,
             ),
           };
+          const metadata = options.redactPaths
+            ? redactJsonValue(result.metadata, [workspace.cwd])
+            : result.metadata;
           console.log(
             JSON.stringify(
               {
                 outPath: redactText(result.outPath, workspace.cwd, options.redactPaths),
-                metadata: result.metadata,
+                metadata,
                 sourcePaths,
               },
               null,
