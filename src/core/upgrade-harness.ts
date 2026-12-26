@@ -1,3 +1,4 @@
+import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   AGENTLOOP_DIR,
@@ -6,7 +7,7 @@ import {
   AGENTS_FILE,
   CURRENT_TEMPLATE_VERSION,
 } from './constants.js';
-import { pathExists, readTextIfExists } from './file-system.js';
+import { readTextIfExists, resolvesInsidePath } from './file-system.js';
 
 export type HarnessTopicId =
   | 'agent-start'
@@ -151,8 +152,18 @@ function detectPresentTopics(content: string) {
 }
 
 async function inspectHarnessFile(cwd: string, relativePath: string): Promise<HarnessUpgradeFile> {
-  const exists = await pathExists(repoPath(cwd, relativePath));
-  if (!exists) {
+  const absolutePath = repoPath(cwd, relativePath);
+  if (!resolvesInsidePath(cwd, absolutePath)) {
+    return {
+      path: relativePath,
+      exists: false,
+      status: 'missing',
+      presentTopics: [],
+      missingTopics: TOPICS.map((topic) => topic.id),
+    };
+  }
+  const fileStat = await stat(absolutePath).catch(() => undefined);
+  if (!fileStat?.isFile()) {
     return {
       path: relativePath,
       exists: false,
@@ -162,13 +173,13 @@ async function inspectHarnessFile(cwd: string, relativePath: string): Promise<Ha
     };
   }
 
-  const presentTopics = detectPresentTopics(await readTextIfExists(repoPath(cwd, relativePath)));
+  const presentTopics = detectPresentTopics(await readTextIfExists(absolutePath));
   const presentSet = new Set(presentTopics);
   const missingTopics = TOPICS.map((topic) => topic.id).filter((topic) => !presentSet.has(topic));
 
   return {
     path: relativePath,
-    exists,
+    exists: true,
     status: missingTopics.length ? 'review' : 'current',
     presentTopics,
     missingTopics,
@@ -178,7 +189,16 @@ async function inspectHarnessFile(cwd: string, relativePath: string): Promise<Ha
 async function inspectManifest(cwd: string): Promise<HarnessManifestStatus> {
   const manifestPath = AGENTLOOP_MANIFEST_FILE;
   const absolutePath = repoPath(cwd, manifestPath);
-  if (!(await pathExists(absolutePath))) {
+  if (!resolvesInsidePath(cwd, absolutePath)) {
+    return {
+      path: manifestPath,
+      exists: false,
+      status: 'invalid',
+      currentTemplateVersion: CURRENT_TEMPLATE_VERSION,
+    };
+  }
+  const fileStat = await stat(absolutePath).catch(() => undefined);
+  if (!fileStat) {
     return {
       path: manifestPath,
       exists: false,
@@ -186,13 +206,27 @@ async function inspectManifest(cwd: string): Promise<HarnessManifestStatus> {
       currentTemplateVersion: CURRENT_TEMPLATE_VERSION,
     };
   }
+  if (!fileStat.isFile()) {
+    return {
+      path: manifestPath,
+      exists: true,
+      status: 'invalid',
+      currentTemplateVersion: CURRENT_TEMPLATE_VERSION,
+    };
+  }
 
   try {
-    const manifest = JSON.parse(await readTextIfExists(absolutePath)) as {
-      templateVersion?: unknown;
-    };
+    const manifest = JSON.parse(await readTextIfExists(absolutePath)) as unknown;
+    const rawTemplateVersion =
+      manifest && typeof manifest === 'object' && !Array.isArray(manifest)
+        ? (manifest as { templateVersion?: unknown }).templateVersion
+        : undefined;
     const templateVersion =
-      typeof manifest.templateVersion === 'number' ? manifest.templateVersion : undefined;
+      typeof rawTemplateVersion === 'number' &&
+      Number.isInteger(rawTemplateVersion) &&
+      rawTemplateVersion >= 1
+        ? rawTemplateVersion
+        : undefined;
     if (templateVersion === undefined) {
       return {
         path: manifestPath,

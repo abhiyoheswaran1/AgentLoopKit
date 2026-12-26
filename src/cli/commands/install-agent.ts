@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { OutputPathError } from '../../core/artifacts.js';
+import { AgentLoopError } from '../../core/errors.js';
 import {
   installAgentInstructions,
   installAllAgentInstructions,
@@ -9,7 +10,7 @@ import { resolveAgentLoopWorkspaceCwd } from '../../core/config.js';
 import { SUPPORTED_AGENTS } from '../../core/constants.js';
 import { singleLineInlineCode as inlineCode } from '../../core/markdown-format.js';
 import { redactLocalRoots } from '../../core/redaction.js';
-import { printOutputPathJsonError } from '../json-errors.js';
+import { printAgentLoopJsonError, printOutputPathJsonError } from '../json-errors.js';
 
 function redactText(value: string, cwd: string, redactPaths: boolean | undefined) {
   return redactPaths ? redactLocalRoots(value, [cwd]) : value;
@@ -43,6 +44,10 @@ export function installAgentCommand() {
         } catch (error) {
           if (options.json && error instanceof OutputPathError) {
             printOutputPathJsonError(error);
+            return;
+          }
+          if (options.json && error instanceof AgentLoopError) {
+            printAgentLoopJsonError(error);
             return;
           }
           throw error;
@@ -105,6 +110,10 @@ export function installAgentCommand() {
       } catch (error) {
         if (options.json && error instanceof OutputPathError) {
           printOutputPathJsonError(error);
+          return;
+        }
+        if (options.json && error instanceof AgentLoopError) {
+          printAgentLoopJsonError(error);
           return;
         }
         throw error;

@@ -926,4 +926,155 @@ describe('init', () => {
     expect(await readdir(outsideDir)).toEqual([]);
     await expect(readFile(path.join(dir, 'AGENTS.md'), 'utf8')).rejects.toThrow();
   });
+
+  test('local-only mode updates the common .git/info/exclude in a linked git worktree', async () => {
+    const mainDir = await makeTempDir();
+    const worktreeParent = await makeTempDir();
+    const worktreeDir = path.join(worktreeParent, 'feature-wt');
+    tempDirs.push(mainDir, worktreeParent);
+
+    await initGitRepository(mainDir);
+    await execFileAsync('git', ['config', 'user.email', 'test@example.com'], { cwd: mainDir });
+    await execFileAsync('git', ['config', 'user.name', 'Test User'], { cwd: mainDir });
+    await writeJson(path.join(mainDir, 'package.json'), { name: 'worktree-demo' });
+    await execFileAsync('git', ['add', 'package.json'], { cwd: mainDir });
+    await execFileAsync('git', ['commit', '-m', 'initial'], { cwd: mainDir });
+    await execFileAsync('git', ['worktree', 'add', '-b', 'wt-branch', worktreeDir], {
+      cwd: mainDir,
+    });
+
+    const commonExcludePath = path.join(await realpath(path.join(mainDir, '.git')), 'info', 'exclude');
+    const result = await initializeAgentLoop({ cwd: worktreeDir, localOnly: true });
+
+    expect(result.localOnly?.excludePath).toBe(commonExcludePath);
+    const exclude = await readFile(commonExcludePath, 'utf8');
+    expect(exclude).toContain('# agentloopkit:local-only:start');
+    const status = await execFileAsync('git', ['status', '--short'], { cwd: worktreeDir });
+    expect(status.stdout).not.toContain('.agentloop/');
+    expect(status.stdout).not.toContain('AGENTS.md');
+    expect(status.stdout).not.toContain('AGENTLOOP.md');
+    expect(status.stdout).not.toContain('agentloop.config.json');
+  });
+
+  test('init detects pnpm and bun from monorepo root when run inside a workspace subdirectory', async () => {
+    const pnpmRoot = await makeTempDir();
+    const pnpmPkg = path.join(pnpmRoot, 'packages', 'web');
+    tempDirs.push(pnpmRoot);
+    await initGitRepository(pnpmRoot);
+    await writeFile(path.join(pnpmRoot, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
+    await mkdir(pnpmPkg, { recursive: true });
+    await writeJson(path.join(pnpmPkg, 'package.json'), {
+      name: '@mono/web',
+      scripts: { test: 'vitest' },
+    });
+
+    const pnpmResult = await initializeAgentLoop({ cwd: pnpmPkg });
+    expect(pnpmResult.project.packageManager).toBe('pnpm');
+    const pnpmConfig = JSON.parse(await readFile(path.join(pnpmPkg, 'agentloop.config.json'), 'utf8'));
+    expect(pnpmConfig.commands.test).toBe('pnpm run test');
+    expect(await readFile(path.join(pnpmPkg, 'AGENTLOOP.md'), 'utf8')).toContain('pnpm run test');
+    expect(
+      await readFile(path.join(pnpmPkg, '.agentloop/harness/commands.md'), 'utf8'),
+    ).toContain('pnpm run test');
+
+    const bunRoot = await makeTempDir();
+    const bunPkg = path.join(bunRoot, 'packages', 'web');
+    tempDirs.push(bunRoot);
+    await initGitRepository(bunRoot);
+    await writeFile(path.join(bunRoot, 'bun.lock'), '{}\n');
+    await mkdir(bunPkg, { recursive: true });
+    await writeJson(path.join(bunPkg, 'package.json'), {
+      name: '@mono/web',
+      scripts: { test: 'bun test' },
+    });
+
+    const bunResult = await initializeAgentLoop({ cwd: bunPkg });
+    expect(bunResult.project.packageManager).toBe('bun');
+    const bunConfig = JSON.parse(await readFile(path.join(bunPkg, 'agentloop.config.json'), 'utf8'));
+    expect(bunConfig.commands.test).toBe('bun run test');
+  });
+
+  test('rejects intra-repo symlinks atomically before partial writes with JSON error output', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await initGitRepository(dir);
+    const excludePath = path.join(await realpath(path.join(dir, '.git')), 'info', 'exclude');
+    const excludeBefore = await readFile(excludePath, 'utf8');
+    await writeFile(path.join(dir, 'target.md'), '# Original target\n');
+    await symlink(path.join(dir, 'target.md'), path.join(dir, 'AGENTS.md'), 'file');
+
+    const dryRunResult = await execa(tsxPath, [cliPath, 'init', '--dry-run', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+    expect(dryRunResult.exitCode).toBe(1);
+    expect(dryRunResult.stderr).toBe('');
+    expect(JSON.parse(dryRunResult.stdout).error.code).toBe('SYMLINK_WRITE_REFUSED');
+
+    const realResult = await execa(tsxPath, [cliPath, 'init', '--local-only', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+    expect(realResult.exitCode).toBe(1);
+    expect(realResult.stderr).toBe('');
+    expect(JSON.parse(realResult.stdout).error.code).toBe('SYMLINK_WRITE_REFUSED');
+    expect(await readFile(excludePath, 'utf8')).toBe(excludeBefore);
+    expect(await readFile(path.join(dir, 'target.md'), 'utf8')).toBe('# Original target\n');
+    await expect(readFile(path.join(dir, 'AGENTLOOP.md'), 'utf8')).rejects.toThrow();
+    await expect(readFile(path.join(dir, '.agentloop/manifest.json'), 'utf8')).rejects.toThrow();
+  });
+
+  test('rejects intra-repo symlink inside .agentloop/agents before writing earlier files', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await mkdir(path.join(dir, '.agentloop/agents'), { recursive: true });
+    await writeFile(path.join(dir, '.agentloop/agents/target.md'), '# Original target\n');
+    await symlink(
+      path.join(dir, '.agentloop/agents/target.md'),
+      path.join(dir, '.agentloop/agents/cursor.md'),
+      'file',
+    );
+
+    const result = await execa(tsxPath, [cliPath, 'init', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error.code).toBe('SYMLINK_WRITE_REFUSED');
+    await expect(readFile(path.join(dir, '.agentloop/agents/codex.md'), 'utf8')).rejects.toThrow();
+    await expect(readFile(path.join(dir, 'AGENTS.md'), 'utf8')).rejects.toThrow();
+    await expect(readFile(path.join(dir, 'agentloop.config.json'), 'utf8')).rejects.toThrow();
+  });
+
+  test('re-running init preserves customized generated files with no created or updated entries', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeJson(path.join(dir, 'package.json'), {
+      name: 'idempotent-demo',
+      scripts: { test: 'vitest' },
+    });
+
+    await initializeAgentLoop({ cwd: dir });
+
+    const customConfig = JSON.stringify({ custom: true }, null, 2) + '\n';
+    const customAgentLoopMd = '# Custom AGENTLOOP\n\nKeep this edit.\n';
+    const customManifest = JSON.stringify({ version: 1, templateVersion: 2, custom: true }, null, 2) + '\n';
+    const customCommandsMd = '# Custom commands\n\nKeep this edit.\n';
+
+    await writeFile(path.join(dir, 'agentloop.config.json'), customConfig);
+    await writeFile(path.join(dir, 'AGENTLOOP.md'), customAgentLoopMd);
+    await writeFile(path.join(dir, '.agentloop/manifest.json'), customManifest);
+    await writeFile(path.join(dir, '.agentloop/harness/commands.md'), customCommandsMd);
+
+    const rerun = await initializeAgentLoop({ cwd: dir });
+
+    expect(rerun.created).toEqual([]);
+    expect(rerun.updated).toEqual([]);
+    expect(rerun.skipped.length).toBeGreaterThan(0);
+    await expect(readFile(path.join(dir, 'agentloop.config.json'), 'utf8')).resolves.toBe(customConfig);
+    await expect(readFile(path.join(dir, 'AGENTLOOP.md'), 'utf8')).resolves.toBe(customAgentLoopMd);
+    await expect(readFile(path.join(dir, '.agentloop/manifest.json'), 'utf8')).resolves.toBe(customManifest);
+    await expect(readFile(path.join(dir, '.agentloop/harness/commands.md'), 'utf8')).resolves.toBe(customCommandsMd);
+  });
 });

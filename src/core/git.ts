@@ -39,6 +39,14 @@ export async function getGitAbsoluteDir(cwd: string) {
   return result.exitCode === 0 ? result.stdout.trim() : '';
 }
 
+export async function getGitPath(cwd: string, repoRelativePath: string) {
+  const result = await execa('git', ['rev-parse', '--git-path', repoRelativePath], {
+    cwd,
+    reject: false,
+  });
+  return result.exitCode === 0 ? result.stdout.trim() : '';
+}
+
 export async function getGitStatus(cwd: string) {
   const result = await execa(
     'git',

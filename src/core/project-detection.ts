@@ -148,10 +148,24 @@ export async function detectProjectType(cwd: string): Promise<ProjectType> {
   return 'generic';
 }
 
+function hasConfiguredWorkspaces(workspaces: unknown) {
+  if (Array.isArray(workspaces)) {
+    return workspaces.some((entry) => typeof entry === 'string' && entry.trim().length > 0);
+  }
+  if (workspaces && typeof workspaces === 'object' && 'packages' in workspaces) {
+    const packages = (workspaces as { packages?: unknown }).packages;
+    return (
+      Array.isArray(packages) &&
+      packages.some((entry) => typeof entry === 'string' && entry.trim().length > 0)
+    );
+  }
+  return false;
+}
+
 export async function detectMonorepo(cwd: string): Promise<MonorepoInfo> {
   const markers: string[] = [];
   const packageJson = await readPackageJson(cwd);
-  if (packageJson?.workspaces) {
+  if (hasConfiguredWorkspaces(packageJson?.workspaces)) {
     markers.push('package.json workspaces');
   }
 
@@ -174,9 +188,16 @@ export async function detectPackageScripts(
   packageManager: PackageManager,
 ): Promise<CommandConfig> {
   const packageJson = await readPackageJson(cwd);
+  const scripts =
+    packageJson?.scripts &&
+    typeof packageJson.scripts === 'object' &&
+    !Array.isArray(packageJson.scripts)
+      ? packageJson.scripts
+      : undefined;
   const commands: CommandConfig = { test: '', lint: '', typecheck: '', build: '', format: '' };
   for (const key of DEFAULT_COMMAND_KEYS) {
-    if (packageJson?.scripts?.[key]) {
+    const script = scripts?.[key];
+    if (typeof script === 'string' && script.trim().length > 0) {
       commands[key] = packageManagerRunCommand(packageManager, key);
     }
   }

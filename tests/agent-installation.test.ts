@@ -392,4 +392,79 @@ describe('agent installation', () => {
     expect(result.stderr).toContain('Supported agents:');
     await expect(stat(path.join(dir, '.agentloop'))).rejects.toThrow();
   });
+
+  test('install-agent all --json fails atomically when a later agent path is an intra-repo symlink', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await mkdir(path.join(dir, '.agentloop/agents'), { recursive: true });
+    await writeFile(path.join(dir, '.agentloop/agents/target.md'), '# Keep me\n');
+    await symlink(
+      path.join(dir, '.agentloop/agents/target.md'),
+      path.join(dir, '.agentloop/agents/cursor.md'),
+      'file',
+    );
+
+    const result = await execa(tsxPath, [cliPath, 'install-agent', 'all', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error.code).toBe('SYMLINK_WRITE_REFUSED');
+    expect(await readFile(path.join(dir, '.agentloop/agents/target.md'), 'utf8')).toBe(
+      '# Keep me\n',
+    );
+    await expect(readFile(path.join(dir, '.agentloop/agents/codex.md'), 'utf8')).rejects.toThrow();
+    await expect(
+      readFile(path.join(dir, '.agentloop/agents/claude-code.md'), 'utf8'),
+    ).rejects.toThrow();
+    await expect(readFile(path.join(dir, 'AGENTS.md'), 'utf8')).rejects.toThrow();
+  });
+
+  test('install-agent all --json fails atomically when a later agent path escapes the repo', async () => {
+    const dir = await makeTempDir();
+    const outsideDir = await makeTempDir();
+    tempDirs.push(dir, outsideDir);
+    await mkdir(path.join(dir, '.agentloop/agents'), { recursive: true });
+    await symlink(
+      path.join(outsideDir, 'cursor.md'),
+      path.join(dir, '.agentloop/agents/cursor.md'),
+      'file',
+    );
+
+    const result = await execa(tsxPath, [cliPath, 'install-agent', 'all', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'OUTPUT_PATH_INVALID',
+      requestedPath: '.agentloop/agents/cursor.md',
+      reason: 'outside-directory',
+    });
+    expect(await readdir(outsideDir)).toEqual([]);
+    await expect(readFile(path.join(dir, '.agentloop/agents/codex.md'), 'utf8')).rejects.toThrow();
+    await expect(readFile(path.join(dir, 'AGENTS.md'), 'utf8')).rejects.toThrow();
+  });
+
+  test('install-agent single --json refuses intra-repo symlink AGENTS.md before writing agent file', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeFile(path.join(dir, 'target.md'), '# Keep me\n');
+    await symlink(path.join(dir, 'target.md'), path.join(dir, 'AGENTS.md'), 'file');
+
+    const result = await execa(tsxPath, [cliPath, 'install-agent', 'codex', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error.code).toBe('SYMLINK_WRITE_REFUSED');
+    expect(await readFile(path.join(dir, 'target.md'), 'utf8')).toBe('# Keep me\n');
+    await expect(readFile(path.join(dir, '.agentloop/agents/codex.md'), 'utf8')).rejects.toThrow();
+  });
 });

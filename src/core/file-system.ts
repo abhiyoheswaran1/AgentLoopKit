@@ -19,7 +19,7 @@ export async function readTextIfExists(filePath: string) {
   return readFile(filePath, 'utf8');
 }
 
-async function assertNotSymbolicLink(filePath: string) {
+export async function assertNotSymbolicLink(filePath: string) {
   const entryStat = await lstat(filePath).catch(() => undefined);
   if (entryStat?.isSymbolicLink()) {
     throw new AgentLoopError(
