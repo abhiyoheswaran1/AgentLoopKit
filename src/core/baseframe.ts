@@ -801,18 +801,67 @@ function normalizeCommand(command: string) {
   return command.trim();
 }
 
+type VerificationGateStatus = AgentLoopKitTaskContractV1['verificationGates'][number]['status'];
+
+const GATE_STATUS_PRIORITY: Record<VerificationGateStatus, number> = {
+  passed: 1,
+  skipped: 2,
+  pending: 3,
+  failed: 4,
+};
+
+function mapVerificationEntryStatus(
+  status: AgentFlightResultV1['verification'][number]['status'],
+): VerificationGateStatus {
+  if (status === 'passed') return 'passed';
+  if (status === 'failed') return 'failed';
+  return 'pending';
+}
+
+function mapAgentFlightGateStatus(
+  status: NonNullable<AgentFlightResultV1['gates']>[number]['status'],
+): VerificationGateStatus {
+  if (status === 'passed') return 'passed';
+  if (status === 'failed') return 'failed';
+  if (status === 'skipped') return 'skipped';
+  return 'pending';
+}
+
+function pickHigherPriorityGateStatus(
+  a: VerificationGateStatus,
+  b: VerificationGateStatus,
+): VerificationGateStatus {
+  return GATE_STATUS_PRIORITY[b] > GATE_STATUS_PRIORITY[a] ? b : a;
+}
+
 function agentFlightRiskMessages(input: {
   result: AgentFlightResultV1;
   updatedGates: AgentLoopKitTaskContractV1['verificationGates'];
 }) {
   const risks: AgentLoopKitTaskContractV1['risks'] = [];
   for (const gate of input.updatedGates) {
-    if (!gate.required) continue;
+    if (!gate.required) {
+      if (gate.status === 'failed') {
+        risks.push({
+          id: `AF-GATE-FAILED-${gate.id}`,
+          severity: 'warning',
+          message: `AgentFlight reported failed optional verification: ${gate.command}`,
+        });
+      }
+      continue;
+    }
     if (gate.status === 'pending') {
       risks.push({
         id: `AF-GATE-PENDING-${gate.id}`,
         severity: 'warning',
         message: `AgentFlight did not complete required verification: ${gate.command}`,
+      });
+    }
+    if (gate.status === 'skipped') {
+      risks.push({
+        id: `AF-GATE-SKIPPED-${gate.id}`,
+        severity: 'warning',
+        message: `AgentFlight skipped required verification: ${gate.command}`,
       });
     }
     if (gate.status === 'failed') {
@@ -911,15 +960,43 @@ export async function evaluateAgentFlightResult(options: EvaluateAgentFlightResu
     );
   }
 
-  const verificationByCommand = new Map(
-    result.verification.map((entry) => [normalizeCommand(entry.command), entry]),
-  );
+  const verificationByCommand = new Map<string, VerificationGateStatus>();
+  for (const entry of result.verification) {
+    const key = normalizeCommand(entry.command);
+    const mapped = mapVerificationEntryStatus(entry.status);
+    const existing = verificationByCommand.get(key);
+    verificationByCommand.set(key, existing ? pickHigherPriorityGateStatus(existing, mapped) : mapped);
+  }
+  const reportedGatesById = new Map<string, VerificationGateStatus>();
+  const reportedGatesByCommand = new Map<string, VerificationGateStatus>();
+  for (const entry of result.gates ?? []) {
+    const mapped = mapAgentFlightGateStatus(entry.status);
+    const existingById = reportedGatesById.get(entry.gateId);
+    reportedGatesById.set(
+      entry.gateId,
+      existingById ? pickHigherPriorityGateStatus(existingById, mapped) : mapped,
+    );
+    const key = normalizeCommand(entry.command);
+    const existingByCommand = reportedGatesByCommand.get(key);
+    reportedGatesByCommand.set(
+      key,
+      existingByCommand ? pickHigherPriorityGateStatus(existingByCommand, mapped) : mapped,
+    );
+  }
   const updatedGates = contract.verificationGates.map((gate) => {
-    const verification = verificationByCommand.get(normalizeCommand(gate.command));
-    if (!verification) return { ...gate, status: gate.required ? 'pending' : 'skipped' } as const;
-    if (verification.status === 'passed') return { ...gate, status: 'passed' as const };
-    if (verification.status === 'failed') return { ...gate, status: 'failed' as const };
-    return { ...gate, status: 'pending' as const };
+    const normalizedCommand = normalizeCommand(gate.command);
+    const verificationStatus = verificationByCommand.get(normalizedCommand);
+    const reportedGateStatus =
+      reportedGatesById.get(gate.id) ?? reportedGatesByCommand.get(normalizedCommand);
+    const candidates: VerificationGateStatus[] = [];
+    if (verificationStatus) candidates.push(verificationStatus);
+    if (reportedGateStatus) candidates.push(reportedGateStatus);
+    const status: VerificationGateStatus = candidates.length
+      ? candidates.reduce(pickHigherPriorityGateStatus)
+      : gate.required
+        ? 'pending'
+        : 'skipped';
+    return { ...gate, status };
   });
   const agentFlightRisks = agentFlightRiskMessages({ result, updatedGates });
   const requiredGatesPassed = updatedGates

@@ -1,20 +1,23 @@
 import { Command } from 'commander';
+import { OutputPathError } from '../../core/artifacts.js';
 import { loadAgentLoopWorkspace } from '../../core/config.js';
 import { AgentLoopError, ConfigError } from '../../core/errors.js';
 import { checkGates } from '../../core/check-gates.js';
-import { printAgentLoopJsonError } from '../json-errors.js';
+import { printAgentLoopJsonError, printOutputPathJsonError } from '../json-errors.js';
 import { evaluateAgentFlightResult } from '../../core/baseframe.js';
-import { inlineCode } from '../../core/markdown-format.js';
+import { singleLineInlineCode as inlineCode } from '../../core/markdown-format.js';
 
 function renderAgentFlightGateMarkdown(result: Awaited<ReturnType<typeof evaluateAgentFlightResult>>) {
-  const gateLines = result.updatedContract.verificationGates
-    .map(
-      (gate) =>
-        `- [${inlineCode(gate.status)}] ${inlineCode(gate.command)}: ${inlineCode(gate.reason)}${
-          gate.required ? ' required' : ' optional'
-        }`,
-    )
-    .join('\n');
+  const gateLines = result.updatedContract.verificationGates.length
+    ? result.updatedContract.verificationGates
+        .map(
+          (gate) =>
+            `- [${inlineCode(gate.status)}] ${inlineCode(gate.command)}: ${inlineCode(gate.reason)}${
+              gate.required ? ' required' : ' optional'
+            }`,
+        )
+        .join('\n')
+    : '- None.';
   const agentFlightRisks = result.updatedContract.risks.filter((risk) =>
     risk.id.startsWith('AF-'),
   );
@@ -116,13 +119,26 @@ export function checkGatesCommand() {
           throw error;
         }
       }
-      const result = await checkGates({
-        cwd: workspace.cwd,
-        config: workspace.config,
-        strict: options.strict,
-        allowSoftSpots: options.allowSoftSpots,
-        redactPaths: options.redactPaths === true,
-      });
+      let result: Awaited<ReturnType<typeof checkGates>>;
+      try {
+        result = await checkGates({
+          cwd: workspace.cwd,
+          config: workspace.config,
+          strict: options.strict,
+          allowSoftSpots: options.allowSoftSpots,
+          redactPaths: options.redactPaths === true,
+        });
+      } catch (error) {
+        if (options.json && error instanceof OutputPathError) {
+          printOutputPathJsonError(error);
+          return;
+        }
+        if (options.json && error instanceof AgentLoopError) {
+          printAgentLoopJsonError(error);
+          return;
+        }
+        throw error;
+      }
       if (options.json) {
         console.log(JSON.stringify(result, null, 2));
       } else {

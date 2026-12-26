@@ -936,4 +936,165 @@ describe('Baseframe Suite Integration v1', () => {
       reason: 'not-found',
     });
   });
+
+  test('reconciles result.gates alongside result.verification for required gates', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+    });
+    const baseResult = await readFixture<AgentFlightResultV1>(agentflightFixturePath);
+
+    // result.gates reports 'failed' while result.verification is empty.
+    const gateFailedPath = await writeAgentFlightResult(dir, {
+      ...baseResult,
+      verification: [],
+      gates: [
+        {
+          gateId: 'VG-1',
+          command: 'pnpm test -- tests/auth/password-reset.test.ts',
+          status: 'failed',
+        },
+      ],
+    });
+    const gateFailed = await evaluateAgentFlightResult({
+      cwd: dir,
+      taskId,
+      resultPath: gateFailedPath,
+    });
+    expect(gateFailed.gatesPassed).toBe(false);
+    expect(gateFailed.updatedContract.verificationGates[0].status).toBe('failed');
+    expect(gateFailed.updatedContract.risks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'AF-GATE-FAILED-VG-1', severity: 'blocking' }),
+      ]),
+    );
+
+    // result.gates reports 'incomplete' contradicting a 'passed' verification entry.
+    const gateIncompletePath = await writeAgentFlightResult(dir, {
+      ...baseResult,
+      gates: [
+        {
+          gateId: 'VG-1',
+          command: 'pnpm test -- tests/auth/password-reset.test.ts',
+          status: 'incomplete',
+        },
+      ],
+    });
+    const gateIncomplete = await evaluateAgentFlightResult({
+      cwd: dir,
+      taskId,
+      resultPath: gateIncompletePath,
+    });
+    expect(gateIncomplete.gatesPassed).toBe(false);
+    expect(gateIncomplete.updatedContract.verificationGates[0].status).toBe('pending');
+    expect(gateIncomplete.updatedContract.risks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'AF-GATE-PENDING-VG-1', severity: 'warning' }),
+      ]),
+    );
+
+    // result.gates reports 'skipped' for a required gate contradicting a 'passed' verification entry.
+    const gateSkippedPath = await writeAgentFlightResult(dir, {
+      ...baseResult,
+      gates: [
+        {
+          gateId: 'VG-1',
+          command: 'pnpm test -- tests/auth/password-reset.test.ts',
+          status: 'skipped',
+        },
+      ],
+    });
+    const gateSkipped = await evaluateAgentFlightResult({
+      cwd: dir,
+      taskId,
+      resultPath: gateSkippedPath,
+    });
+    expect(gateSkipped.gatesPassed).toBe(false);
+    expect(gateSkipped.updatedContract.verificationGates[0].status).toBe('skipped');
+    expect(gateSkipped.updatedContract.risks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'AF-GATE-SKIPPED-VG-1', severity: 'warning' }),
+      ]),
+    );
+  });
+
+  test('emits a warning risk for failed optional gates without blocking gatesPassed', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+    });
+    const baseResult = await readFixture<AgentFlightResultV1>(agentflightFixturePath);
+
+    // Optional gate (VG-2: pnpm lint) failed via result.verification.
+    const verifFailedPath = await writeAgentFlightResult(dir, {
+      ...baseResult,
+      verification: [
+        { command: 'pnpm test -- tests/auth/password-reset.test.ts', status: 'passed', exitCode: 0 },
+        { command: 'pnpm lint', status: 'failed', exitCode: 1 },
+      ],
+    });
+    const verifFailed = await evaluateAgentFlightResult({
+      cwd: dir,
+      taskId,
+      resultPath: verifFailedPath,
+    });
+    expect(verifFailed.gatesPassed).toBe(true);
+    expect(verifFailed.updatedContract.verificationGates[1].status).toBe('failed');
+    expect(verifFailed.updatedContract.risks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'AF-GATE-FAILED-VG-2',
+          severity: 'warning',
+          message: expect.stringContaining('optional verification'),
+        }),
+      ]),
+    );
+
+    // Optional gate failed via result.gates while result.verification reported passed.
+    const gateFailedPath = await writeAgentFlightResult(dir, {
+      ...baseResult,
+      gates: [
+        {
+          gateId: 'VG-2',
+          command: 'pnpm lint',
+          status: 'failed',
+        },
+      ],
+    });
+    const gateFailed = await evaluateAgentFlightResult({
+      cwd: dir,
+      taskId,
+      resultPath: gateFailedPath,
+    });
+    expect(gateFailed.gatesPassed).toBe(true);
+    expect(gateFailed.updatedContract.verificationGates[1].status).toBe('failed');
+    expect(gateFailed.updatedContract.risks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'AF-GATE-FAILED-VG-2',
+          severity: 'warning',
+        }),
+      ]),
+    );
+  });
 });

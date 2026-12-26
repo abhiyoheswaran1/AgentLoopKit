@@ -271,20 +271,37 @@ export function verifyCommand() {
       }
       let run: Awaited<ReturnType<typeof writeVerificationRun>> | undefined;
       if (options.writeRun === true) {
-        const changedFiles = await parseGitStatus(await getGitStatus(workspace.cwd));
-        run = await writeVerificationRun({
-          cwd: workspace.cwd,
-          timestamp: formatTimestamp(),
-          task: await resolveTaskForRun({
+        try {
+          const changedFiles = await parseGitStatus(await getGitStatus(workspace.cwd));
+          const task = await resolveTaskForRun({
             cwd: workspace.cwd,
             config: workspace.config,
             taskPath: effectiveTask.taskPath,
-          }),
-          verificationReportPath: result.reportPath,
-          overallStatus: result.overallStatus,
-          changedFiles,
-          markdown: result.markdown,
-        });
+          });
+          run = await writeVerificationRun({
+            cwd: workspace.cwd,
+            timestamp: formatTimestamp(),
+            task,
+            verificationReportPath: result.reportPath,
+            overallStatus: result.overallStatus,
+            changedFiles,
+            markdown: result.markdown,
+          });
+        } catch (error) {
+          if (options.json && error instanceof ArtifactPathError) {
+            printArtifactPathJsonError(error);
+            return;
+          }
+          if (options.json && error instanceof OutputPathError) {
+            printOutputPathJsonError(error);
+            return;
+          }
+          if (options.json && error instanceof AgentLoopError) {
+            printAgentLoopJsonError(error);
+            return;
+          }
+          throw error;
+        }
       }
 
       const publicResult = {
