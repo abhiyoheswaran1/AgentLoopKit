@@ -476,10 +476,44 @@ type HandoffCandidate = {
   modifiedMs: number;
 };
 
+function validateToolArguments(
+  tool: McpToolDefinition,
+  args: unknown,
+): Record<string, unknown> | undefined {
+  if (args === undefined) return undefined;
+  if (typeof args !== 'object' || args === null || Array.isArray(args)) {
+    throw new AgentLoopError(
+      'MCP tool arguments must be a plain object.',
+      'MCP_INVALID_ARGUMENTS',
+    );
+  }
+  const proto = Object.getPrototypeOf(args);
+  if (proto !== Object.prototype && proto !== null) {
+    throw new AgentLoopError(
+      'MCP tool arguments must be a plain object.',
+      'MCP_INVALID_ARGUMENTS',
+    );
+  }
+  const record = args as Record<string, unknown>;
+  const unknownKeys = Object.keys(record).filter(
+    (key) => !Object.prototype.hasOwnProperty.call(tool.inputSchema.properties, key),
+  );
+  if (unknownKeys.length > 0) {
+    throw new AgentLoopError(
+      `Unknown MCP tool argument(s) for "${tool.name}": ${unknownKeys.join(', ')}.`,
+      'MCP_INVALID_ARGUMENTS',
+    );
+  }
+  return record;
+}
+
 function readStringArgument(args: Record<string, unknown> | undefined, key: string) {
   const value = args?.[key];
   if (typeof value !== 'string' || !value.trim()) {
-    throw new AgentLoopError(`MCP tool argument "${key}" must be a non-empty string.`);
+    throw new AgentLoopError(
+      `MCP tool argument "${key}" must be a non-empty string.`,
+      'MCP_INVALID_ARGUMENTS',
+    );
   }
   return value;
 }
@@ -488,7 +522,10 @@ function readLimitArgument(args: Record<string, unknown> | undefined) {
   const value = args?.limit;
   if (value === undefined) return defaultMcpListLimit;
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 50) {
-    throw new AgentLoopError('MCP tool argument "limit" must be an integer from 1 to 50.');
+    throw new AgentLoopError(
+      'MCP tool argument "limit" must be an integer from 1 to 50.',
+      'MCP_INVALID_ARGUMENTS',
+    );
   }
   return value;
 }
@@ -501,7 +538,10 @@ function readOptionalPositiveIntegerArgument(
   const value = args?.[key];
   if (value === undefined) return undefined;
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > max) {
-    throw new AgentLoopError(`MCP tool argument "${key}" must be an integer from 1 to ${max}.`);
+    throw new AgentLoopError(
+      `MCP tool argument "${key}" must be an integer from 1 to ${max}.`,
+      'MCP_INVALID_ARGUMENTS',
+    );
   }
   return value;
 }
@@ -514,7 +554,10 @@ function readBooleanArgument(
   const value = args?.[key];
   if (value === undefined) return defaultValue;
   if (typeof value !== 'boolean') {
-    throw new AgentLoopError(`MCP tool argument "${key}" must be a boolean.`);
+    throw new AgentLoopError(
+      `MCP tool argument "${key}" must be a boolean.`,
+      'MCP_INVALID_ARGUMENTS',
+    );
   }
   return value;
 }
@@ -527,6 +570,7 @@ function readArtifactTypeArgument(
   if (typeof value !== 'string' || !isArtifactInventoryType(value)) {
     throw new AgentLoopError(
       `MCP tool argument "type" must be one of: ${artifactInventoryTypes.join(', ')}.`,
+      'MCP_INVALID_ARGUMENTS',
     );
   }
   return value;
@@ -540,6 +584,7 @@ function readContextTargetArgument(
   if (typeof value !== 'string' || !(RESUME_PACK_TARGETS as readonly string[]).includes(value)) {
     throw new AgentLoopError(
       `MCP tool argument "target" must be one of: ${RESUME_PACK_TARGETS.join(', ')}.`,
+      'MCP_INVALID_ARGUMENTS',
     );
   }
   return value as ResumePackTarget;
@@ -551,6 +596,7 @@ function readContextGoalArgument(args: Record<string, unknown> | undefined): Con
   if (typeof value !== 'string' || !(CONTEXT_PACK_GOALS as readonly string[]).includes(value)) {
     throw new AgentLoopError(
       `MCP tool argument "goal" must be one of: ${CONTEXT_PACK_GOALS.join(', ')}.`,
+      'MCP_INVALID_ARGUMENTS',
     );
   }
   return value as ContextPackGoal;
@@ -562,12 +608,18 @@ function readStartGoalArgument(args: Record<string, unknown> | undefined): Agent
   if (typeof value !== 'string' || !(AGENT_START_GOALS as readonly string[]).includes(value)) {
     throw new AgentLoopError(
       `MCP tool argument "goal" must be one of: ${AGENT_START_GOALS.join(', ')}.`,
+      'MCP_INVALID_ARGUMENTS',
     );
   }
   return value as AgentStartGoal;
 }
 
 export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolResult> {
+  const tool = tools.find((entry) => entry.name === options.name);
+  if (!tool) {
+    throw new AgentLoopError(`Unknown MCP tool: ${options.name}`, 'MCP_UNKNOWN_TOOL');
+  }
+  const args = validateToolArguments(tool, options.arguments);
   const config = await loadAgentLoopConfig(options.cwd);
 
   switch (options.name) {
@@ -592,7 +644,7 @@ export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolR
       return textResult({ policies: await listPolicies({ cwd: options.cwd, config }) });
     }
     case 'agentloop_read_policy': {
-      const policyName = readStringArgument(options.arguments, 'policyName');
+      const policyName = readStringArgument(args, 'policyName');
       return textResult({
         policy: await readPolicy({ cwd: options.cwd, config, policyName }),
       });
@@ -618,13 +670,13 @@ export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolR
       return textResult(await readMarkdownArtifact(options.cwd, shipReportPath, 'shipReport'));
     }
     case 'agentloop_list_runs': {
-      const limit = readLimitArgument(options.arguments);
+      const limit = readLimitArgument(args);
       return textResult({
         runs: await listRuns(options.cwd, { limit }),
       });
     }
     case 'agentloop_show_run': {
-      const id = readStringArgument(options.arguments, 'id');
+      const id = readStringArgument(args, 'id');
       const run = await readRun(options.cwd, id);
       // Strip the internal content-addressing `hash` before this run record
       // reaches the MCP tool's user-facing JSON result.
@@ -633,17 +685,17 @@ export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolR
     case 'agentloop_file_intent': {
       const file = normalizeFileIntentPath(
         options.cwd,
-        readStringArgument(options.arguments, 'file'),
+        readStringArgument(args, 'file'),
       );
       return textResult(
         await findFileIntentWithSearch(options.cwd, file, {
           scanLimit: readOptionalPositiveIntegerArgument(
-            options.arguments,
+            args,
             'scanLimit',
             FILE_INTENT_MAX_SCAN_LIMIT,
           ),
           matchLimit: readOptionalPositiveIntegerArgument(
-            options.arguments,
+            args,
             'matchLimit',
             FILE_INTENT_MAX_MATCH_LIMIT,
           ),
@@ -654,13 +706,15 @@ export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolR
       return textResult(await runMaintainerCheck({ cwd: options.cwd, config }));
     }
     case 'agentloop_check_gates': {
-      const strict = readBooleanArgument(options.arguments, 'strict', false);
-      const allowSoftSpots = readBooleanArgument(options.arguments, 'allowSoftSpots', false);
-      return textResult(await checkGates({ cwd: options.cwd, config, strict, allowSoftSpots }));
+      const strict = readBooleanArgument(args, 'strict', false);
+      const allowSoftSpots = readBooleanArgument(args, 'allowSoftSpots', false);
+      return textResult(
+        await checkGates({ cwd: options.cwd, config, strict, allowSoftSpots, redactPaths: true }),
+      );
     }
     case 'agentloop_artifacts': {
-      const type = readArtifactTypeArgument(options.arguments);
-      const latest = readBooleanArgument(options.arguments, 'latest', false);
+      const type = readArtifactTypeArgument(args);
+      const latest = readBooleanArgument(args, 'latest', false);
       const inventory = await getArtifactInventory({
         cwd: options.cwd,
         config,
@@ -672,14 +726,14 @@ export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolR
       return textResult(await getReviewContext({ cwd: options.cwd, config }));
     }
     case 'agentloop_start': {
-      const target = readContextTargetArgument(options.arguments);
-      const goal = readStartGoalArgument(options.arguments);
+      const target = readContextTargetArgument(args);
+      const goal = readStartGoalArgument(args);
       return textResult({
         start: await buildAgentStart({ cwd: options.cwd, config, target, goal }),
       });
     }
     case 'agentloop_context_budget': {
-      const redactPaths = readBooleanArgument(options.arguments, 'redactPaths', false);
+      const redactPaths = readBooleanArgument(args, 'redactPaths', false);
       const contextBudget = await buildContextBudgetContract({ cwd: options.cwd, config });
       return redactedTextResult({
         evidenceMap: contextBudget.evidenceMap,
@@ -694,16 +748,16 @@ export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolR
       });
     }
     case 'agentloop_context_pack': {
-      const target = readContextTargetArgument(options.arguments);
-      const goal = readContextGoalArgument(options.arguments);
-      const redactPaths = readBooleanArgument(options.arguments, 'redactPaths', false);
+      const target = readContextTargetArgument(args);
+      const goal = readContextGoalArgument(args);
+      const redactPaths = readBooleanArgument(args, 'redactPaths', false);
       return redactedTextResult({
         contextPack: await buildContextPack({ cwd: options.cwd, config, target, goal }),
       }, options.cwd, redactPaths);
     }
     case 'agentloop_context_show': {
-      const handle = readStringArgument(options.arguments, 'handle');
-      const redactPaths = readBooleanArgument(options.arguments, 'redactPaths', false);
+      const handle = readStringArgument(args, 'handle');
+      const redactPaths = readBooleanArgument(args, 'redactPaths', false);
       return textResult({
         contextHandle: await showContextHandle({
           cwd: options.cwd,
@@ -714,7 +768,7 @@ export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolR
       });
     }
     case 'agentloop_list_handoffs': {
-      const limit = readLimitArgument(options.arguments);
+      const limit = readLimitArgument(args);
       return textResult({
         handoffs: await listHandoffs(
           options.cwd,
@@ -734,6 +788,6 @@ export async function callMcpTool(options: CallMcpToolOptions): Promise<McpToolR
       return textResult(await readMarkdownArtifact(options.cwd, handoffPath, 'handoff'));
     }
     default:
-      throw new AgentLoopError(`Unknown MCP tool: ${options.name}`);
+      throw new AgentLoopError(`Unknown MCP tool: ${options.name}`, 'MCP_UNKNOWN_TOOL');
   }
 }

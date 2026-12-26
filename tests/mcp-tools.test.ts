@@ -145,6 +145,10 @@ type MaintainerCheckPayload = {
 type GatesPayload = {
   strict: boolean;
   overallStatus: string;
+  git: {
+    root: string;
+  };
+  markdown: string;
   gates: Array<{
     id: string;
     status: string;
@@ -657,6 +661,8 @@ describe('mcp tools', () => {
     expect(maintainerCheckPayload.suggestedContributorRequest).toEqual(expect.any(String));
     expect(gatesPayload.strict).toBe(true);
     expect(gatesPayload.overallStatus).toBe('fail');
+    expect(gatesPayload.git.root).toBe('[git-root]');
+    expect(JSON.stringify(gates.payload)).not.toContain(dir);
     expect(gatesPayload.gates).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'task-contract', status: 'pass' }),
@@ -1005,5 +1011,72 @@ describe('mcp tools', () => {
         arguments: { policyName: '../AGENTS.md' },
       }),
     ).rejects.toThrow('Policy not found');
+  });
+
+  test('rejects unknown arguments and non-plain-object arguments', async () => {
+    const { dir } = await createInitializedRepo();
+
+    await expect(
+      callMcpTool({
+        cwd: dir,
+        name: 'agentloop_status',
+        arguments: { extra: true },
+      }),
+    ).rejects.toMatchObject({
+      code: 'MCP_INVALID_ARGUMENTS',
+      message: 'Unknown MCP tool argument(s) for "agentloop_status": extra.',
+    });
+
+    await expect(
+      callMcpTool({
+        cwd: dir,
+        name: 'agentloop_start',
+        arguments: { redactPaths: true },
+      }),
+    ).rejects.toMatchObject({
+      code: 'MCP_INVALID_ARGUMENTS',
+      message: 'Unknown MCP tool argument(s) for "agentloop_start": redactPaths.',
+    });
+
+    await expect(
+      callMcpTool({
+        cwd: dir,
+        name: 'agentloop_list_runs',
+        arguments: { scanLimit: 10 },
+      }),
+    ).rejects.toMatchObject({
+      code: 'MCP_INVALID_ARGUMENTS',
+      message: 'Unknown MCP tool argument(s) for "agentloop_list_runs": scanLimit.',
+    });
+
+    await expect(
+      callMcpTool({
+        cwd: dir,
+        name: 'agentloop_status',
+        arguments: { toString: 'nope' },
+      }),
+    ).rejects.toMatchObject({
+      code: 'MCP_INVALID_ARGUMENTS',
+      message: 'Unknown MCP tool argument(s) for "agentloop_status": toString.',
+    });
+
+    for (const invalidArgs of [
+      null,
+      [],
+      'bad',
+      42,
+      new Date(),
+    ] as unknown as Array<Record<string, unknown>>) {
+      await expect(
+        callMcpTool({
+          cwd: dir,
+          name: 'agentloop_status',
+          arguments: invalidArgs,
+        }),
+      ).rejects.toMatchObject({
+        code: 'MCP_INVALID_ARGUMENTS',
+        message: 'MCP tool arguments must be a plain object.',
+      });
+    }
   });
 });

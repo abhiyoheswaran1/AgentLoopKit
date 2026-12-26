@@ -1,7 +1,8 @@
 import path from 'node:path';
-import { rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
 import { initializeAgentLoop } from '../src/core/init.js';
@@ -222,5 +223,171 @@ describe('mcp-server command', () => {
     expect(handoffs.payload).toEqual({ handoffs: [] });
     expect(handoff.payload).toEqual({ handoff: null });
     expect(JSON.stringify([report, shipReport, handoffs, handoff])).not.toContain('outside-secret');
+  });
+
+  test('maps tool errors to sanitized McpError codes and stays healthy over stdio', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await initializeAgentLoop({ cwd: dir });
+    await writeFile(
+      path.join(dir, '.agentloop/tasks/2026-06-10-check-mcp.md'),
+      '# Check MCP\n\n- Status: proposed\n',
+    );
+    await writeFile(
+      path.join(dir, '.agentloop/reports/2026-06-10-12-30-verification-report.md'),
+      `# Oversized Report\n\n${'x'.repeat(1_048_577)}\n`,
+    );
+
+    const transport = new StdioClientTransport({
+      command: tsxPath,
+      args: [cliPath, 'mcp-server'],
+      cwd: dir,
+      stderr: 'pipe',
+    });
+    const client = new Client({ name: 'agentloopkit-test', version: '1.0.0' });
+
+    try {
+      await client.connect(transport);
+
+      const unknownError = await client
+        .callTool({ name: 'agentloop_verify', arguments: {} })
+        .catch((error: unknown) => error);
+      expect(unknownError).toBeInstanceOf(McpError);
+      expect((unknownError as McpError).code).toBe(ErrorCode.InvalidParams);
+      expect((unknownError as McpError).message).toContain('Unknown MCP tool');
+      expect((unknownError as McpError).message).not.toContain(dir);
+
+      const badTypeError = await client
+        .callTool({ name: 'agentloop_check_gates', arguments: { strict: 'true' } })
+        .catch((error: unknown) => error);
+      expect(badTypeError).toBeInstanceOf(McpError);
+      expect((badTypeError as McpError).code).toBe(ErrorCode.InvalidParams);
+      expect((badTypeError as McpError).message).toContain(
+        'MCP tool argument "strict" must be a boolean',
+      );
+      expect((badTypeError as McpError).message).not.toContain(dir);
+
+      const extraArgError = await client
+        .callTool({ name: 'agentloop_start', arguments: { redactPaths: true } })
+        .catch((error: unknown) => error);
+      expect(extraArgError).toBeInstanceOf(McpError);
+      expect((extraArgError as McpError).code).toBe(ErrorCode.InvalidParams);
+      expect((extraArgError as McpError).message).toContain(
+        'Unknown MCP tool argument(s) for "agentloop_start": redactPaths.',
+      );
+      expect((extraArgError as McpError).message).not.toContain(dir);
+
+      const oversizedError = await client
+        .callTool({ name: 'agentloop_latest_verification_report', arguments: {} })
+        .catch((error: unknown) => error);
+      expect(oversizedError).toBeInstanceOf(McpError);
+      expect((oversizedError as McpError).code).toBe(ErrorCode.InternalError);
+      expect((oversizedError as McpError).message).toContain('[git-root]');
+      expect((oversizedError as McpError).message).not.toContain(dir);
+
+      const next = await client.callTool({ name: 'agentloop_next', arguments: {} });
+      expect(JSON.stringify(next.content)).toContain('nextAction');
+    } finally {
+      await client.close();
+    }
+  });
+
+  test('redacts missing config paths and sanitizes unexpected errors over stdio', async () => {
+    const missingDir = await makeTempDir();
+    const unexpectedDir = await makeTempDir();
+    tempDirs.push(missingDir, unexpectedDir);
+    // Make agentloop.config.json a directory so readFile throws a raw EISDIR error.
+    await mkdir(path.join(unexpectedDir, 'agentloop.config.json'));
+
+    for (const [cwd, expectGeneric] of [
+      [missingDir, false],
+      [unexpectedDir, true],
+    ] as const) {
+      const transport = new StdioClientTransport({
+        command: tsxPath,
+        args: [cliPath, 'mcp-server'],
+        cwd,
+        stderr: 'pipe',
+      });
+      const client = new Client({ name: 'agentloopkit-test', version: '1.0.0' });
+
+      try {
+        await client.connect(transport);
+        const error = await client
+          .callTool({ name: 'agentloop_status', arguments: {} })
+          .catch((err: unknown) => err);
+        expect(error).toBeInstanceOf(McpError);
+        expect((error as McpError).code).toBe(ErrorCode.InternalError);
+        expect((error as McpError).message).not.toContain(cwd);
+        if (expectGeneric) {
+          expect((error as McpError).message).toContain('AgentLoopKit MCP tool execution failed.');
+          expect((error as McpError).message).not.toContain('EISDIR');
+        } else {
+          expect((error as McpError).message).toContain('[git-root]');
+        }
+      } finally {
+        await client.close();
+      }
+    }
+  });
+
+  test('emits strictly valid JSON-RPC on stdout across sequential calls and errors', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+
+    const requests = [
+      {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: {
+          protocolVersion: '2025-03-26',
+          capabilities: {},
+          clientInfo: { name: 'agentloopkit-test', version: '1.0.0' },
+        },
+      },
+      { jsonrpc: '2.0', method: 'notifications/initialized' },
+      { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+      {
+        jsonrpc: '2.0',
+        id: 3,
+        method: 'tools/call',
+        params: { name: 'agentloop_verify', arguments: {} },
+      },
+      {
+        jsonrpc: '2.0',
+        id: 4,
+        method: 'tools/call',
+        params: { name: 'agentloop_status', arguments: {} },
+      },
+    ];
+    const stdinPayload = `${requests.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
+
+    const childEnv = { ...process.env };
+    delete childEnv.CI;
+    delete childEnv.BASEFRAME_NO_WORK_HINT;
+
+    const result = await execa(tsxPath, [cliPath, 'mcp-server'], {
+      cwd: dir,
+      env: childEnv,
+      input: stdinPayload,
+      timeout: 15_000,
+    });
+
+    expect(result.stdout).not.toContain('Using this at work?');
+    const lines = result.stdout
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    expect(lines.length).toBe(4);
+    const messages = lines.map((line) => JSON.parse(line) as { jsonrpc: string; id?: number; error?: { code: number; message: string } });
+    for (const message of messages) {
+      expect(message.jsonrpc).toBe('2.0');
+    }
+    const unknownToolResponse = messages.find((message) => message.id === 3);
+    expect(unknownToolResponse?.error?.code).toBe(ErrorCode.InvalidParams);
+    const missingConfigResponse = messages.find((message) => message.id === 4);
+    expect(missingConfigResponse?.error?.code).toBe(ErrorCode.InternalError);
+    expect(missingConfigResponse?.error?.message).not.toContain(dir);
   });
 });
