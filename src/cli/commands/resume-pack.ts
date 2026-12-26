@@ -4,6 +4,7 @@ import {
   RESUME_PACK_TARGETS,
   type ResumePackTarget,
 } from '../../core/resume-pack.js';
+import { redactJsonValue, redactLocalRoots } from '../../core/redaction.js';
 import {
   CliOptionError,
   loadWorkspaceForJsonCommand,
@@ -51,7 +52,17 @@ export function resumePackCommand() {
         target,
       });
 
-      if (options.json) console.log(JSON.stringify(result, null, 2));
-      else console.log(result.markdown);
+      if (options.json) {
+        const payload =
+          options.redactPaths === true ? redactJsonValue(result, [workspace.cwd]) : result;
+        console.log(JSON.stringify(payload, null, 2));
+        return;
+      }
+
+      const markdown =
+        options.redactPaths === true
+          ? redactLocalRoots(result.markdown, [workspace.cwd])
+          : result.markdown;
+      console.log(markdown);
     });
 }

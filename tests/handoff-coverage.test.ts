@@ -108,4 +108,56 @@ describe('dirtyCoveredByLatestHandoffRun', () => {
       await dirtyCoveredByLatestHandoffRun(cwd, changedAfter, latestRun, undefined, handoffPath),
     ).toBe(true);
   });
+
+  test('handoff markdown parses multi-backtick, space-padded paths and exact evidence groups', async () => {
+    const { dir: cwd, handoffPath } = await createHandoffCoverageFixture();
+    await writeFile(
+      handoffPath,
+      [
+        '# PR Summary',
+        '',
+        '- M ``docs/login`flow.md``',
+        '- M ` spaced.ts `',
+        '- AgentLoop evidence: `1` file(s) grouped under `.agentloop/state.json`.',
+        '',
+      ].join('\n'),
+    );
+
+    expect(
+      await dirtyCoveredByLatestHandoffRun(
+        cwd,
+        [
+          { status: 'M', path: 'docs/login`flow.md' },
+          { status: 'M', path: 'spaced.ts' },
+          { status: 'M', path: '.agentloop/state.json' },
+        ],
+        undefined,
+        undefined,
+        handoffPath,
+      ),
+    ).toBe(true);
+
+    expect(
+      await dirtyCoveredByLatestHandoffRun(
+        cwd,
+        [
+          { status: 'M', path: 'docs/login`flow.md' },
+          { status: 'M', path: 'other.ts' },
+        ],
+        undefined,
+        undefined,
+        handoffPath,
+      ),
+    ).toBe(false);
+
+    expect(
+      await dirtyCoveredByLatestHandoffRun(
+        cwd,
+        [{ status: 'M', path: '.agentloop/state.json.bak' }],
+        undefined,
+        undefined,
+        handoffPath,
+      ),
+    ).toBe(false);
+  });
 });

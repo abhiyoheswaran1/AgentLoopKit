@@ -153,4 +153,55 @@ describe('resume-pack command', () => {
       supportedTargets: ['codex', 'claude', 'cursor', 'generic', 'human'],
     });
   });
+
+  test('redacts repo root paths embedded in task title for Markdown and JSON output', async () => {
+    const dir = await createResumePackFixture();
+    const taskPath = path.join(dir, '.agentloop/tasks/2026-06-11-fix-auth-copy.md');
+    const content = `# Fix ${dir}/src/index.ts
+
+- Created date: 2026-06-11
+- Task type: bugfix
+- Status: in-progress
+
+## Problem Statement
+Auth copy is unclear.
+
+## Desired Outcome
+Users understand the auth redirect.
+
+## Likely Files or Areas
+- src/auth
+
+## Acceptance Criteria
+- Auth copy is clearer.
+
+## Verification Commands
+- npm test -- auth
+
+## Risk Notes
+- Auth-adjacent copy changed.
+
+## Rollback Notes
+Revert the copy change.
+`;
+    await writeFile(taskPath, content);
+
+    const humanResult = await execa(
+      tsxPath,
+      [cliPath, 'resume-pack', '--for', 'codex', '--redact-paths'],
+      { cwd: dir },
+    );
+    expect(humanResult.stdout).toContain('[git-root]/src/index.ts');
+    expect(humanResult.stdout).not.toContain(dir);
+
+    const jsonResult = await execa(
+      tsxPath,
+      [cliPath, 'resume-pack', '--for', 'codex', '--json', '--redact-paths'],
+      { cwd: dir },
+    );
+    const payload = JSON.parse(jsonResult.stdout);
+    expect(payload.evidenceMap.task.title).toBe('Fix [git-root]/src/index.ts');
+    expect(payload.markdown).toContain('[git-root]/src/index.ts');
+    expect(jsonResult.stdout).not.toContain(dir);
+  });
 });

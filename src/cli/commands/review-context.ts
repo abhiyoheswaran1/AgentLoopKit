@@ -1,4 +1,5 @@
 import { Command } from 'commander';
+import { redactLocalRoots } from '../../core/redaction.js';
 import { getReviewContext, renderReviewContextMarkdown } from '../../core/review-context.js';
 import { readRun } from '../../core/runs.js';
 import type { GitFileStatus } from '../../core/git.js';
@@ -38,13 +39,14 @@ export function reviewContextCommand() {
       if (options.json) {
         console.log(JSON.stringify(context, null, 2));
       } else {
+        const markdown = renderReviewContextMarkdown(context, {
+          recentRunChangedFiles: await readRecentRunChangedFiles(
+            workspace.cwd,
+            context.recentRuns,
+          ),
+        });
         console.log(
-          renderReviewContextMarkdown(context, {
-            recentRunChangedFiles: await readRecentRunChangedFiles(
-              workspace.cwd,
-              context.recentRuns,
-            ),
-          }),
+          options.redactPaths === true ? redactLocalRoots(markdown, [workspace.cwd]) : markdown,
         );
       }
     });
