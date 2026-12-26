@@ -21,8 +21,8 @@ function escapeMarkdownText(content: string) {
   return content
     .replace(/\\/g, '\\\\')
     .replace(/^(\s*)>/gm, '$1\\>')
-    .replace(/<(?=[a-zA-Z!/])/g, '\\<')
-    .replace(/([[\]()*_{}#+!|`])/g, '\\$1')
+    .replace(/<(?:(?=[A-Za-z!?/])|(?=[^>\s\n]*[:@]))/g, '\\<')
+    .replace(/([[\]()*_{}#+!|`~])/g, '\\$1')
     .replace(/^(\s*)([-=])/gm, '$1\\$2')
     .replace(/^(\s*)(\d+)\./gm, '$1$2\\.');
 }
@@ -48,6 +48,7 @@ export function escapeMarkdownProse(content: string) {
     while (search < content.length) {
       const nextTick = content.indexOf('`', search);
       if (nextTick === -1) break;
+      if (/\r?\n[ \t]*\r?\n/.test(content.slice(search, nextTick))) break;
       let nextEnd = nextTick;
       while (nextEnd < content.length && content[nextEnd] === '`') nextEnd += 1;
       if (nextEnd - nextTick === fenceLength) {
@@ -72,8 +73,9 @@ export function escapeMarkdownProse(content: string) {
 }
 
 export function fencedCodeBlock(info: string, content: string) {
+  const safeInfo = info.replace(/[`\r\n]/g, '');
   const fence = '`'.repeat(Math.max(3, longestBacktickRun(content) + 1));
-  return `${fence}${info}
+  return `${fence}${safeInfo}
 ${content}
 ${fence}`;
 }
