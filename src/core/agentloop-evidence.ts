@@ -20,6 +20,8 @@ export function agentLoopEvidenceGroup(filePath: string) {
     return '.agentflight/current/';
   }
   if (normalizedPath.startsWith('.agentflight/reports/')) return '.agentflight/reports/';
+  if (normalizedPath === '.baseframe/agent-workflow.json') return '.baseframe/agent-workflow.json';
+  if (normalizedPath.startsWith('.baseframe/evidence/')) return '.baseframe/evidence/';
   return undefined;
 }
 

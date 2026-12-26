@@ -576,6 +576,99 @@ Revert the auth callback change.
       unexplained: true,
     });
   });
+
+  test('matches glob patterns in likely and forbidden task scopes', async () => {
+    const { dir, config, taskPath } = await createEvidenceMapFixture();
+    await writeFile(
+      taskPath,
+      `# Glob scope test
+
+- Created date: 2026-06-11
+- Task type: feature
+- Status: in-progress
+
+## Likely Files or Areas
+- src/auth/**
+- tests/auth/callback.test.ts
+
+## Files or Areas Not to Touch
+- src/billing/**
+- *.env
+- src/secret?.ts
+`,
+    );
+
+    const map = await buildEvidenceMap({
+      cwd: dir,
+      config,
+      changedFiles: [
+        { status: 'M', path: 'src/auth/password-reset.ts' },
+        { status: 'M', path: 'src/auth/nested/tokens.ts' },
+        { status: 'M', path: 'tests/auth/callback.test.ts' },
+        { status: 'M', path: 'src/billing/charge.ts' },
+        { status: 'M', path: '.env' },
+        { status: 'M', path: 'src/secret1.ts' },
+        { status: 'M', path: 'src/other.ts' },
+      ],
+    });
+
+    expect(map.files.find((f) => f.path === 'src/auth/password-reset.ts')).toMatchObject({
+      coveredByTask: true,
+      forbiddenByTask: false,
+      unexplained: false,
+    });
+    expect(map.files.find((f) => f.path === 'src/auth/nested/tokens.ts')).toMatchObject({
+      coveredByTask: true,
+      forbiddenByTask: false,
+      unexplained: false,
+    });
+    expect(map.files.find((f) => f.path === 'tests/auth/callback.test.ts')).toMatchObject({
+      coveredByTask: true,
+      explanation: expect.stringMatching(/exact/i),
+    });
+    expect(map.files.find((f) => f.path === 'src/billing/charge.ts')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
+    expect(map.files.find((f) => f.path === '.env')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
+    expect(map.files.find((f) => f.path === 'src/secret1.ts')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
+    expect(map.files.find((f) => f.path === 'src/other.ts')).toMatchObject({
+      coveredByTask: false,
+      forbiddenByTask: false,
+      unexplained: true,
+    });
+  });
+
+  test('classifies .baseframe workflow and evidence files as AgentLoop evidence', async () => {
+    const { dir, config } = await createEvidenceMapFixture();
+
+    const map = await buildEvidenceMap({
+      cwd: dir,
+      config,
+      changedFiles: [
+        { status: 'M', path: '.baseframe/agent-workflow.json' },
+        { status: '??', path: '.baseframe/evidence/task-1/projscan-assessment.json' },
+        { status: '??', path: '.baseframe/evidence/task-1/agentloopkit-task.json' },
+        { status: '??', path: '.baseframe/evidence/task-1/agentflight-result.json' },
+      ],
+    });
+
+    expect(map.summary.nonEvidenceChangedFileCount).toBe(0);
+    expect(map.summary.agentLoopEvidenceChangedFileCount).toBe(4);
+    expect(map.coverage.unexplainedFileCount).toBe(0);
+    for (const file of map.files) {
+      expect(file).toMatchObject({
+        agentLoopEvidence: true,
+        unexplained: false,
+      });
+    }
+  });
 });
 
 describe('taskCoverageKind', () => {
@@ -600,6 +693,21 @@ describe('taskCoverageKind', () => {
   test('no matching pattern returns undefined', () => {
     expect(
       taskCoverageKind('src/core/foo.ts', [{ value: 'other/dir', kind: 'directory' }]),
+    ).toBeUndefined();
+  });
+
+  test('a glob pattern match returns "directory" while an exact match still takes precedence', () => {
+    expect(
+      taskCoverageKind('src/auth/password-reset.ts', [{ value: 'src/auth/**', kind: 'glob' }]),
+    ).toBe('directory');
+    expect(
+      taskCoverageKind('src/auth/password-reset.ts', [
+        { value: 'src/auth/**', kind: 'glob' },
+        { value: 'src/auth/password-reset.ts', kind: 'file' },
+      ]),
+    ).toBe('exact');
+    expect(
+      taskCoverageKind('src/billing/charge.ts', [{ value: 'src/auth/**', kind: 'glob' }]),
     ).toBeUndefined();
   });
 });

@@ -100,7 +100,8 @@ export type EvidenceMapTaskEvidenceMode = 'current-or-latest-run' | 'current-wor
 
 export type PathPattern = {
   value: string;
-  kind: 'file' | 'directory';
+  kind: 'file' | 'directory' | 'glob';
+  regex?: RegExp;
 };
 
 type RecentRunCoverage = {
@@ -175,9 +176,51 @@ function meaningfulSectionItems(markdown: string, heading: string) {
     .filter((item) => item && !/^none recorded yet\.?$/i.test(item));
 }
 
+function hasGlobMeta(value: string) {
+  return /[*?]/.test(value);
+}
+
+function compileGlobRegex(pattern: string): RegExp {
+  const collapsed = pattern.replace(/\*{2,}/g, '**').replace(/(?:\*\*\/)+/g, '**/');
+  let regex = '^';
+  let i = 0;
+  while (i < collapsed.length) {
+    const char = collapsed[i];
+    if (char === '*') {
+      if (collapsed[i + 1] === '*') {
+        if (collapsed[i + 2] === '/') {
+          regex += '(?:.*/)?';
+          i += 2;
+        } else {
+          regex += '.*';
+          i += 1;
+        }
+      } else {
+        regex += '[^/]*';
+      }
+    } else if (char === '?') {
+      regex += '[^/]';
+    } else if (/[.+^${}()|[\]\\]/.test(char)) {
+      regex += `\\${char}`;
+    } else {
+      regex += char;
+    }
+    i += 1;
+  }
+  regex += '$';
+  return new RegExp(regex);
+}
+
 function toPathPatterns(values: string[]): PathPattern[] {
   return values.map((value) => {
     const normalized = normalizePath(value).replace(/\/+$/, '');
+    if (hasGlobMeta(normalized)) {
+      return {
+        value: normalized,
+        kind: 'glob',
+        regex: compileGlobRegex(normalized),
+      };
+    }
     const basename = path.posix.basename(normalized);
     return {
       value: normalized,
@@ -190,6 +233,10 @@ function toPathPatterns(values: string[]): PathPattern[] {
 
 function pathMatchesPattern(filePath: string, pattern: PathPattern) {
   const normalizedFile = normalizePath(filePath);
+  if (pattern.kind === 'glob') {
+    const regex = pattern.regex ?? compileGlobRegex(pattern.value);
+    return regex.test(normalizedFile);
+  }
   if (pattern.kind === 'file') return normalizedFile === pattern.value;
   return normalizedFile === pattern.value || normalizedFile.startsWith(`${pattern.value}/`);
 }
@@ -205,6 +252,11 @@ export function taskCoverageKind(
   const normalizedFile = normalizePath(filePath);
   let directory: 'directory' | undefined;
   for (const pattern of patterns) {
+    if (pattern.kind === 'glob') {
+      const regex = pattern.regex ?? compileGlobRegex(pattern.value);
+      if (regex.test(normalizedFile)) directory = 'directory';
+      continue;
+    }
     if (normalizedFile === pattern.value) return 'exact';
     if (pattern.kind === 'directory' && normalizedFile.startsWith(`${pattern.value}/`)) {
       directory = 'directory';

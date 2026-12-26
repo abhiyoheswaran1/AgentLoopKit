@@ -1,8 +1,9 @@
 import path from 'node:path';
-import { mkdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
+import { buildEvidenceMap } from '../src/core/evidence-map.js';
 import { initializeAgentLoop } from '../src/core/init.js';
 import {
   createTaskFromProjScan,
@@ -1096,5 +1097,288 @@ describe('Baseframe Suite Integration v1', () => {
         }),
       ]),
     );
+  });
+
+  test('rejects symlinked .baseframe/agent-workflow.json and symlinked .baseframe pointing outside the repo', async () => {
+    const dir = await createBaseframeRepo();
+    const outsideDir = await makeTempDir();
+    tempDirs.push(outsideDir);
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    const outsideManifestPath = path.join(outsideDir, 'agent-workflow.json');
+    await writeFile(outsideManifestPath, '{"sentinel": true}\n');
+    await symlink(outsideManifestPath, path.join(dir, '.baseframe/agent-workflow.json'));
+
+    await expect(
+      createTaskFromProjScan({
+        cwd: dir,
+        config,
+        assessmentPath,
+        acceptanceCriteria: ['Reset tokens expire'],
+      }),
+    ).rejects.toMatchObject({ code: 'BASEFRAME_UNSAFE_PATH' });
+    expect(await readFile(outsideManifestPath, 'utf8')).toBe('{"sentinel": true}\n');
+    await expect(stat(path.join(dir, '.agentloop/tasks'))).rejects.toThrow();
+    await expect(stat(path.join(dir, '.agentloop/state.json'))).rejects.toThrow();
+
+    // Symlinked .baseframe directory pointing outside the repo
+    const symlinkRepoDir = await makeTempDir();
+    tempDirs.push(symlinkRepoDir);
+    await writeJson(path.join(symlinkRepoDir, 'agentloop.config.json'), config);
+    const outsideBaseframe = path.join(outsideDir, 'ext-baseframe');
+    await mkdir(path.join(outsideBaseframe, 'evidence', taskId), { recursive: true });
+    await writeJson(
+      path.join(outsideBaseframe, 'evidence', taskId, 'projscan-assessment.json'),
+      assessment,
+    );
+    await symlink(outsideBaseframe, path.join(symlinkRepoDir, '.baseframe'));
+
+    await expect(
+      createTaskFromProjScan({
+        cwd: symlinkRepoDir,
+        config,
+        assessmentPath: `.baseframe/evidence/${taskId}/projscan-assessment.json`,
+        acceptanceCriteria: ['Reset tokens expire'],
+      }),
+    ).rejects.toMatchObject({ code: 'BASEFRAME_UNSAFE_PATH' });
+    await expect(
+      stat(path.join(outsideBaseframe, 'evidence', taskId, 'agentloopkit-task.json')),
+    ).rejects.toThrow();
+  });
+
+  test('fails on corrupt .baseframe/agent-workflow.json without mutating .agentloop/ or writing agentloopkit-task.json', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    await writeFile(path.join(dir, '.baseframe/agent-workflow.json'), '{not valid json');
+
+    await expect(
+      createTaskFromProjScan({
+        cwd: dir,
+        config,
+        assessmentPath,
+        acceptanceCriteria: ['Reset tokens expire'],
+      }),
+    ).rejects.toMatchObject({
+      code: 'BASEFRAME_INVALID_WORKFLOW_MANIFEST',
+      details: { reason: 'invalid-json' },
+    });
+    await expect(stat(path.join(dir, '.agentloop/tasks'))).rejects.toThrow();
+    await expect(stat(path.join(dir, '.agentloop/state.json'))).rejects.toThrow();
+    await expect(
+      stat(path.join(dir, '.baseframe/evidence', taskId, 'agentloopkit-task.json')),
+    ).rejects.toThrow();
+  });
+
+  test('rejects task ID mismatch in existing agentloopkit-task.json before mutating .agentloop/', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+    });
+    const contractPath = path.join(dir, '.baseframe/evidence', taskId, 'agentloopkit-task.json');
+    const contract = JSON.parse(await readFile(contractPath, 'utf8'));
+
+    const secondDir = await createBaseframeRepo();
+    const secondAssessmentPath = await writeAssessment(secondDir, assessment);
+    await writeJson(
+      path.join(secondDir, '.baseframe/evidence', taskId, 'agentloopkit-task.json'),
+      { ...contract, taskId: 'other-task-id' },
+    );
+
+    await expect(
+      createTaskFromProjScan({
+        cwd: secondDir,
+        config,
+        assessmentPath: secondAssessmentPath,
+        acceptanceCriteria: ['Reset tokens expire'],
+      }),
+    ).rejects.toMatchObject({ code: 'BASEFRAME_TASK_ID_MISMATCH' });
+    await expect(stat(path.join(secondDir, '.agentloop/tasks'))).rejects.toThrow();
+    await expect(stat(path.join(secondDir, '.agentloop/state.json'))).rejects.toThrow();
+  });
+
+  test('maps Baseframe glob allowedPaths and excludedPaths correctly in buildEvidenceMap', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+
+    await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      allowedPaths: ['src/auth/**'],
+      excludedPaths: ['src/billing/**'],
+      acceptanceCriteria: ['Reset tokens expire'],
+    });
+
+    const map = await buildEvidenceMap({
+      cwd: dir,
+      config,
+      changedFiles: [
+        { status: 'M', path: 'src/auth/password-reset.ts' },
+        { status: 'M', path: 'src/billing/charge.ts' },
+      ],
+    });
+
+    expect(map.files.find((file) => file.path === 'src/auth/password-reset.ts')).toMatchObject({
+      coveredByTask: true,
+      forbiddenByTask: false,
+      unexplained: false,
+    });
+    expect(map.files.find((file) => file.path === 'src/billing/charge.ts')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
+  });
+
+  test('filters whitespace-only suggestedChecks commands and deduplicates duplicate gates', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    assessment.suggestedChecks = [
+      { command: '   ', reason: 'Blank command should be ignored.', required: true },
+      { command: 'pnpm lint', reason: 'Optional first occurrence.', required: false },
+      { command: '  pnpm lint  ', reason: 'Required duplicate occurrence.', required: true },
+      { command: 'pnpm test', reason: 'Runs tests.', required: true },
+    ];
+    const assessmentPath = await writeAssessment(dir, assessment);
+
+    const contract = await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+    });
+    expect(contract.verificationGates).toEqual([
+      {
+        id: 'VG-1',
+        command: 'pnpm lint',
+        reason: 'Optional first occurrence.',
+        required: true,
+        status: 'pending',
+      },
+      {
+        id: 'VG-2',
+        command: 'pnpm test',
+        reason: 'Runs tests.',
+        required: true,
+        status: 'pending',
+      },
+    ]);
+
+    // Also verify whitespace-only suggestedChecks are skipped when explicit verificationCommands are given.
+    const explicitContract = await createTaskFromProjScan({
+      cwd: dir,
+      config,
+      assessmentPath,
+      acceptanceCriteria: ['Reset tokens expire'],
+      verificationCommands: ['npm run typecheck'],
+    });
+    expect(explicitContract.verificationGates.map((gate) => gate.command)).toEqual([
+      'npm run typecheck',
+      'pnpm lint',
+      'pnpm test',
+    ]);
+  });
+
+  test('rejects corrupt JSON syntax across all .baseframe artifacts and rejects oversized or directory targets', async () => {
+    const dir = await createBaseframeRepo();
+    const config = createDefaultConfig({
+      name: 'demo',
+      type: 'typescript-package',
+      packageManager: 'pnpm',
+    });
+
+    // Corrupt projscan-assessment.json
+    const corruptAssessmentPath = path.join(
+      dir,
+      '.baseframe/evidence',
+      taskId,
+      'projscan-assessment.json',
+    );
+    await writeFile(corruptAssessmentPath, '{corrupt');
+    await expect(
+      createTaskFromProjScan({ cwd: dir, config, assessmentPath: corruptAssessmentPath }),
+    ).rejects.toMatchObject({
+      code: 'BASEFRAME_INVALID_PROJSCAN_ASSESSMENT',
+      details: { reason: 'invalid-json' },
+    });
+
+    // Oversized projscan-assessment.json
+    await writeFile(corruptAssessmentPath, 'x'.repeat(1_048_577));
+    await expect(
+      createTaskFromProjScan({ cwd: dir, config, assessmentPath: corruptAssessmentPath }),
+    ).rejects.toMatchObject({
+      code: 'BASEFRAME_INVALID_PROJSCAN_ASSESSMENT',
+      details: { reason: 'too-large' },
+    });
+
+    // Directory target for agent-workflow.json
+    const assessment = await readFixture<ProjScanAssessmentV1>(projscanFixturePath);
+    const assessmentPath = await writeAssessment(dir, assessment);
+    await mkdir(path.join(dir, '.baseframe/agent-workflow.json'), { recursive: true });
+    await expect(
+      createTaskFromProjScan({ cwd: dir, config, assessmentPath }),
+    ).rejects.toMatchObject({
+      code: 'BASEFRAME_INVALID_WORKFLOW_MANIFEST',
+      details: { reason: 'not-a-file' },
+    });
+
+    // Clean repo for corrupt agentloopkit-task.json and agentflight-result.json
+    const evalDir = await createBaseframeRepo();
+    const validAssessmentPath = await writeAssessment(evalDir, assessment);
+    await writeFile(
+      path.join(evalDir, '.baseframe/evidence', taskId, 'agentloopkit-task.json'),
+      '{corrupt',
+    );
+    await expect(
+      createTaskFromProjScan({ cwd: evalDir, config, assessmentPath: validAssessmentPath }),
+    ).rejects.toMatchObject({
+      code: 'BASEFRAME_INVALID_AGENTLOOPKIT_TASK',
+      details: { reason: 'invalid-json' },
+    });
+
+    const corruptResultPath = path.join(
+      evalDir,
+      '.baseframe/evidence',
+      taskId,
+      'agentflight-result.json',
+    );
+    await writeFile(corruptResultPath, '{corrupt');
+    await expect(
+      evaluateAgentFlightResult({ cwd: evalDir, taskId, resultPath: corruptResultPath }),
+    ).rejects.toMatchObject({
+      code: 'BASEFRAME_INVALID_AGENTFLIGHT_RESULT',
+      details: { reason: 'invalid-json' },
+    });
   });
 });

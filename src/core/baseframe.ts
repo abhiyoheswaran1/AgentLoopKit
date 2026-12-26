@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { AgentLoopConfig } from './config.js';
 import { AgentLoopError } from './errors.js';
@@ -448,12 +448,43 @@ function parseJsonWithSchema<T>(
   return result.data;
 }
 
+const BASEFRAME_ARTIFACT_MAX_BYTES = 1_048_576;
+
 async function readJsonFileWithSchema<T>(
   filePath: string,
   schema: z.ZodType<T>,
   code: string,
   artifactName: string,
 ) {
+  let fileStat: Awaited<ReturnType<typeof stat>>;
+  try {
+    fileStat = await stat(filePath);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    const fsCode =
+      error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
+        ? error.code
+        : undefined;
+    throw new BaseframeArtifactError(
+      `Could not read ${artifactName}: ${detail}`,
+      code,
+      { reason: fsCode === 'ENOENT' ? 'not-found' : 'read-failed' },
+    );
+  }
+  if (!fileStat.isFile()) {
+    throw new BaseframeArtifactError(
+      `Could not read ${artifactName}: expected a regular file.`,
+      code,
+      { reason: 'not-a-file' },
+    );
+  }
+  if (fileStat.size > BASEFRAME_ARTIFACT_MAX_BYTES) {
+    throw new BaseframeArtifactError(
+      `Could not read ${artifactName}: file exceeds maximum size of ${BASEFRAME_ARTIFACT_MAX_BYTES} bytes.`,
+      code,
+      { reason: 'too-large', maxBytes: BASEFRAME_ARTIFACT_MAX_BYTES, size: fileStat.size },
+    );
+  }
   let raw: string;
   try {
     raw = await readFile(filePath, 'utf8');
@@ -516,12 +547,12 @@ function verificationGates(
   explicitCommands?: string[],
 ) {
   const custom = uniqueValues(explicitCommands ?? []);
+  const gates: AgentLoopKitTaskContractV1['verificationGates'] = [];
   if (custom.length > 0) {
     const seen = new Set<string>();
-    const gates: AgentLoopKitTaskContractV1['verificationGates'] = [];
     for (const command of custom) {
       const normalized = normalizeCommand(command);
-      if (seen.has(normalized)) continue;
+      if (!normalized || seen.has(normalized)) continue;
       seen.add(normalized);
       gates.push({
         id: `VG-${gates.length + 1}`,
@@ -534,7 +565,7 @@ function verificationGates(
     for (const check of assessment.suggestedChecks) {
       const trimmed = check.command.trim();
       const normalized = normalizeCommand(trimmed);
-      if (seen.has(normalized)) continue;
+      if (!normalized || seen.has(normalized)) continue;
       seen.add(normalized);
       gates.push({
         id: `VG-${gates.length + 1}`,
@@ -547,13 +578,26 @@ function verificationGates(
     return gates;
   }
 
-  return assessment.suggestedChecks.map((check, index) => ({
-    id: `VG-${index + 1}`,
-    command: check.command.trim(),
-    reason: check.reason,
-    required: check.required,
-    status: 'pending' as const,
-  }));
+  const seen = new Map<string, number>();
+  for (const check of assessment.suggestedChecks) {
+    const trimmed = check.command.trim();
+    const normalized = normalizeCommand(trimmed);
+    if (!normalized) continue;
+    const existingIndex = seen.get(normalized);
+    if (existingIndex !== undefined) {
+      if (check.required) gates[existingIndex].required = true;
+      continue;
+    }
+    seen.set(normalized, gates.length);
+    gates.push({
+      id: `VG-${gates.length + 1}`,
+      command: trimmed,
+      reason: check.reason,
+      required: check.required,
+      status: 'pending' as const,
+    });
+  }
+  return gates;
 }
 
 function mappedRisks(assessment: ProjScanAssessmentV1): AgentLoopKitTaskContractV1['risks'] {
@@ -639,37 +683,44 @@ function nativeTaskInput(input: {
   };
 }
 
-async function readExistingContract(cwd: string, taskId: string) {
-  const contractPath = path.resolve(
-    cwd,
-    expectedEvidenceRelativePath(taskId, 'agentloopkit-task.json'),
-  );
+async function readExistingContract(contractPath: string, taskId: string) {
   if (!(await pathExists(contractPath))) return undefined;
-  return readJsonFileWithSchema(
+  const existing = await readJsonFileWithSchema(
     contractPath,
     AgentLoopKitTaskContractV1Schema,
     'BASEFRAME_INVALID_AGENTLOOPKIT_TASK',
     'AgentLoopKit task contract',
   );
+  if (existing.taskId !== taskId) {
+    throw new BaseframeArtifactError(
+      `AgentLoopKit task contract task ID "${existing.taskId}" does not match assessment task ID "${taskId}".`,
+      'BASEFRAME_TASK_ID_MISMATCH',
+      { expectedTaskId: taskId, actualTaskId: existing.taskId },
+    );
+  }
+  return existing;
+}
+
+async function readExistingWorkflowManifest(manifestPath: string) {
+  if (!(await pathExists(manifestPath))) return undefined;
+  return readJsonFileWithSchema(
+    manifestPath,
+    BaseframeAgentWorkflowV1Schema,
+    'BASEFRAME_INVALID_WORKFLOW_MANIFEST',
+    'Baseframe workflow manifest',
+  );
 }
 
 async function updateWorkflowManifest(options: {
-  cwd: string;
+  manifestPath: string;
+  existing?: BaseframeAgentWorkflowV1;
   assessment: ProjScanAssessmentV1;
   assessmentPath: string;
   taskPath: string;
   status: 'created' | 'completed' | 'failed';
   now: string;
 }) {
-  const manifestPath = path.resolve(options.cwd, '.baseframe/agent-workflow.json');
-  const existing = (await pathExists(manifestPath))
-    ? await readJsonFileWithSchema(
-        manifestPath,
-        BaseframeAgentWorkflowV1Schema,
-        'BASEFRAME_INVALID_WORKFLOW_MANIFEST',
-        'Baseframe workflow manifest',
-      )
-    : undefined;
+  const existing = options.existing;
   const sameTask = existing?.taskId === options.assessment.taskId;
   const next: BaseframeAgentWorkflowV1 = {
     schemaVersion: '1.0',
@@ -692,7 +743,7 @@ async function updateWorkflowManifest(options: {
       },
     },
   };
-  await writeJsonFileAtomic(manifestPath, next);
+  await writeJsonFileAtomic(options.manifestPath, next);
   return next;
 }
 
@@ -718,6 +769,19 @@ export async function createTaskFromProjScan(
   assertSafeRelativePaths(options.allowedPaths, 'allowed path override');
   assertSafeRelativePaths(options.excludedPaths, 'excluded path override');
 
+  const contractPath = resolveRepoFile(
+    options.cwd,
+    expectedEvidenceRelativePath(assessment.taskId, 'agentloopkit-task.json'),
+    'AgentLoopKit task contract',
+  );
+  const manifestPath = resolveRepoFile(
+    options.cwd,
+    '.baseframe/agent-workflow.json',
+    'Baseframe workflow manifest',
+  );
+  const existing = await readExistingContract(contractPath.absolutePath, assessment.taskId);
+  const existingManifest = await readExistingWorkflowManifest(manifestPath.absolutePath);
+
   const now = options.now ?? new Date().toISOString();
   const title = options.title?.trim() || assessment.intent;
   const allowedPaths = uniqueValues([
@@ -728,7 +792,6 @@ export async function createTaskFromProjScan(
   const criteria = acceptanceCriteria(options.acceptanceCriteria);
   const gates = verificationGates(assessment, options.verificationCommands);
   const status = contractStatus({ assessment, criteria });
-  const existing = await readExistingContract(options.cwd, assessment.taskId);
   const taskResult = await createTaskContractFile({
     cwd: options.cwd,
     config: options.config,
@@ -780,14 +843,10 @@ export async function createTaskFromProjScan(
     status,
     nativeTaskPath,
   };
-  const contractPath = resolveRepoFile(
-    options.cwd,
-    expectedEvidenceRelativePath(assessment.taskId, 'agentloopkit-task.json'),
-    'AgentLoopKit task contract',
-  );
   await writeJsonFileAtomic(contractPath.absolutePath, contract);
   await updateWorkflowManifest({
-    cwd: options.cwd,
+    manifestPath: manifestPath.absolutePath,
+    existing: existingManifest,
     assessment,
     assessmentPath: assessmentFile.relativePath,
     taskPath: contractPath.relativePath,
