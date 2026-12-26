@@ -2,6 +2,7 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import type { AgentLoopConfig } from './config.js';
 import { buildContextBudget } from './context-budget.js';
+import { stripFencedLines } from './criteria-coverage.js';
 import { getCurrentWorkTaskPath } from './evidence.js';
 import { analyzeContract, hardenNextAction } from './harden.js';
 import {
@@ -14,7 +15,7 @@ import {
   escapeMarkdownProse,
   singleLineInlineCode as inlineCode,
 } from './markdown-format.js';
-import { findPlaceholderTaskSections } from './task-contract.js';
+import { extractMarkdownSectionLines, findPlaceholderTaskSections } from './task-contract.js';
 import {
   buildTokenReceipt,
   renderTokenReceiptMarkdown,
@@ -90,6 +91,13 @@ function verificationMessage(map: EvidenceMap) {
   return 'Verification evidence exists, but AgentLoopKit could not classify its status.';
 }
 
+const EMPTY_ACCEPTANCE_MARKERS = new Set([
+  '',
+  'none recorded yet.',
+  'none.',
+  'add acceptance criteria before implementation starts.',
+]);
+
 function acceptanceGate(input: {
   taskPath?: string;
   taskMarkdown?: string;
@@ -109,6 +117,20 @@ function acceptanceGate(input: {
       'Acceptance criteria',
       'fail',
       'Acceptance Criteria still contains placeholder text.',
+      input.taskPath,
+    );
+  }
+  const criteria = stripFencedLines(
+    extractMarkdownSectionLines(input.taskMarkdown, 'Acceptance Criteria'),
+  )
+    .map((line) => line.replace(/^-\s*/, '').trim())
+    .filter((line) => !EMPTY_ACCEPTANCE_MARKERS.has(line.toLowerCase()));
+  if (criteria.length === 0) {
+    return gate(
+      'acceptance-criteria',
+      'Acceptance criteria',
+      'fail',
+      'Acceptance Criteria has no meaningful entries.',
       input.taskPath,
     );
   }

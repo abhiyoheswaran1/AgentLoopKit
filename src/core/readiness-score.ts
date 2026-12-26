@@ -130,7 +130,13 @@ function riskSensitiveFiles(changedFiles: GitFileStatus[]) {
   return changedFiles
     .map((file) => file.path.replace(/\\/g, '/'))
     .filter((filePath) => {
-      if (/^tests?\//.test(filePath) || /(^|\/)__tests__\//.test(filePath)) return false;
+      if (isAgentLoopEvidenceFile(filePath)) return false;
+      if (
+        /(^|\/)(tests?|__tests__)\//.test(filePath) ||
+        /\.(test|spec)\.[cm]?[jt]sx?$/.test(filePath)
+      ) {
+        return false;
+      }
       return (
         /(^|\/)(migrations?|migration)(\/|\.|-|_|$)/.test(filePath) ||
         /(^|\/)(auth|security|billing|deploy|deployment)(\/|\.|-|_|$)/.test(filePath) ||

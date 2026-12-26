@@ -20,6 +20,7 @@ async function createReadyFixture(
     verification?: 'pass' | 'fail' | 'missing';
     acceptancePlaceholder?: boolean;
     acceptanceCriterion?: string;
+    acceptanceSection?: string | null;
     changedFile?: string;
     forbiddenFile?: string;
   } = {},
@@ -47,6 +48,16 @@ async function createReadyFixture(
 
   const taskPath = path.join(dir, '.agentloop/tasks/2026-06-27-fix-auth-copy.md');
   const forbiddenFile = options.forbiddenFile ?? 'src/billing';
+  const acceptanceBlock =
+    options.acceptanceSection === null
+      ? ''
+      : options.acceptanceSection !== undefined
+        ? `\n## Acceptance Criteria\n${options.acceptanceSection}\n`
+        : `\n## Acceptance Criteria\n- ${
+            options.acceptancePlaceholder
+              ? 'Add acceptance criteria before implementation starts.'
+              : options.acceptanceCriterion ?? 'Auth copy is clearer.'
+          }\n`;
   await writeFile(
     taskPath,
     `# Fix auth copy
@@ -66,14 +77,7 @@ Users understand the auth redirect.
 
 ## Files or Areas Not to Touch
 - ${forbiddenFile}
-
-## Acceptance Criteria
-- ${
-      options.acceptancePlaceholder
-        ? 'Add acceptance criteria before implementation starts.'
-        : options.acceptanceCriterion ?? 'Auth copy is clearer.'
-    }
-
+${acceptanceBlock}
 ## Verification Commands
 - npm test -- auth
 
@@ -115,6 +119,7 @@ Revert the copy change.
   await git(dir, ['commit', '-m', 'Initial state']);
 
   const changedFile = options.changedFile ?? 'src/auth/copy.ts';
+  await mkdir(path.dirname(path.join(dir, changedFile)), { recursive: true });
   await writeFile(path.join(dir, changedFile), 'export const copy = "new";\n');
 
   return dir;
@@ -211,6 +216,59 @@ describe('ready command', () => {
       ]),
     );
     expect(payload.nextAction.command).toBe('agentloop task doctor');
+  });
+
+  test.each([
+    ['omitted', null],
+    ['blank', ''],
+    ['none recorded yet', '- None recorded yet.'],
+    ['none', '- None.'],
+    ['fenced snippet only', '```md\n- something\n```'],
+  ])('blocks readiness when acceptance criteria section is %s', async (_label, section) => {
+    const dir = await createReadyFixture({ acceptanceSection: section });
+
+    const result = await execa(tsxPath, [cliPath, 'ready', '--json'], { cwd: dir });
+    const payload = JSON.parse(result.stdout);
+
+    expect(payload.status).toBe('blocked');
+    expect(payload.gates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'acceptance-criteria',
+          status: 'fail',
+          message: expect.stringContaining('Acceptance Criteria'),
+        }),
+      ]),
+    );
+    expect(payload.nextAction.command).toBe('agentloop task doctor');
+  });
+
+  test('blocks readiness when changed files match glob or unlisted dot-directory forbidden patterns', async () => {
+    const globDir = await createReadyFixture({
+      acceptanceCriterion: '`npm test -- auth` passes with the new auth copy.',
+      forbiddenFile: 'src/billing/*',
+      changedFile: 'src/billing/price.ts',
+    });
+    const lockDir = await createReadyFixture({
+      acceptanceCriterion: '`npm test -- auth` passes with the new auth copy.',
+      forbiddenFile: '*.lock',
+      changedFile: 'yarn.lock',
+    });
+    const dotDir = await createReadyFixture({
+      acceptanceCriterion: '`npm test -- auth` passes with the new auth copy.',
+      forbiddenFile: '.husky',
+      changedFile: '.husky/pre-commit',
+    });
+
+    for (const dir of [globDir, lockDir, dotDir]) {
+      const payload = JSON.parse(
+        (await execa(tsxPath, [cliPath, 'ready', '--json'], { cwd: dir })).stdout,
+      );
+      expect(payload.status).toBe('blocked');
+      expect(payload.gates).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: 'forbidden-files', status: 'fail' })]),
+      );
+    }
   });
 
   test('blocks readiness for missing, failed, and stale verification gates', async () => {

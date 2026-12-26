@@ -237,8 +237,10 @@ function pathMatchesPattern(filePath: string, pattern: PathPattern) {
     const regex = pattern.regex ?? compileGlobRegex(pattern.value);
     return regex.test(normalizedFile);
   }
-  if (pattern.kind === 'file') return normalizedFile === pattern.value;
-  return normalizedFile === pattern.value || normalizedFile.startsWith(`${pattern.value}/`);
+  return (
+    normalizedFile === pattern.value ||
+    (Boolean(pattern.value) && normalizedFile.startsWith(`${pattern.value}/`))
+  );
 }
 
 function pathMatchesAny(filePath: string, patterns: PathPattern[]) {
@@ -258,7 +260,7 @@ export function taskCoverageKind(
       continue;
     }
     if (normalizedFile === pattern.value) return 'exact';
-    if (pattern.kind === 'directory' && normalizedFile.startsWith(`${pattern.value}/`)) {
+    if (Boolean(pattern.value) && normalizedFile.startsWith(`${pattern.value}/`)) {
       directory = 'directory';
     }
   }

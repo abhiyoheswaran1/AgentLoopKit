@@ -645,6 +645,51 @@ Revert the auth callback change.
     });
   });
 
+  test('matches unlisted dot-directories without trailing slashes in likely and forbidden scopes', async () => {
+    const { dir, config, taskPath } = await createEvidenceMapFixture();
+    await writeFile(
+      taskPath,
+      `# Dot directory scope test
+
+- Created date: 2026-06-11
+- Task type: feature
+- Status: in-progress
+
+## Likely Files or Areas
+- .devcontainer
+
+## Files or Areas Not to Touch
+- .husky
+- .circleci
+`,
+    );
+
+    const map = await buildEvidenceMap({
+      cwd: dir,
+      config,
+      changedFiles: [
+        { status: 'M', path: '.devcontainer/devcontainer.json' },
+        { status: 'M', path: '.husky/pre-commit' },
+        { status: 'M', path: '.circleci/config.yml' },
+      ],
+    });
+
+    expect(map.files.find((f) => f.path === '.devcontainer/devcontainer.json')).toMatchObject({
+      coveredByTask: true,
+      forbiddenByTask: false,
+      unexplained: false,
+      explanation: expect.stringMatching(/directory/i),
+    });
+    expect(map.files.find((f) => f.path === '.husky/pre-commit')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
+    expect(map.files.find((f) => f.path === '.circleci/config.yml')).toMatchObject({
+      forbiddenByTask: true,
+      unexplained: true,
+    });
+  });
+
   test('classifies .baseframe workflow and evidence files as AgentLoop evidence', async () => {
     const { dir, config } = await createEvidenceMapFixture();
 
@@ -709,5 +754,14 @@ describe('taskCoverageKind', () => {
     expect(
       taskCoverageKind('src/billing/charge.ts', [{ value: 'src/auth/**', kind: 'glob' }]),
     ).toBeUndefined();
+  });
+
+  test('matches nested paths under unlisted dot-directory entries as directory coverage', () => {
+    expect(
+      taskCoverageKind('.husky/pre-commit', [{ value: '.husky', kind: 'file' }]),
+    ).toBe('directory');
+    expect(
+      taskCoverageKind('.husky', [{ value: '.husky', kind: 'file' }]),
+    ).toBe('exact');
   });
 });
