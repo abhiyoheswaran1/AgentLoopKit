@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { mkdir, realpath, writeFile } from 'node:fs/promises';
+import { mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
@@ -619,5 +619,24 @@ describe('maintainer-check command', () => {
         expect.objectContaining({ id: 'handoff-summary', status: 'pass' }),
       ]),
     );
+  });
+
+  test('prints a JSON error envelope when .agentloop/runs resolves outside the repo', async () => {
+    const dir = await createReviewableFixture({ dirtySourceFile: false });
+    const outsideDir = await makeTempDir();
+    tempDirs.push(outsideDir);
+    await rm(path.join(dir, '.agentloop/runs'), { recursive: true, force: true });
+    await symlink(outsideDir, path.join(dir, '.agentloop/runs'), 'dir');
+
+    const result = await execa(tsxPath, [cliPath, 'maintainer-check', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout).error).toMatchObject({
+      code: 'RUN_PATH_INVALID',
+    });
   });
 });

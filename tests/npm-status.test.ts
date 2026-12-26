@@ -1,7 +1,8 @@
 import path from 'node:path';
-import { readFile, writeFile } from 'node:fs/promises';
+import { chmod, readFile, symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { npmStatusCommand } from '../src/cli/commands/npm-status.js';
 import { inlineCode } from '../src/core/markdown-format.js';
 import { checkNpmStatus, parseNpmViewJson } from '../src/core/npm-status.js';
 import { makeTempDir, removeTempDir, writeJson } from './helpers.js';
@@ -361,5 +362,110 @@ describe('npm status', () => {
     expect(result.exitCode).toBe(1);
     expect(result.stdout).toBe('');
     expect(result.stderr).toContain('agentloop: Timeout must be a positive integer.');
+  });
+
+  test('CLI prints invalid package name errors as JSON envelopes', async () => {
+    const dir = await createPackageFixture();
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'npm-status', '--package-name', 'Invalid Name', '--json'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    const json = JSON.parse(result.stdout);
+    expect(json.error).toMatchObject({
+      code: 'NPM_PACKAGE_NAME_INVALID',
+      message: expect.stringContaining('Invalid npm package name'),
+    });
+  });
+
+  test('CLI --agentloopkit falls back cleanly when local package.json is malformed', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await writeFile(path.join(dir, 'package.json'), '{not valid json');
+    const agentloopkitVersion = await readAgentLoopKitVersion();
+    const registryPath = path.join(dir, 'npm-view.json');
+    await writeFile(
+      registryPath,
+      JSON.stringify({ version: agentloopkitVersion, versions: [agentloopkitVersion] }),
+    );
+
+    const prevCwd = process.cwd();
+    const prevExitCode = process.exitCode;
+    const logs: string[] = [];
+    const logSpy = vi.spyOn(console, 'log').mockImplementation((...args) => {
+      logs.push(args.join(' '));
+    });
+    try {
+      process.chdir(dir);
+      process.exitCode = undefined;
+      await npmStatusCommand().parseAsync([
+        'node',
+        'npm-status',
+        '--agentloopkit',
+        '--registry-json',
+        registryPath,
+        '--json',
+      ]);
+      expect(process.exitCode).toBeUndefined();
+    } finally {
+      logSpy.mockRestore();
+      process.chdir(prevCwd);
+      process.exitCode = prevExitCode;
+    }
+
+    const json = JSON.parse(logs.join('\n'));
+    expect(json.status).toBe('current');
+    expect(json.packageName).toBe('agentloopkit');
+    expect(json.localVersion).toBe(agentloopkitVersion);
+  });
+
+  test('reports a clear timeout error message when npm view times out', async () => {
+    const dir = await createPackageFixture();
+    const binDir = await makeTempDir();
+    tempDirs.push(binDir);
+    const fakeNpm = path.join(binDir, 'npm');
+    await writeFile(fakeNpm, '#!/bin/sh\nsleep 5\n');
+    await chmod(fakeNpm, 0o755);
+
+    const result = await execa(tsxPath, [cliPath, 'npm-status', '--timeout-ms', '100', '--json'], {
+      cwd: dir,
+      env: { ...process.env, PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ''}` },
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(0);
+    const json = JSON.parse(result.stdout);
+    expect(json.status).toBe('unknown');
+    expect(json.source.error).toContain('npm view timed out after 100ms');
+  });
+
+  test('CLI refuses symlinks targeting env files as captured registry JSON', async () => {
+    const dir = await createPackageFixture();
+    const envPath = path.join(dir, '.env');
+    const linkPath = path.join(dir, 'registry-capture.json');
+    await writeFile(envPath, 'NPM_TOKEN=do-not-read\n');
+    await symlink(envPath, linkPath);
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'npm-status', '--registry-json', linkPath, '--json'],
+      { cwd: dir, reject: false },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(result.stdout).not.toContain('do-not-read');
+    expect(JSON.parse(result.stdout)).toEqual({
+      error: {
+        code: 'NPM_STATUS_REGISTRY_JSON_INVALID',
+        message: `Captured npm registry JSON file must not be an env file: ${linkPath}`,
+        registryJson: linkPath,
+        reason: 'env-file',
+      },
+    });
   });
 });

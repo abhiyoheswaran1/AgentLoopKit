@@ -134,7 +134,10 @@ async function readChangelogSection(cwd: string, version: string) {
   if (!(await pathExists(changelogPath))) return '';
   const changelog = await readFile(changelogPath, 'utf8');
   const escapedVersion = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const heading = new RegExp(`^##\\s+\\[?${escapedVersion}\\]?\\s*$`, 'im');
+  const heading = new RegExp(
+    `^##[ \\t]+\\[?v?${escapedVersion}\\]?(?:[ \\t]+[-—–(][^\\r\\n]*)?[ \\t\\r]*$`,
+    'im',
+  );
   const match = heading.exec(changelog);
   if (!match || match.index === undefined) return '';
   const sectionStart = match.index + match[0].length;
@@ -358,29 +361,44 @@ export async function generateReleaseNotes(options: {
   const packageMetadata = await readPackageMetadata(options.cwd);
   const version = options.version ?? packageMetadata.version;
   const to = validateGitRef('--to', options.to ?? 'HEAD');
-  const discoveredFrom = options.from ?? (await findPreviousTag(options.cwd, version));
+  const toExists = await gitRefExists(options.cwd, to);
+  if (options.to !== undefined && !toExists) {
+    throw new AgentLoopError(`Git ref "${to}" was not found.`, 'GIT_REF_NOT_FOUND');
+  }
+  const discoveredFrom = toExists
+    ? (options.from ?? (await findPreviousTag(options.cwd, version)))
+    : options.from;
   const requestedFrom = discoveredFrom ? validateGitRef('--from', discoveredFrom) : undefined;
   const from =
-    requestedFrom && (await gitRefExists(options.cwd, requestedFrom)) ? requestedFrom : undefined;
-  const fallbackReason = requestedFrom
-    ? from
-      ? undefined
-      : `Git ref "${requestedFrom}" was not found; using available local context.`
-    : 'No previous version tag was found; using available local context.';
+    toExists && requestedFrom && (await gitRefExists(options.cwd, requestedFrom))
+      ? requestedFrom
+      : undefined;
+  const fallbackReason = !toExists
+    ? `Git ref "${to}" was not found; using available local context.`
+    : requestedFrom
+      ? from
+        ? undefined
+        : `Git ref "${requestedFrom}" was not found; using available local context.`
+      : 'No previous version tag was found; using available local context.';
   const gitRange = {
     from,
     to,
-    label: from
-      ? `${from}..${to}`
-      : requestedFrom
-        ? `${to} (missing from: ${requestedFrom})`
-        : `${to} (no previous tag)`,
+    label: !toExists
+      ? `${to} (unborn or missing)`
+      : from
+        ? `${from}..${to}`
+        : requestedFrom
+          ? `${to} (missing from: ${requestedFrom})`
+          : `${to} (no previous tag)`,
     fallbackReason,
   };
-  const commitArgs = from
-    ? ['log', '--pretty=format:%s', '--end-of-options', `${from}..${to}`]
-    : ['log', '--pretty=format:%s', '-n', '10', '--end-of-options', to];
-  const diffArgs = from ? ['diff', '--name-status', '--end-of-options', `${from}..${to}`] : [];
+  const commitArgs = !toExists
+    ? []
+    : from
+      ? ['log', '--pretty=format:%s', '--end-of-options', `${from}..${to}`]
+      : ['log', '--pretty=format:%s', '-n', '10', '--end-of-options', to];
+  const diffArgs =
+    toExists && from ? ['diff', '--name-status', '--end-of-options', `${from}..${to}`] : [];
   const reportsDir = path.join(options.cwd, options.config.paths.reportsDir);
   const taskPath = (await getActiveTaskPath(options)) ?? (await getFallbackTaskPath(options));
   const verificationPath = await latestMarkdownFile(reportsDir, {
@@ -404,7 +422,7 @@ export async function generateReleaseNotes(options: {
   ] = await Promise.all([
     getGitBranch(options.cwd),
     getGitCommit(options.cwd),
-    gitLines(options.cwd, commitArgs),
+    commitArgs.length ? gitLines(options.cwd, commitArgs) : Promise.resolve([]),
     diffArgs.length ? gitLines(options.cwd, diffArgs) : Promise.resolve([]),
     gitLines(options.cwd, ['status', '--short']),
     readChangelogSection(options.cwd, version),
