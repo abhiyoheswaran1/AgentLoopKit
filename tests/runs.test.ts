@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { access, chmod, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { access, chmod, mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
@@ -11,6 +11,7 @@ import {
   listRuns,
   readRun,
   readRunChangedFiles,
+  writeShipRun,
   writeVerificationRun,
 } from '../src/core/runs.js';
 import { setActiveTask } from '../src/core/task-state.js';
@@ -1506,5 +1507,38 @@ describe('run ledger commands', () => {
     await expect(readRunChangedFiles(dir, '2026-06-12-00-00-changed-files')).rejects.toMatchObject({
       code: 'RUN_FILE_TOO_LARGE',
     });
+  });
+
+  test('cleans up staged run directory when writeShipRun fails partway through', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    const unreadableHandoffDir = path.join(dir, '.agentloop/handoffs/is-a-directory.md');
+    await mkdir(unreadableHandoffDir, { recursive: true });
+
+    await expect(
+      writeShipRun({
+        cwd: dir,
+        timestamp: '2026-06-12-00-00',
+        task: null,
+        shipReportPath: path.join(dir, '.agentloop/reports/ship-report.md'),
+        handoffPath: unreadableHandoffDir,
+        score: {
+          totalScore: 80,
+          verdict: 'ready',
+          categories: [],
+          strengths: [],
+          risks: [],
+          recommendations: [],
+        } as unknown as Parameters<typeof writeShipRun>[0]['score'],
+        changedFiles: [{ status: 'M', path: 'src/auth/callback.ts' }],
+        diffStat: '1 file changed\n',
+        shipMarkdown: '# Ship Report\n',
+      }),
+    ).rejects.toThrow();
+
+    const runsDir = path.join(dir, '.agentloop/runs');
+    const entries = await readdir(runsDir).catch(() => []);
+    expect(entries).toEqual([]);
+    await expect(listRuns(dir)).resolves.toEqual([]);
   });
 });

@@ -189,6 +189,7 @@ export type LoopStatusResult = {
 const LOOP_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const DEFAULT_MAX_TOKENS = 50_000;
 const DEFAULT_MAX_ITERATIONS = 5;
+const STUCK_LOOP_CONSECUTIVE_PASSES = 2;
 const DEFAULT_LOOP_LIKELY_FILES = [
   '.agentloop',
   'src',
@@ -564,6 +565,95 @@ function stopConditions(maxIterations: number, maxEstimatedTokens: number) {
   ];
 }
 
+function normalizeChangedFiles(files: string[] | undefined) {
+  return [...new Set(files ?? [])].sort().join('\0');
+}
+
+function iterationProgressSignature(input: {
+  readinessStatus: ReadyStatus;
+  nextAction: string;
+  runner?: Pick<LoopRunnerExecution, 'status' | 'changedFilesAfter'>;
+}) {
+  return JSON.stringify({
+    readinessStatus: input.readinessStatus,
+    nextAction: input.nextAction,
+    runnerStatus: input.runner?.status ?? null,
+    changedFilesAfter: normalizeChangedFiles(input.runner?.changedFilesAfter),
+  });
+}
+
+function trailingConsecutiveContinueIterations(loop: AgentLoopLoopContractV1) {
+  const trailing: LoopIteration[] = [];
+  for (let i = loop.iterations.length - 1; i >= 0; i -= 1) {
+    const iteration = loop.iterations[i];
+    if (iteration.decision !== 'continue') break;
+    trailing.push(iteration);
+  }
+  return trailing;
+}
+
+function countMatchingTrailingContinueIterations(
+  loop: AgentLoopLoopContractV1,
+  signature: string,
+) {
+  let matches = 0;
+  for (const iteration of trailingConsecutiveContinueIterations(loop)) {
+    const priorSignature = iterationProgressSignature({
+      readinessStatus: iteration.readinessStatus,
+      nextAction: iteration.nextAction,
+      runner: iteration.runner,
+    });
+    if (priorSignature !== signature) break;
+    matches += 1;
+  }
+  return matches;
+}
+
+function scorecardHasNoProgress(
+  loop: AgentLoopLoopContractV1,
+  ready: Awaited<ReturnType<typeof evaluateReady>>,
+) {
+  const trailing = trailingConsecutiveContinueIterations(loop);
+  if (trailing.length < STUCK_LOOP_CONSECUTIVE_PASSES) return false;
+  const latest = trailing[0];
+  if (latest.readinessStatus !== ready.status || latest.nextAction !== ready.nextAction.command) {
+    return false;
+  }
+  const latestSignature = iterationProgressSignature({
+    readinessStatus: latest.readinessStatus,
+    nextAction: latest.nextAction,
+    runner: latest.runner,
+  });
+  return countMatchingTrailingContinueIterations(loop, latestSignature) >= STUCK_LOOP_CONSECUTIVE_PASSES;
+}
+
+function assertLoopCanProceed(loop: AgentLoopLoopContractV1, verb: 'recording' | 'running') {
+  if (loop.status === 'complete' || loop.status === 'stopped') {
+    throw new AgentLoopError(
+      `Loop ${loop.id} is ${loop.status}; create a new loop or inspect the report.`,
+      'LOOP_TERMINAL',
+    );
+  }
+  if (loop.status === 'blocked') {
+    throw new AgentLoopError(
+      `Loop ${loop.id} is blocked; inspect the loop report before ${verb} another iteration.`,
+      'LOOP_BLOCKED',
+    );
+  }
+  if (loop.iterations.length >= loop.budget.maxIterations) {
+    throw new AgentLoopError(
+      `Loop ${loop.id} has exhausted its iteration budget (${loop.iterations.length}/${loop.budget.maxIterations}); create a new loop or inspect the report.`,
+      'LOOP_TERMINAL',
+    );
+  }
+  if (loop.budget.usedEstimatedTokens >= loop.budget.maxEstimatedTokens) {
+    throw new AgentLoopError(
+      `Loop ${loop.id} has exhausted its estimated token budget (${loop.budget.usedEstimatedTokens}/${loop.budget.maxEstimatedTokens}); create a new loop or inspect the report.`,
+      'LOOP_TERMINAL',
+    );
+  }
+}
+
 function scorecardReasons(input: {
   loop: AgentLoopLoopContractV1;
   ready: Awaited<ReturnType<typeof evaluateReady>>;
@@ -592,6 +682,13 @@ function scorecardReasons(input: {
       code: 'loop-blocked',
       severity: 'blocking',
       message: input.loop.stopReason ?? 'The loop is blocked and needs inspection.',
+    });
+  }
+  if (input.loop.status === 'active' && scorecardHasNoProgress(input.loop, input.ready)) {
+    reasons.push({
+      code: 'loop-no-progress',
+      severity: 'blocking',
+      message: 'No progress across consecutive iterations.',
     });
   }
   if (remainingIterations <= 0) {
@@ -673,11 +770,7 @@ function scorecardDecision(input: {
   if (input.reasons.some((reason) => reason.code === 'token-budget-exhausted')) {
     return 'stop' satisfies LoopScorecardDecision;
   }
-  if (
-    input.reasons.some(
-      (reason) => reason.severity === 'blocking' && reason.code !== 'ready-verification',
-    )
-  ) {
+  if (input.reasons.some((reason) => reason.severity === 'blocking')) {
     return 'ask-human' satisfies LoopScorecardDecision;
   }
   return 'continue' satisfies LoopScorecardDecision;
@@ -953,6 +1046,7 @@ function decideIteration(input: {
   nextIndex: number;
   usedTokensAfterTick: number;
   loop: AgentLoopLoopContractV1;
+  runner?: LoopRunnerExecution;
 }): { decision: LoopDecision; status: LoopStatus; stopReason?: string } {
   if (input.ready.status === 'ready') {
     return {
@@ -966,6 +1060,21 @@ function decideIteration(input: {
       decision: 'ask-human',
       status: 'blocked',
       stopReason: 'readiness gates need human review',
+    };
+  }
+  const currentSignature = iterationProgressSignature({
+    readinessStatus: input.ready.status,
+    nextAction: input.ready.nextAction.command,
+    runner: input.runner,
+  });
+  if (
+    countMatchingTrailingContinueIterations(input.loop, currentSignature) + 1 >=
+    STUCK_LOOP_CONSECUTIVE_PASSES
+  ) {
+    return {
+      decision: 'ask-human',
+      status: 'blocked',
+      stopReason: 'no progress across consecutive iterations',
     };
   }
   if (input.nextIndex >= input.loop.budget.maxIterations) {
@@ -1011,18 +1120,7 @@ export async function tickLoop(options: {
 }): Promise<LoopTickResult> {
   const id = await resolveLoopId(options);
   const loop = await readLoop({ cwd: options.cwd, config: options.config, id });
-  if (loop.status === 'complete' || loop.status === 'stopped') {
-    throw new AgentLoopError(
-      `Loop ${loop.id} is ${loop.status}; create a new loop or inspect the report.`,
-      'LOOP_TERMINAL',
-    );
-  }
-  if (loop.status === 'blocked') {
-    throw new AgentLoopError(
-      `Loop ${loop.id} is blocked; inspect the loop report before recording another iteration.`,
-      'LOOP_BLOCKED',
-    );
-  }
+  assertLoopCanProceed(loop, 'recording');
   const [ready, contextPack] = await Promise.all([
     evaluateReady({ cwd: options.cwd, config: options.config }),
     buildContextPack({
@@ -1098,18 +1196,7 @@ export async function runLoop(options: {
 }): Promise<LoopRunResult> {
   const id = await resolveLoopId(options);
   const loop = await readLoop({ cwd: options.cwd, config: options.config, id });
-  if (loop.status === 'complete' || loop.status === 'stopped') {
-    throw new AgentLoopError(
-      `Loop ${loop.id} is ${loop.status}; create a new loop or inspect the report.`,
-      'LOOP_TERMINAL',
-    );
-  }
-  if (loop.status === 'blocked') {
-    throw new AgentLoopError(
-      `Loop ${loop.id} is blocked; inspect the loop report before running another iteration.`,
-      'LOOP_BLOCKED',
-    );
-  }
+  assertLoopCanProceed(loop, 'running');
   if (!loop.runner) {
     throw new AgentLoopError(
       'Loop run requires a runner configured during loop create.',
@@ -1161,6 +1248,7 @@ export async function runLoop(options: {
           nextIndex,
           usedTokensAfterTick,
           loop,
+          runner,
         })
       : {
           decision: 'ask-human' as const,
