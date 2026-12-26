@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { mkdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { afterEach, describe, expect, test } from 'vitest';
 import { makeTempDir, removeTempDir } from './helpers.js';
 import { OutputPathError, resolveOutputArtifactPath } from '../src/core/artifact-paths.js';
 import {
+  isInsidePath,
+  normalizeExistingAncestor,
   resolvesInsidePath,
   writeFileIfMissing,
   writeTextFile,
@@ -168,5 +170,72 @@ describe('safety scanning', () => {
       code: 'SYMLINK_WRITE_REFUSED',
     });
     expect(existsSync(outsideTarget)).toBe(false);
+  });
+
+  test('writeFileIfMissing creates once, preserves existing files, and refuses live symlinks', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+
+    const target = path.join(dir, 'nested', 'state.json');
+    const results = await Promise.all([
+      writeFileIfMissing(target, '{"writer":1}'),
+      writeFileIfMissing(target, '{"writer":2}'),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    expect(results.filter((created) => !created)).toHaveLength(1);
+    const winningContent = await readFile(target, 'utf8');
+    expect(['{"writer":1}', '{"writer":2}']).toContain(winningContent);
+
+    await expect(writeFileIfMissing(target, '{"writer":3}')).resolves.toBe(false);
+    await expect(readFile(target, 'utf8')).resolves.toBe(winningContent);
+
+    const realTarget = path.join(dir, 'real.txt');
+    await writeFile(realTarget, 'original');
+    const liveLink = path.join(dir, 'link.txt');
+    await symlink(realTarget, liveLink);
+
+    await expect(writeFileIfMissing(liveLink, 'overwritten')).rejects.toMatchObject({
+      code: 'SYMLINK_WRITE_REFUSED',
+    });
+    await expect(readFile(realTarget, 'utf8')).resolves.toBe('original');
+  });
+
+  test('writeTextFile replaces content atomically without leftover temp files or following symlinks', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+
+    const target = path.join(dir, 'state.json');
+    await writeTextFile(target, 'first');
+    await expect(readFile(target, 'utf8')).resolves.toBe('first');
+
+    await writeTextFile(target, 'second-updated');
+    await expect(readFile(target, 'utf8')).resolves.toBe('second-updated');
+    await expect(readdir(dir)).resolves.toEqual(['state.json']);
+
+    const realTarget = path.join(dir, 'outside.txt');
+    await writeFile(realTarget, 'intact');
+    const linkPath = path.join(dir, 'symlink.txt');
+    await symlink(realTarget, linkPath);
+
+    await expect(writeTextFile(linkPath, 'pwned')).rejects.toMatchObject({
+      code: 'SYMLINK_WRITE_REFUSED',
+    });
+    await expect(readFile(realTarget, 'utf8')).resolves.toBe('intact');
+    expect((await readdir(dir)).filter((name) => name.endsWith('.tmp'))).toEqual([]);
+  });
+
+  test('handles double-dot-prefixed filenames and rejects NUL bytes in path containment checks', async () => {
+    const repoDir = await makeTempDir();
+    tempDirs.push(repoDir);
+
+    expect(isInsidePath('/repo', '/repo/..notes.md')).toBe(true);
+    expect(isInsidePath('/repo', '/repo/..dir/file.ts')).toBe(true);
+    expect(isInsidePath('/repo', '/repo/..')).toBe(false);
+    expect(isInsidePath('/repo', '/repo/../other')).toBe(false);
+
+    expect(resolvesInsidePath(repoDir, path.join(repoDir, '..notes.md'))).toBe(true);
+    expect(resolvesInsidePath('/repo', '/repo/..notes.md')).toBe(true);
+    expect(resolvesInsidePath('/repo', '/repo/file\0.md')).toBe(false);
+    expect(() => normalizeExistingAncestor('/repo/file\0.md')).toThrow(/NUL byte/);
   });
 });

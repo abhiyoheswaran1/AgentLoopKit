@@ -212,6 +212,30 @@ describe('parseGitStatus', () => {
     ]);
   });
 
+  test('does not split on an arrow embedded inside a quoted new name or both sides', async () => {
+    const status = [
+      'R  old.txt -> "new -> weird.txt"',
+      'R  "old -> 1.txt" -> "new -> 2.txt"',
+      'R  "old \\" -> \\" 1.txt" -> "new -> 2.txt"',
+    ].join('\n');
+
+    await expect(parseGitStatus(status)).resolves.toEqual([
+      { status: 'R', path: 'new -> weird.txt' },
+      { status: 'R', path: 'new -> 2.txt' },
+      { status: 'R', path: 'new -> 2.txt' },
+    ]);
+  });
+
+  test('handles CRLF line endings and preserves leading/trailing spaces on unquoted filenames', async () => {
+    const status = '??  leading.txt\r\n M trailing.txt \r\n\r\nR  old.txt -> "new -> 2.txt"\r\n';
+
+    await expect(parseGitStatus(status)).resolves.toEqual([
+      { status: '??', path: ' leading.txt' },
+      { status: 'M', path: 'trailing.txt ' },
+      { status: 'R', path: 'new -> 2.txt' },
+    ]);
+  });
+
   test('parses ordinary M/A/?? lines unaffected by quoting logic', async () => {
     const status = [' M src/x.ts', 'A  added file.ts', '?? untracked.ts'].join('\n');
 
