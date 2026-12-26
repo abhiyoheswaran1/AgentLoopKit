@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 1.2.4 — 2026-12-26
+
+Completed 18 feature-by-feature hardening and bug-fix passes (Passes 37–54; 83 fixes applied, `98/98` test files, `1,479` passed):
+
+### Security & Integrity
+- Atomic `O_EXCL|O_NOFOLLOW` temp-file writes and symlink re-checks across `writeFileIfMissing`, `writeTextFile`, `writeState`, and run directories (`writeShipRun`/`writeVerificationRun`/`writeHandoffRun`), plus `O_NONBLOCK` bounded reads in `readSafeMarkdownFile` and `readJsonFileWithSchema`.
+- Removed unvalidated `/.agentloop/` shortcut in `toSafeDisplayPath`; enforced `resolveRepoFile` / `resolvesInsidePath` containment across `.baseframe/` manifest, templates, and markdown links; flagged obfuscated `javascript:`/`data:`/`vbscript:` URIs in `markdown-links.ts`.
+- Anchored `inferredAgentLoopRoots` redaction regexes so URLs/routes are not corrupted; prevented `__proto__` prototype mutation in `redactJsonValue`; tightened config schemas to `z.strictObject` matching `additionalProperties: false`.
+- Added MCP error boundary with path redaction and `InvalidParams` mapping in `src/mcp/server.ts`, strict unknown-key rejection in `callMcpTool`, and `redactPaths: true` in `agentloop_check_gates`.
+
+### Fixed
+- Fixed zsh nested completion index shift (`*:arg:->args`), uncaught JSON error purity in `src/cli/index.ts`, and `--stdout` work-hint suppression.
+- Fixed `init --local-only` linked-worktree `info/exclude`, ancestor monorepo `detectPackageManager`, pre-validated symlink checks in `init`/`install-agent`, bounded slug length, multiline title escaping, corrupt `state.json` recovery/diagnostics, and `--json` error envelopes across CLI commands.
+- Made `harden`, `harden-resolve`, `criteria-coverage`, `markdown-sections`, `markdown-links`, and `verification-report-sections` fence-aware; expanded `STOPWORDS`; prevented reverting acceptance lines to placeholders.
+- Reconciled `result.gates` alongside `result.verification` in `evaluateAgentFlightResult`; fixed `scorecardDecision` readiness handling, loop budget guards, stuck-loop detection, and `execa` spawn error propagation.
+- Normalized/clamped token-receipt and context-budget counts; added fail-closed policy-pack validation and exact stem precedence; added glob matching and dot-dir prefix checks in `evidence-map.ts`; required meaningful Acceptance Criteria in `ready.ts`; extended `--redact-paths` across `guard`, `resume-pack`, `explain-diff`, `review-context`, `status`, `prepare-pr`, `report`/`html-report`, and `ship`.
+- Fixed dated/annotated changelog regexes in `release-check.ts`/`release-notes.ts`, `--to` ref validation, `package.json` parse guards, invalid `Date` validation, `AgentLoopError.toJSON()`, quote-aware `parseGitStatus`, and `escapeMarkdownProse` backtick/HTML handling.
+
 ## 1.2.3 — 2026-12-24
 
 ### Security
