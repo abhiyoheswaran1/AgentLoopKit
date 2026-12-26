@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { execa } from 'execa';
 import { describe, expect, test } from 'vitest';
@@ -7,6 +8,7 @@ import { releaseProofChannelIds } from '../src/core/release-proof.js';
 import { artifactInventoryTypes } from '../src/core/artifacts.js';
 import { BADGE_SOURCES } from '../src/core/badge.js';
 import { TASK_STATUSES } from '../src/core/task-state.js';
+import { makeTempDir, removeTempDir } from './helpers.js';
 
 const cliPath = path.resolve('src/cli/index.ts');
 const tsxPath = path.resolve('node_modules/.bin/tsx');
@@ -23,6 +25,8 @@ describe('completion scripts', () => {
     const script = renderCompletionScript('zsh');
 
     expect(script).toContain('#compdef agentloop agentloopkit');
+    expect(script).toContain("'*:arg:->args'");
+    expect(script).not.toContain("'*::arg:->args'");
     expect(script).toContain('report:Write a local HTML evidence report');
     expect(script).toContain('badge:Write a local SVG evidence badge');
     expect(script).toContain('ci-summary:Summarize CI context and AgentLoop evidence');
@@ -222,5 +226,106 @@ describe('completion command', () => {
 
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain('Unsupported shell');
+  });
+
+  test('zsh compinit resolves nested task and create-task completions via single-colon arg spec', async () => {
+    const zshCheck = await execa('zsh', ['--version'], { reject: false });
+    const pythonCheck = await execa('python3', ['--version'], { reject: false });
+    if (zshCheck.exitCode !== 0 || pythonCheck.exitCode !== 0) {
+      return;
+    }
+
+    const dir = await makeTempDir();
+    try {
+      const compFile = path.join(dir, '_agentloop');
+      const script = renderCompletionScript('zsh');
+      await writeFile(compFile, script);
+
+      const pyScript = `
+import os, pty, select, sys, time
+
+td = sys.argv[1]
+zshrc = os.path.join(td, '.zshrc')
+with open(zshrc, 'w') as f:
+    f.write(f"""
+fpath=({td} $fpath)
+autoload -Uz compinit
+compinit -u -d {td}/.zcompdump
+setopt no_beep
+PROMPT='__PROMPT__ '
+_describe() {{
+  local tag="$1"
+  shift
+  local arr_name="$1"
+  local -a items
+  items=("\${{(@P)arr_name}}")
+  print -r -- "COMP_DESCRIBE:$tag:\${{(j:,:)items}}"
+}}
+_values() {{
+  local tag="$1"
+  shift
+  print -r -- "COMP_VALUES:$tag:\${{(j:,:)@}}"
+}}
+""")
+
+def run_case(line):
+    pid, fd = pty.fork()
+    if pid == 0:
+        env = os.environ.copy()
+        env['ZDOTDIR'] = td
+        env['TERM'] = 'dumb'
+        os.execvpe('zsh', ['zsh', '-i'], env)
+    out = b''
+    def read_until(marker, timeout):
+        nonlocal out
+        end = time.time() + timeout
+        while time.time() < end:
+            if marker in out:
+                return
+            r, _, _ = select.select([fd], [], [], 0.05)
+            if r:
+                try:
+                    chunk = os.read(fd, 4096)
+                    if not chunk:
+                        break
+                    out += chunk
+                except OSError:
+                    break
+    def read_all(timeout):
+        nonlocal out
+        end = time.time() + timeout
+        while time.time() < end:
+            r, _, _ = select.select([fd], [], [], 0.05)
+            if r:
+                try:
+                    chunk = os.read(fd, 4096)
+                    if not chunk:
+                        break
+                    out += chunk
+                except OSError:
+                    break
+    read_until(b'__PROMPT__', 5.0)
+    os.write(fd, (line + '\\t').encode())
+    read_all(0.8)
+    os.write(fd, b'\\x03exit\\n')
+    read_all(0.2)
+    os.close(fd)
+    os.waitpid(pid, 0)
+    return out.decode('utf-8', 'replace')
+
+for prompt_line in ['agentloop task ', 'agentloop create-task --type ']:
+    print(f"CASE:{prompt_line}")
+    for line in run_case(prompt_line).splitlines():
+        if 'COMP_DESCRIBE:' in line or 'COMP_VALUES:' in line:
+            print(line.strip())
+`;
+      const result = await execa('python3', ['-c', pyScript, dir], { timeout: 15_000 });
+      expect(result.stdout).toContain('COMP_DESCRIBE:task command:');
+      expect(result.stdout).toContain('list:List task contracts');
+      expect(result.stdout).toContain('COMP_VALUES:task type:');
+      expect(result.stdout).toContain('feature,bugfix');
+    } finally {
+      await removeTempDir(dir);
+    }
   });
 });

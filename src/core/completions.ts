@@ -207,7 +207,7 @@ _agentloop() {
 
   _arguments -C \\
     '1:command:->commands' \\
-    '*::arg:->args'
+    '*:arg:->args'
 
   case "$state" in
     commands)

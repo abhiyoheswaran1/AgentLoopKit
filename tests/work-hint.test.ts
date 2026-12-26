@@ -9,6 +9,7 @@ import {
   WORK_HINT_LINE,
   WORK_HINT_URL,
   isCiEnvironment,
+  isJsonOutputInvocation,
   isWorkHintDisabledByEnv,
   shouldShowWorkHint,
   stripWorkHintFlag,
@@ -121,6 +122,7 @@ describe('work hint unit logic', () => {
 
     // Machine-readable / non-human invocations
     expect(shouldShowWorkHint({ args: ['doctor', '--json'], env: {} })).toBe(false);
+    expect(shouldShowWorkHint({ args: ['prepare-pr', '--stdout'], env: {} })).toBe(false);
     expect(shouldShowWorkHint({ args: ['summarize', '--format', 'json'], env: {} })).toBe(false);
     expect(shouldShowWorkHint({ args: ['summarize', '--format=json'], env: {} })).toBe(false);
     expect(shouldShowWorkHint({ args: ['handoff', '--format', 'JSON'], env: {} })).toBe(false);
@@ -141,6 +143,15 @@ describe('work hint unit logic', () => {
     expect(shouldShowWorkHint({ args: ['task', 'show', '.agentloop/tasks/demo.md'], env: {} })).toBe(
       false,
     );
+  });
+
+  test('detects JSON output invocations before --', () => {
+    expect(isJsonOutputInvocation(['artifacts', '--json'])).toBe(true);
+    expect(isJsonOutputInvocation(['summarize', '--format', 'json'])).toBe(true);
+    expect(isJsonOutputInvocation(['handoff', '--format=JSON'])).toBe(true);
+    expect(isJsonOutputInvocation(['summarize', '--format', 'markdown'])).toBe(false);
+    expect(isJsonOutputInvocation(['artifacts', '--', '--json'])).toBe(false);
+    expect(isJsonOutputInvocation(['summarize', '--', '--format=json'])).toBe(false);
   });
 });
 
@@ -314,6 +325,24 @@ describe('work hint CLI integration', () => {
     });
     expect(completionResult.exitCode).toBe(0);
     expect(completionResult.stdout).not.toContain(WORK_HINT_LINE);
+  });
+
+  test('is hidden for prepare-pr --stdout in a clean local environment', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await execa('git', ['init', '-q'], { cwd: dir });
+    await initializeAgentLoop({ cwd: dir });
+
+    const result = await execa(tsxPath, [cliPath, 'prepare-pr', '--stdout'], {
+      cwd: dir,
+      env: buildCleanCliEnv(),
+      extendEnv: false,
+      reject: false,
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).not.toContain(WORK_HINT_LINE);
+    expect(result.stderr).not.toContain(WORK_HINT_LINE);
   });
 
   test('README includes the Using this at work? link', async () => {
