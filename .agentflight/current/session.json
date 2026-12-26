@@ -1,18 +1,17 @@
 {
-  "id": "af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4",
+  "id": "af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4",
   "task": {
     "title": "18-pass hardening and bug fixes (v1.2.4)"
   },
-  "startedAt": "2026-12-26T17:00:06.785Z",
+  "startedAt": "2026-12-26T18:48:55.838Z",
   "repoRoot": "/Users/abhi/Local dev folder/dev tools/AgentLoopKit",
   "git": {
     "branch": "chore/100-pass-hardening",
-    "commit": "d1fe949c",
+    "commit": "ba505953",
     "dirty": true,
     "changedFiles": [
-      ".agentloop/tasks/2026-12-26-18-pass-hardening-and-bug-fixes-v1-2-4.md",
       ".baseframe/evidence/agentloopkit-100pass-01/agentloopkit-task.json",
-      ".baseframe/evidence/agentloopkit-100pass-01/projscan-assessment.json"
+      ".agentloop/tasks/2026-12-26-18-pass-hardening-and-bug-fixes-v1-2-4.md"
     ]
   },
   "packageManager": "pnpm",
@@ -25,22 +24,23 @@
   "verificationRuns": [
     {
       "command": "npm run typecheck",
-      "startedAt": "2026-12-26T17:00:06.917Z",
-      "finishedAt": "2026-12-26T17:00:11.169Z",
-      "durationMs": 4252,
+      "startedAt": "2026-12-26T18:48:56.018Z",
+      "finishedAt": "2026-12-26T18:49:00.803Z",
+      "durationMs": 4785,
       "exitCode": 0,
       "status": "passed",
-      "stdoutPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-1.stdout.txt",
-      "stderrPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-1.stderr.txt",
+      "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-1.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-1.stderr.txt",
       "outputExcerpt": "> agentloopkit@1.2.4 typecheck\n> tsc --noEmit",
       "proofSnapshot": {
         "schemaVersion": 1,
-        "capturedAt": "2026-12-26T17:00:11.169Z",
-        "gitCommit": "d1fe949c",
+        "capturedAt": "2026-12-26T18:49:00.803Z",
+        "gitCommit": "ba505953",
         "source": "git_status",
         "changedFiles": [
           "CHANGELOG.md",
           "package.json",
+          "ROADMAP.md",
           "server.json",
           "src/cli/commands/check-gates.ts",
           "src/cli/commands/context.ts",
@@ -194,6 +194,12 @@
             "state": "present",
             "size": 4381,
             "sha256": "331303668ab53be03867786db9c83bcff6ae1ef55824675c35f78b5f9cfdf0d0"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "48a9bce65a1626575aa88c250b4589b82d6c92dd2270ca6b5074e34959f5651e"
           },
           {
             "path": "server.json",
@@ -1030,27 +1036,28 @@
             "sha256": "56664ea97b6187959f5e084cb1dbb5b687cf19f4fba6cb4ce8f2013f126a6a0c"
           }
         ],
-        "fingerprintHash": "0e627ac556917398049f37b6f1c62db9ddbe5b09bf27e0a55a8015ec340cd6d0"
+        "fingerprintHash": "dfcfcfce959067f53f7beae9ee04580e93b7876dbbd6dbd0327e539458efcf74"
       }
     },
     {
       "command": "npm run lint",
-      "startedAt": "2026-12-26T17:00:11.530Z",
-      "finishedAt": "2026-12-26T17:00:15.247Z",
-      "durationMs": 3717,
+      "startedAt": "2026-12-26T18:49:01.309Z",
+      "finishedAt": "2026-12-26T18:49:04.935Z",
+      "durationMs": 3626,
       "exitCode": 0,
       "status": "passed",
-      "stdoutPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-2.stdout.txt",
-      "stderrPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-2.stderr.txt",
+      "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-2.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-2.stderr.txt",
       "outputExcerpt": "> agentloopkit@1.2.4 lint\n> eslint .",
       "proofSnapshot": {
         "schemaVersion": 1,
-        "capturedAt": "2026-12-26T17:00:15.247Z",
-        "gitCommit": "d1fe949c",
+        "capturedAt": "2026-12-26T18:49:04.935Z",
+        "gitCommit": "ba505953",
         "source": "git_status",
         "changedFiles": [
           "CHANGELOG.md",
           "package.json",
+          "ROADMAP.md",
           "server.json",
           "src/cli/commands/check-gates.ts",
           "src/cli/commands/context.ts",
@@ -1204,6 +1211,12 @@
             "state": "present",
             "size": 4381,
             "sha256": "331303668ab53be03867786db9c83bcff6ae1ef55824675c35f78b5f9cfdf0d0"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "48a9bce65a1626575aa88c250b4589b82d6c92dd2270ca6b5074e34959f5651e"
           },
           {
             "path": "server.json",
@@ -2040,27 +2053,28 @@
             "sha256": "56664ea97b6187959f5e084cb1dbb5b687cf19f4fba6cb4ce8f2013f126a6a0c"
           }
         ],
-        "fingerprintHash": "0e627ac556917398049f37b6f1c62db9ddbe5b09bf27e0a55a8015ec340cd6d0"
+        "fingerprintHash": "dfcfcfce959067f53f7beae9ee04580e93b7876dbbd6dbd0327e539458efcf74"
       }
     },
     {
       "command": "npm run build",
-      "startedAt": "2026-12-26T17:00:15.596Z",
-      "finishedAt": "2026-12-26T17:00:19.132Z",
-      "durationMs": 3536,
+      "startedAt": "2026-12-26T18:49:05.309Z",
+      "finishedAt": "2026-12-26T18:49:08.881Z",
+      "durationMs": 3572,
       "exitCode": 0,
       "status": "passed",
-      "stdoutPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-3.stdout.txt",
-      "stderrPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-3.stderr.txt",
-      "outputExcerpt": "CLI tsup v8.5.1\nCLI Using tsup config: /Users/abhi/Local dev folder/dev tools/AgentLoopKit/tsup.config.ts\nCLI Target: node20\nCLI Cleaning output folder\nESM Build start\nESM dist/index.js         180.80 KB\nESM dist/cli/index.js     830.45 KB\nESM dist/index.js.map     463.34 KB\nESM dist/cli/index.js.map 1.53 MB\nESM ⚡️ Build success in 75ms\nDTS Build start\nDTS ⚡️ Build success in 2742ms\nDTS dist/cli/index.d.ts 13.00 B\nDTS dist/index.d.ts     21.55 KB",
+      "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-3.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-3.stderr.txt",
+      "outputExcerpt": "CLI tsup v8.5.1\nCLI Using tsup config: /Users/abhi/Local dev folder/dev tools/AgentLoopKit/tsup.config.ts\nCLI Target: node20\nCLI Cleaning output folder\nESM Build start\nESM dist/index.js         180.80 KB\nESM dist/index.js.map     463.34 KB\nESM dist/cli/index.js     830.45 KB\nESM dist/cli/index.js.map 1.53 MB\nESM ⚡️ Build success in 89ms\nDTS Build start\nDTS ⚡️ Build success in 2773ms\nDTS dist/cli/index.d.ts 13.00 B\nDTS dist/index.d.ts     21.55 KB",
       "proofSnapshot": {
         "schemaVersion": 1,
-        "capturedAt": "2026-12-26T17:00:19.132Z",
-        "gitCommit": "d1fe949c",
+        "capturedAt": "2026-12-26T18:49:08.881Z",
+        "gitCommit": "ba505953",
         "source": "git_status",
         "changedFiles": [
           "CHANGELOG.md",
           "package.json",
+          "ROADMAP.md",
           "server.json",
           "src/cli/commands/check-gates.ts",
           "src/cli/commands/context.ts",
@@ -2214,6 +2228,12 @@
             "state": "present",
             "size": 4381,
             "sha256": "331303668ab53be03867786db9c83bcff6ae1ef55824675c35f78b5f9cfdf0d0"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "48a9bce65a1626575aa88c250b4589b82d6c92dd2270ca6b5074e34959f5651e"
           },
           {
             "path": "server.json",
@@ -3050,27 +3070,1045 @@
             "sha256": "56664ea97b6187959f5e084cb1dbb5b687cf19f4fba6cb4ce8f2013f126a6a0c"
           }
         ],
-        "fingerprintHash": "0e627ac556917398049f37b6f1c62db9ddbe5b09bf27e0a55a8015ec340cd6d0"
+        "fingerprintHash": "dfcfcfce959067f53f7beae9ee04580e93b7876dbbd6dbd0327e539458efcf74"
+      }
+    },
+    {
+      "command": "npx vitest run tests/release-smoke.test.ts",
+      "startedAt": "2026-12-26T18:49:09.234Z",
+      "finishedAt": "2026-12-26T18:49:10.195Z",
+      "durationMs": 961,
+      "exitCode": 0,
+      "status": "passed",
+      "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-4.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-4.stderr.txt",
+      "outputExcerpt": " RUN  v4.1.8 /Users/abhi/Local dev folder/dev tools/AgentLoopKit\n\n ✓ tests/release-smoke.test.ts (29 tests) 47ms\n\n Test Files  1 passed (1)\n      Tests  29 passed (29)\n   Start at  19:49:09\n   Duration  251ms (transform 45ms, setup 0ms, import 60ms, tests 47ms, environment 0ms)",
+      "proofSnapshot": {
+        "schemaVersion": 1,
+        "capturedAt": "2026-12-26T18:49:10.195Z",
+        "gitCommit": "ba505953",
+        "source": "git_status",
+        "changedFiles": [
+          "CHANGELOG.md",
+          "package.json",
+          "ROADMAP.md",
+          "server.json",
+          "src/cli/commands/check-gates.ts",
+          "src/cli/commands/context.ts",
+          "src/cli/commands/create-task.ts",
+          "src/cli/commands/explain-diff.ts",
+          "src/cli/commands/guard.ts",
+          "src/cli/commands/init.ts",
+          "src/cli/commands/install-agent.ts",
+          "src/cli/commands/maintainer-check.ts",
+          "src/cli/commands/npm-status.ts",
+          "src/cli/commands/policy.ts",
+          "src/cli/commands/release-check.ts",
+          "src/cli/commands/release-notes.ts",
+          "src/cli/commands/release-proof.ts",
+          "src/cli/commands/report.ts",
+          "src/cli/commands/resume-pack.ts",
+          "src/cli/commands/review-context.ts",
+          "src/cli/commands/runs.ts",
+          "src/cli/commands/ship.ts",
+          "src/cli/commands/status.ts",
+          "src/cli/commands/summarize.ts",
+          "src/cli/commands/task.ts",
+          "src/cli/commands/verify.ts",
+          "src/cli/index.ts",
+          "src/cli/work-hint.ts",
+          "src/core/agent-installation.ts",
+          "src/core/agentloop-evidence.ts",
+          "src/core/baseframe.ts",
+          "src/core/change-areas.ts",
+          "src/core/completions.ts",
+          "src/core/config.ts",
+          "src/core/context-budget.ts",
+          "src/core/context-contract.ts",
+          "src/core/criteria-coverage.ts",
+          "src/core/dates.ts",
+          "src/core/display-path.ts",
+          "src/core/doctor.ts",
+          "src/core/errors.ts",
+          "src/core/evidence-map.ts",
+          "src/core/evidence.ts",
+          "src/core/file-system.ts",
+          "src/core/git.ts",
+          "src/core/handoff-coverage.ts",
+          "src/core/harden-resolve.ts",
+          "src/core/harden.ts",
+          "src/core/html-report.ts",
+          "src/core/init.ts",
+          "src/core/loop-contract.ts",
+          "src/core/loop-runner.ts",
+          "src/core/markdown-format.ts",
+          "src/core/markdown-links.ts",
+          "src/core/markdown-sections.ts",
+          "src/core/mcp-tools.ts",
+          "src/core/npm-status.ts",
+          "src/core/package-manager.ts",
+          "src/core/policy-packs.ts",
+          "src/core/policy.ts",
+          "src/core/post-verification-gates.ts",
+          "src/core/prepare-pr.ts",
+          "src/core/project-detection.ts",
+          "src/core/readiness-score.ts",
+          "src/core/ready.ts",
+          "src/core/redaction.ts",
+          "src/core/release-check.ts",
+          "src/core/release-notes.ts",
+          "src/core/review-context.ts",
+          "src/core/runs.ts",
+          "src/core/safe-markdown-file.ts",
+          "src/core/ship.ts",
+          "src/core/slug.ts",
+          "src/core/status.ts",
+          "src/core/task-contract.ts",
+          "src/core/task-state.ts",
+          "src/core/template-renderer.ts",
+          "src/core/token-receipt.ts",
+          "src/core/upgrade-harness.ts",
+          "src/core/verification-report-sections.ts",
+          "src/core/verification.ts",
+          "src/mcp/server.ts",
+          "tests/agent-installation.test.ts",
+          "tests/baseframe.test.ts",
+          "tests/change-areas.test.ts",
+          "tests/check-gates.test.ts",
+          "tests/cli-explain-diff.test.ts",
+          "tests/cli/json-errors.test.ts",
+          "tests/completion.test.ts",
+          "tests/config.test.ts",
+          "tests/context-contract.test.ts",
+          "tests/core/harden-resolve.test.ts",
+          "tests/core/harden.test.ts",
+          "tests/create-task.test.ts",
+          "tests/criteria-coverage.test.ts",
+          "tests/dates.test.ts",
+          "tests/display-path.test.ts",
+          "tests/doctor.test.ts",
+          "tests/errors.test.ts",
+          "tests/evidence-map.test.ts",
+          "tests/git.test.ts",
+          "tests/guard.test.ts",
+          "tests/handoff-coverage.test.ts",
+          "tests/handoff.test.ts",
+          "tests/html-report.test.ts",
+          "tests/init.test.ts",
+          "tests/loop-contract.test.ts",
+          "tests/maintainer-check.test.ts",
+          "tests/markdown-format.test.ts",
+          "tests/markdown-links.test.ts",
+          "tests/markdown-sections.test.ts",
+          "tests/mcp-server.test.ts",
+          "tests/mcp-tools.test.ts",
+          "tests/npm-status.test.ts",
+          "tests/package-manager.test.ts",
+          "tests/policy-packs.test.ts",
+          "tests/policy.test.ts",
+          "tests/post-verification-gates.test.ts",
+          "tests/pr-summary.test.ts",
+          "tests/prepare-pr.test.ts",
+          "tests/project-detection.test.ts",
+          "tests/readiness-score.test.ts",
+          "tests/ready.test.ts",
+          "tests/redaction.test.ts",
+          "tests/release-check.test.ts",
+          "tests/release-notes.test.ts",
+          "tests/release-proof.test.ts",
+          "tests/resume-pack.test.ts",
+          "tests/review-context.test.ts",
+          "tests/runs.test.ts",
+          "tests/safe-markdown-file.test.ts",
+          "tests/safety.test.ts",
+          "tests/ship.test.ts",
+          "tests/slug.test.ts",
+          "tests/status.test.ts",
+          "tests/task-archive.test.ts",
+          "tests/task-contract.test.ts",
+          "tests/task-state.test.ts",
+          "tests/template-renderer.test.ts",
+          "tests/upgrade-harness.test.ts",
+          "tests/verification.test.ts",
+          "tests/work-hint.test.ts"
+        ],
+        "hashAlgorithm": "sha256",
+        "files": [
+          {
+            "path": "CHANGELOG.md",
+            "state": "present",
+            "size": 106956,
+            "sha256": "6094d5cca2b9ea5893447813f40e3abfc36b7307749cb6dc8089b5bec6ab9b32"
+          },
+          {
+            "path": "package.json",
+            "state": "present",
+            "size": 4381,
+            "sha256": "331303668ab53be03867786db9c83bcff6ae1ef55824675c35f78b5f9cfdf0d0"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "48a9bce65a1626575aa88c250b4589b82d6c92dd2270ca6b5074e34959f5651e"
+          },
+          {
+            "path": "server.json",
+            "state": "present",
+            "size": 561,
+            "sha256": "b7519cc56db3fb21742f787373742a67c113b3d36619858e4e27cfb13423d222"
+          },
+          {
+            "path": "src/cli/commands/check-gates.ts",
+            "state": "present",
+            "size": 5292,
+            "sha256": "1112b7ec0bf670abe6073651d7ebf941e0fc6fac5e3679ee73def0cbcc7918e2"
+          },
+          {
+            "path": "src/cli/commands/context.ts",
+            "state": "present",
+            "size": 6979,
+            "sha256": "2c874089955ca4048e2894f32c267a9da91ed107b1719f266c7126c29b8fc99f"
+          },
+          {
+            "path": "src/cli/commands/create-task.ts",
+            "state": "present",
+            "size": 21748,
+            "sha256": "10f8b01190af8fa0f192a8a4c1bc0f9a9f0c7cede1ccfcf38e6da644caa0f57c"
+          },
+          {
+            "path": "src/cli/commands/explain-diff.ts",
+            "state": "present",
+            "size": 1346,
+            "sha256": "86734b762bc778f3c9377e40426a2ae3bd50feb7afadca33bdefc30e6dfb4b5c"
+          },
+          {
+            "path": "src/cli/commands/guard.ts",
+            "state": "present",
+            "size": 7034,
+            "sha256": "535db2d37a69c15acd914c86b753c24e6ea74e2370965ddea565435319adf23d"
+          },
+          {
+            "path": "src/cli/commands/init.ts",
+            "state": "present",
+            "size": 6696,
+            "sha256": "fed7ea0d3d19fcf78386311730a4f24a68997d4d836274e0c9ca26efef95702a"
+          },
+          {
+            "path": "src/cli/commands/install-agent.ts",
+            "state": "present",
+            "size": 5104,
+            "sha256": "df31f350baedc00fb918fc48e92885e9fa283f88fd131c7e7b5980eb85f8ac0a"
+          },
+          {
+            "path": "src/cli/commands/maintainer-check.ts",
+            "state": "present",
+            "size": 1455,
+            "sha256": "6e11d38d5df76dab763d63d91614a0786ddbddedd9d9fd4d92bdaefef8f528e5"
+          },
+          {
+            "path": "src/cli/commands/npm-status.ts",
+            "state": "present",
+            "size": 6371,
+            "sha256": "73770564d9ac89449724a25d6229c81f1ce45e28ae5e3d5aca61e79da93b7690"
+          },
+          {
+            "path": "src/cli/commands/policy.ts",
+            "state": "present",
+            "size": 11235,
+            "sha256": "0fb85d1ac2b879201294cc49203e98bb1221b8ec5ded27e63cc1648c84b84ebf"
+          },
+          {
+            "path": "src/cli/commands/release-check.ts",
+            "state": "present",
+            "size": 1501,
+            "sha256": "e4fdf95a0cde99426628751c3e14651ce60dc57ccf73889ffa58be40f0308b38"
+          },
+          {
+            "path": "src/cli/commands/release-notes.ts",
+            "state": "present",
+            "size": 3002,
+            "sha256": "8ed2b6a48f3402f75e90c7980eecf32f94c67d4be3f1ef724e7531a56063e33f"
+          },
+          {
+            "path": "src/cli/commands/release-proof.ts",
+            "state": "present",
+            "size": 10154,
+            "sha256": "8748a062468f61eaf5100b46de05b26e79f75b5e45b5007cfad97369748a53e9"
+          },
+          {
+            "path": "src/cli/commands/report.ts",
+            "state": "present",
+            "size": 4411,
+            "sha256": "5f89dde9f9d0fb98a122247c311af35ed0de72b062dd8eab6247fa7b8d7ba420"
+          },
+          {
+            "path": "src/cli/commands/resume-pack.ts",
+            "state": "present",
+            "size": 2294,
+            "sha256": "3b0e4e714c88f9503f9e9822bc0de34bb1a4a792d73624c5a5865b253086f0c0"
+          },
+          {
+            "path": "src/cli/commands/review-context.ts",
+            "state": "present",
+            "size": 1917,
+            "sha256": "9e7edf1ab647e282291f6a1c41033f5483ed1c78c175c4f675a7a2a1ec38ca41"
+          },
+          {
+            "path": "src/cli/commands/runs.ts",
+            "state": "present",
+            "size": 9515,
+            "sha256": "b7cc0ef0cf019b8beb3d89b35757955f163d8e318a5b6a146f29978b9f06e8f5"
+          },
+          {
+            "path": "src/cli/commands/ship.ts",
+            "state": "present",
+            "size": 3655,
+            "sha256": "24f619054715faa062bd7db70ca20a41ad332f69df9a5935bc85a77afffdc8e9"
+          },
+          {
+            "path": "src/cli/commands/status.ts",
+            "state": "present",
+            "size": 1822,
+            "sha256": "86f48e9d4da35b4562bc8bec4e7a1c1f15e24fef41ed26ae9db132c97b7ec067"
+          },
+          {
+            "path": "src/cli/commands/summarize.ts",
+            "state": "present",
+            "size": 6716,
+            "sha256": "210d1481d3fbb7d94100785d81d3bbc1d1e4a0df565733dce38d916ef9508767"
+          },
+          {
+            "path": "src/cli/commands/task.ts",
+            "state": "present",
+            "size": 24172,
+            "sha256": "e11dfd1f614b0d5c0acea1545ae670de1ae607ba9de2d1f7985e2f16d702ad52"
+          },
+          {
+            "path": "src/cli/commands/verify.ts",
+            "state": "present",
+            "size": 11478,
+            "sha256": "81f3fa32875416524172e6caf9aaa99447b7cb32a8bbbb6c9f6ed60be862fab2"
+          },
+          {
+            "path": "src/cli/index.ts",
+            "state": "present",
+            "size": 5687,
+            "sha256": "c98f4b21145e84fa5e02a5f1edd086d28b48d95970a436d96de768f7bb8a9014"
+          },
+          {
+            "path": "src/cli/work-hint.ts",
+            "state": "present",
+            "size": 4558,
+            "sha256": "dbb1f56d064f8abaf9074bc38c274699c277bd54882687563b882f1c1301b28d"
+          },
+          {
+            "path": "src/core/agent-installation.ts",
+            "state": "present",
+            "size": 3364,
+            "sha256": "cd23702524adb5f1848dcb6960fc981df28b2cdec1cc4daa04a52458c27536ed"
+          },
+          {
+            "path": "src/core/agentloop-evidence.ts",
+            "state": "present",
+            "size": 1479,
+            "sha256": "21db35af4404bbd8064171e29001620abfeb08d72103896071899fceb90993ec"
+          },
+          {
+            "path": "src/core/baseframe.ts",
+            "state": "present",
+            "size": 35480,
+            "sha256": "db8bd98c1bbd2b74649fc8f6d79b84e7d06734fc8c4e236dac11f2d1f832ac08"
+          },
+          {
+            "path": "src/core/change-areas.ts",
+            "state": "present",
+            "size": 5203,
+            "sha256": "840dcf0ca48fe976665cbe8128a23c08f00520b69c01facd4853a3512461e523"
+          },
+          {
+            "path": "src/core/completions.ts",
+            "state": "present",
+            "size": 17833,
+            "sha256": "a59b39fdebaac13c65e366fdeda992115fd59d1524f410da4ee60f6107fbd039"
+          },
+          {
+            "path": "src/core/config.ts",
+            "state": "present",
+            "size": 8174,
+            "sha256": "1f2ffa0d5dff3e587e70fc68fa18243527f28388d95160fa7bf94821b8a4ecf7"
+          },
+          {
+            "path": "src/core/context-budget.ts",
+            "state": "present",
+            "size": 2982,
+            "sha256": "a8bc6d1ad612abedeb4c270a869b12d4435295e94346d046ad10f9f19515610c"
+          },
+          {
+            "path": "src/core/context-contract.ts",
+            "state": "present",
+            "size": 22715,
+            "sha256": "9978faf54592de8c4cdadfce726165f4e7a0439501af7bd5b54c8345ddbc57f2"
+          },
+          {
+            "path": "src/core/criteria-coverage.ts",
+            "state": "present",
+            "size": 6468,
+            "sha256": "8489e5f4e3786235ebbb87fa6a0b39eba4e78e5743e77428b9ae0acce8324b8e"
+          },
+          {
+            "path": "src/core/dates.ts",
+            "state": "present",
+            "size": 496,
+            "sha256": "af1e78f9dd8b4ca3da7ce55a55a0077d98c6d93b7c2acd4bdc63ed5fe7708384"
+          },
+          {
+            "path": "src/core/display-path.ts",
+            "state": "present",
+            "size": 622,
+            "sha256": "e2e34dd1692c609e03073819efd19e7bf009c86cbe090c5b98dd0ce4a43c6250"
+          },
+          {
+            "path": "src/core/doctor.ts",
+            "state": "present",
+            "size": 17233,
+            "sha256": "536a88d54b5d3ada632bc353b83f93a08986344122a6556ada3a77a662ee8f41"
+          },
+          {
+            "path": "src/core/errors.ts",
+            "state": "present",
+            "size": 462,
+            "sha256": "67af6fb36866260f91a1d82652aa1412be43a319e2d30839e80aa0f8ce258105"
+          },
+          {
+            "path": "src/core/evidence-map.ts",
+            "state": "present",
+            "size": 24570,
+            "sha256": "a0bf1a0ad8ded6b669f79b4c734746e79282143ec05fa05d253ae9c86738f870"
+          },
+          {
+            "path": "src/core/evidence.ts",
+            "state": "present",
+            "size": 8375,
+            "sha256": "9c8f8e55ffbeb79158f38dbf4247cf6909b0b2b6dc699444b1dc50e41124161b"
+          },
+          {
+            "path": "src/core/file-system.ts",
+            "state": "present",
+            "size": 7985,
+            "sha256": "f667988d8d5abab882d9c7b25ab525875745157abf9502585245af1fbc41f4cd"
+          },
+          {
+            "path": "src/core/git.ts",
+            "state": "present",
+            "size": 6582,
+            "sha256": "61e5c0e523216176e456755e10c1f204de6f28556c4e42c3426d79663d9585d3"
+          },
+          {
+            "path": "src/core/handoff-coverage.ts",
+            "state": "present",
+            "size": 5879,
+            "sha256": "ed479a2ca6de633fabd02b652086193d1dd2ccf2367e3cc306e8c73c10fc3436"
+          },
+          {
+            "path": "src/core/harden-resolve.ts",
+            "state": "present",
+            "size": 8544,
+            "sha256": "709d7be3c5b69de506cd521aa7fb6e5fad9f99f31081b88a58694abbc1f77697"
+          },
+          {
+            "path": "src/core/harden.ts",
+            "state": "present",
+            "size": 7667,
+            "sha256": "97add7320555bee09965c3f08926dcde5b859a96ffc0b7c3485e1171193fe4c2"
+          },
+          {
+            "path": "src/core/html-report.ts",
+            "state": "present",
+            "size": 14448,
+            "sha256": "d77e3a44340e2cea589731c97d542b8cd77a730643d7cad08d136c64e134049b"
+          },
+          {
+            "path": "src/core/init.ts",
+            "state": "present",
+            "size": 17918,
+            "sha256": "bd159cdda713b062613e484ad632b22b3c85b03211f2ad2e3e705f4775a15565"
+          },
+          {
+            "path": "src/core/loop-contract.ts",
+            "state": "present",
+            "size": 45264,
+            "sha256": "1aed1d2be861a5e7428565baeb1ac2afedad6f1be1d539a71abea349d189f3bf"
+          },
+          {
+            "path": "src/core/loop-runner.ts",
+            "state": "present",
+            "size": 10816,
+            "sha256": "e1d27d5b7effb11172d34e11c4c4d0e1c7252b1b79c4dca1a42883003074b7bc"
+          },
+          {
+            "path": "src/core/markdown-format.ts",
+            "state": "present",
+            "size": 2509,
+            "sha256": "67a39c836d9a8c0c656167adb527b98f8b4510df9a3d56c3dcc70df49274c75c"
+          },
+          {
+            "path": "src/core/markdown-links.ts",
+            "state": "present",
+            "size": 5773,
+            "sha256": "ed0b30ab4cd5965ab7efd1f203f9c2cdc79fda3aa83d494c04f1bfabb3bea79d"
+          },
+          {
+            "path": "src/core/markdown-sections.ts",
+            "state": "present",
+            "size": 1434,
+            "sha256": "00bd534b38162d9e5718be5dfe2b03f0bc081fe305b700fbc6785ed8479f2a79"
+          },
+          {
+            "path": "src/core/mcp-tools.ts",
+            "state": "present",
+            "size": 24974,
+            "sha256": "2177dee11b1c60cdbd64d56e39b0a14a9ba772d23be45abd16955164dc8e1410"
+          },
+          {
+            "path": "src/core/npm-status.ts",
+            "state": "present",
+            "size": 9604,
+            "sha256": "2935b61cec5a48d07eccff324bb39b7376c693cb7f7ce01f386cb02800d32398"
+          },
+          {
+            "path": "src/core/package-manager.ts",
+            "state": "present",
+            "size": 2140,
+            "sha256": "f46eab7775cd4101e0107f435dd9b0916797737a720c1d1d5f721a54f6578e91"
+          },
+          {
+            "path": "src/core/policy-packs.ts",
+            "state": "present",
+            "size": 11761,
+            "sha256": "1fbe58a853dc05917b6c9d4572831cfb4e427509ebf7fdb895044aff53683d3d"
+          },
+          {
+            "path": "src/core/policy.ts",
+            "state": "present",
+            "size": 6244,
+            "sha256": "b823d287aad2e5a269da06d3e94f9e1a5b572afe2fc9d87e3c0f13808884f0b7"
+          },
+          {
+            "path": "src/core/post-verification-gates.ts",
+            "state": "present",
+            "size": 4248,
+            "sha256": "fedb3891c10b5f4ff350bab1ea4d7a5cb87dfafb40bfc44da88a9ba2fb279c78"
+          },
+          {
+            "path": "src/core/prepare-pr.ts",
+            "state": "present",
+            "size": 15736,
+            "sha256": "c70de6959784ac64bf66a669c2153cf5fe65e5d71a6df765be50249b6166b9ed"
+          },
+          {
+            "path": "src/core/project-detection.ts",
+            "state": "present",
+            "size": 6446,
+            "sha256": "059d96396277fb984e0c7f6bd16ca3f669fcd379b96482ad7b1f6f0641cdc1bc"
+          },
+          {
+            "path": "src/core/readiness-score.ts",
+            "state": "present",
+            "size": 12483,
+            "sha256": "fb298faaba271a9ef47bde13520dbc6eabd7c9118242ea15ae06d4212dec5b72"
+          },
+          {
+            "path": "src/core/ready.ts",
+            "state": "present",
+            "size": 10418,
+            "sha256": "92cfc5062e6a9118dc598009087563971f8981313ad313b643135d6ba22de7bc"
+          },
+          {
+            "path": "src/core/redaction.ts",
+            "state": "present",
+            "size": 3705,
+            "sha256": "74d770fc10de41873b5cb0d5ea09c57d358928f35bcde018dd716bce4e5f4ba8"
+          },
+          {
+            "path": "src/core/release-check.ts",
+            "state": "present",
+            "size": 26692,
+            "sha256": "96bbff8e7e03959ce16f237042bf25727bdd504daac54b86ab3046d16b0c0d14"
+          },
+          {
+            "path": "src/core/release-notes.ts",
+            "state": "present",
+            "size": 16665,
+            "sha256": "8f9f5a71a64e1cb5269ddfa88b8516521b3fbdf74793d3b049c868ab34277c60"
+          },
+          {
+            "path": "src/core/review-context.ts",
+            "state": "present",
+            "size": 12437,
+            "sha256": "ef01f9600f39015375d813a6381bc41661e4978c6bb70389853a7a1df88ebfbb"
+          },
+          {
+            "path": "src/core/runs.ts",
+            "state": "present",
+            "size": 23536,
+            "sha256": "0fa25c56b8b1ff6d4d6aa664a58f0e527363277966b9688748fa34d9217c1917"
+          },
+          {
+            "path": "src/core/safe-markdown-file.ts",
+            "state": "present",
+            "size": 4213,
+            "sha256": "5f21e4e71b8fae7ab2006a203a1e2f461aeba0bbaf156df75783eef69df48974"
+          },
+          {
+            "path": "src/core/ship.ts",
+            "state": "present",
+            "size": 14969,
+            "sha256": "9454bca8fccf1962437628fe1fb9f439550a251aa5e89707bdb1c9af1033e9e9"
+          },
+          {
+            "path": "src/core/slug.ts",
+            "state": "present",
+            "size": 345,
+            "sha256": "ad13b189ef76b5b6e37f44286d013daf96a14c6c1a1c7947712e39269244de64"
+          },
+          {
+            "path": "src/core/status.ts",
+            "state": "present",
+            "size": 27466,
+            "sha256": "701053422b49aadd22a553792f877619a5d0f6c7f7694e4eee4c1aa1e61e2897"
+          },
+          {
+            "path": "src/core/task-contract.ts",
+            "state": "present",
+            "size": 10374,
+            "sha256": "70f8472a857d222f18b35566f2a9cdc70fa7a3ac72b3f69a1b4efad31c948108"
+          },
+          {
+            "path": "src/core/task-state.ts",
+            "state": "present",
+            "size": 35735,
+            "sha256": "6a3e8b5554d77eb1098307122eace12845ef5150583730f673cea4fd04ee9956"
+          },
+          {
+            "path": "src/core/template-renderer.ts",
+            "state": "present",
+            "size": 2326,
+            "sha256": "fcd810f356f9072525fe5af3be111eced1b8a01e0f01bf4c5d4fa04f4a652c22"
+          },
+          {
+            "path": "src/core/token-receipt.ts",
+            "state": "present",
+            "size": 3140,
+            "sha256": "9e0ac5af5974ca914d20aadd398f2423f015f5edaeca9ccef486a422db86ce66"
+          },
+          {
+            "path": "src/core/upgrade-harness.ts",
+            "state": "present",
+            "size": 10588,
+            "sha256": "fcd70fada1a20c1da0490c87312bbd46b14b513a9bdbb50bba06df0fa0868174"
+          },
+          {
+            "path": "src/core/verification-report-sections.ts",
+            "state": "present",
+            "size": 4158,
+            "sha256": "6c8d556352ff9f6dbe72431ba833cacc65f9bcd7b9a52978ed7cc922b6c83636"
+          },
+          {
+            "path": "src/core/verification.ts",
+            "state": "present",
+            "size": 27400,
+            "sha256": "6bc0a7267ef960695683434e98b4b6dc28df2f076c0395d4dbad9d44ae51a7b4"
+          },
+          {
+            "path": "src/mcp/server.ts",
+            "state": "present",
+            "size": 2477,
+            "sha256": "8d449fa6bac4dcdaf480efebff27fd7de71290e0b0d9fb42cab6c6001cf65476"
+          },
+          {
+            "path": "tests/agent-installation.test.ts",
+            "state": "present",
+            "size": 18754,
+            "sha256": "2e32e2649eec0e475a48b9a694e658ebd3c62a6a27eaa9b3822496da906508da"
+          },
+          {
+            "path": "tests/baseframe.test.ts",
+            "state": "present",
+            "size": 49354,
+            "sha256": "5248f128d56994d00a993372b6bbf2605b9c8570613ea41ae1b494e4fabfe4d2"
+          },
+          {
+            "path": "tests/change-areas.test.ts",
+            "state": "present",
+            "size": 2499,
+            "sha256": "2365e376abfed62c071a705cc4e28ba1c5aa8092024a8fd2dd29b0efd7dbb914"
+          },
+          {
+            "path": "tests/check-gates.test.ts",
+            "state": "present",
+            "size": 54355,
+            "sha256": "289e00c156b665fddde2ee6e9c33e3a5df6fc29afd8539f610eae7efbdde87ca"
+          },
+          {
+            "path": "tests/cli-explain-diff.test.ts",
+            "state": "present",
+            "size": 8110,
+            "sha256": "c4bdff7136fc4bfd0e5ce158cfc990c53ae90f534438a0c1ec18ca31bd67f17a"
+          },
+          {
+            "path": "tests/cli/json-errors.test.ts",
+            "state": "present",
+            "size": 3766,
+            "sha256": "6119c35881fb5f0490104e375755699fb27c78cebc8da5dcd48e20847ea3dc98"
+          },
+          {
+            "path": "tests/completion.test.ts",
+            "state": "present",
+            "size": 13757,
+            "sha256": "b212c08e305cf3f449c2ad8217018b7ade0417f8cb65181b9fcefd7429de3e4d"
+          },
+          {
+            "path": "tests/config.test.ts",
+            "state": "present",
+            "size": 6844,
+            "sha256": "ed0049968e16e778dd0086e08cd04068958f07f4a02f2a4cf1372d74b8b60cbd"
+          },
+          {
+            "path": "tests/context-contract.test.ts",
+            "state": "present",
+            "size": 37904,
+            "sha256": "6041a4ec9502aedf80f131f150f66255027fae34a8e3d33e53bee072d06fbb30"
+          },
+          {
+            "path": "tests/core/harden-resolve.test.ts",
+            "state": "present",
+            "size": 21427,
+            "sha256": "2501e91a6b14e42e15075d8d0919282f2565dcfa9ecbb1040ed24d2524bc40c5"
+          },
+          {
+            "path": "tests/core/harden.test.ts",
+            "state": "present",
+            "size": 9650,
+            "sha256": "edbd47c0349c935b3edac2ac5839668bce1db5b43e75f95b02ebf112abe8fb48"
+          },
+          {
+            "path": "tests/create-task.test.ts",
+            "state": "present",
+            "size": 55332,
+            "sha256": "231ea3c6b7358a789b86d9074b54f814e90be3692d4ab3ada0af7404cad2acd9"
+          },
+          {
+            "path": "tests/criteria-coverage.test.ts",
+            "state": "present",
+            "size": 8013,
+            "sha256": "a45093d80591d51f132cf00c45442340be51fed4bd8287234ff48c8f7469e68f"
+          },
+          {
+            "path": "tests/dates.test.ts",
+            "state": "present",
+            "size": 838,
+            "sha256": "42c6095d78a4416c21a910383a422e8d17d2464f173bf93b03ee40bff2ac34ac"
+          },
+          {
+            "path": "tests/display-path.test.ts",
+            "state": "present",
+            "size": 3039,
+            "sha256": "abee4cb468f464b7d53a8c676cf379d391244e3d7bcdb059c789c16a1c6ae5ab"
+          },
+          {
+            "path": "tests/doctor.test.ts",
+            "state": "present",
+            "size": 40058,
+            "sha256": "1ee4322e289708dc0fcd3b0db444043903aa202f4bd539fa6b2638a06a4093a1"
+          },
+          {
+            "path": "tests/errors.test.ts",
+            "state": "present",
+            "size": 639,
+            "sha256": "50684d78971ee3d2215ec64a80255d489209dc5c4202d3aa7c70ed40a5c251ec"
+          },
+          {
+            "path": "tests/evidence-map.test.ts",
+            "state": "present",
+            "size": 26461,
+            "sha256": "7515c6a0bf069f2895dbe5308dedbc459e1a2e7cc162acd4c163b089aac05fc8"
+          },
+          {
+            "path": "tests/git.test.ts",
+            "state": "present",
+            "size": 9807,
+            "sha256": "d8d552884156a9c1f1f74b0ec7fcc04cbcadd21e310465c1dc6c58a5af45ff7c"
+          },
+          {
+            "path": "tests/guard.test.ts",
+            "state": "present",
+            "size": 17126,
+            "sha256": "0434d12d60ef26be60d791bdf865d8a1b698d7019b75446fa222b5c82e9d5926"
+          },
+          {
+            "path": "tests/handoff-coverage.test.ts",
+            "state": "present",
+            "size": 5823,
+            "sha256": "e1e2663640bde908fb645b1f3ae72a8d812b6f4001595b740f052538b6ac78d0"
+          },
+          {
+            "path": "tests/handoff.test.ts",
+            "state": "present",
+            "size": 23149,
+            "sha256": "beed7d20b771d2d81980de31cfe79d35b2085307e7fd4fe3f00ba46e91745d70"
+          },
+          {
+            "path": "tests/html-report.test.ts",
+            "state": "present",
+            "size": 24916,
+            "sha256": "0452d2575477b6769c7524837c497c137c2383eb21b864f02a76100413637b2f"
+          },
+          {
+            "path": "tests/init.test.ts",
+            "state": "present",
+            "size": 45537,
+            "sha256": "01e69828db308392d12104a60616b37da3d9fd4b6a89a399d35043540e79ec90"
+          },
+          {
+            "path": "tests/loop-contract.test.ts",
+            "state": "present",
+            "size": 39696,
+            "sha256": "3b7ceac4b2ed84114d07529d76bba8a59abbbebcdb5fc1a8fde9f395c96c8523"
+          },
+          {
+            "path": "tests/maintainer-check.test.ts",
+            "state": "present",
+            "size": 25041,
+            "sha256": "a147bab2c9399173400f0d2f836052760b9d1d0325a07f5e3a5c339d1b1e9349"
+          },
+          {
+            "path": "tests/markdown-format.test.ts",
+            "state": "present",
+            "size": 3969,
+            "sha256": "4f72d91ae2665b09456461a95602d22ade3ba8ac0d2911a8a48dc4a59c56329f"
+          },
+          {
+            "path": "tests/markdown-links.test.ts",
+            "state": "present",
+            "size": 6212,
+            "sha256": "5f4df542c45a8e0d0b54cccb880d8425545d4a571bd2cc89053b725b85600cf8"
+          },
+          {
+            "path": "tests/markdown-sections.test.ts",
+            "state": "present",
+            "size": 1977,
+            "sha256": "d683b7a5cdff01c4006ea9141db1f5bb2cc8c019a851c3c493dc374f518fe242"
+          },
+          {
+            "path": "tests/mcp-server.test.ts",
+            "state": "present",
+            "size": 15255,
+            "sha256": "4215ee6f3e49449d2078427eac0880eacfa05cd62337c0731abd8c203244281a"
+          },
+          {
+            "path": "tests/mcp-tools.test.ts",
+            "state": "present",
+            "size": 35996,
+            "sha256": "82c540cafb3a86a5bf69e3ae0a2c62c0eec1ad7b84c523d987556eb2c7338a97"
+          },
+          {
+            "path": "tests/npm-status.test.ts",
+            "state": "present",
+            "size": 16007,
+            "sha256": "0d41c16e4068a962d2011e78e15c15d1e2bf29b47d35868c8670af624a6e04c1"
+          },
+          {
+            "path": "tests/package-manager.test.ts",
+            "state": "present",
+            "size": 4513,
+            "sha256": "9f09f90f4d9c1e3f8c4099b49d8a5fe5ed96f8f7201764e75b0064ee4244885c"
+          },
+          {
+            "path": "tests/policy-packs.test.ts",
+            "state": "present",
+            "size": 24162,
+            "sha256": "c99e348df2e56804b196aa91420b24486adcdb25964975c0db0776ae4b792442"
+          },
+          {
+            "path": "tests/policy.test.ts",
+            "state": "present",
+            "size": 17873,
+            "sha256": "e446ecfc3d2ebe1747296efbe540bde57493d5f5123c37f0d9049f113444a9ff"
+          },
+          {
+            "path": "tests/post-verification-gates.test.ts",
+            "state": "present",
+            "size": 1417,
+            "sha256": "99e887e777628a6ca7795e2d3901a2f6887e1b666e1fc5211a20213fbbd355b9"
+          },
+          {
+            "path": "tests/pr-summary.test.ts",
+            "state": "present",
+            "size": 18994,
+            "sha256": "13dc25fa4168ba362975aec140fadb39ba5d167adf530344b3af22bec4629e15"
+          },
+          {
+            "path": "tests/prepare-pr.test.ts",
+            "state": "present",
+            "size": 36251,
+            "sha256": "1b2135d7ca52369ea43b00796c1a33ea5974657d4fa44f2d911849f48af58780"
+          },
+          {
+            "path": "tests/project-detection.test.ts",
+            "state": "present",
+            "size": 6859,
+            "sha256": "211b4edf91bc57f6554913a5fa9adfeb2b06114d5eaaa91df315293f03d51183"
+          },
+          {
+            "path": "tests/readiness-score.test.ts",
+            "state": "present",
+            "size": 11569,
+            "sha256": "0747b428138d86177eac5a5404c83426e37091bf5c94a09bce3bc30d7a53f3d7"
+          },
+          {
+            "path": "tests/ready.test.ts",
+            "state": "present",
+            "size": 16659,
+            "sha256": "a207e68fb3e26091af1681c81fbbcacbe186b90645c0bd83443ce7fae89af3ef"
+          },
+          {
+            "path": "tests/redaction.test.ts",
+            "state": "present",
+            "size": 5431,
+            "sha256": "715d0b340d383d48317a5bed0bbd62b5f9cdb54995d1eaf20f441695ce972edd"
+          },
+          {
+            "path": "tests/release-check.test.ts",
+            "state": "present",
+            "size": 27239,
+            "sha256": "4e5811767781f152c9f0f32ea89d8234cac839c66cb5a63eaca02c73eb93402a"
+          },
+          {
+            "path": "tests/release-notes.test.ts",
+            "state": "present",
+            "size": 28109,
+            "sha256": "a3148223cc5ec71310878ef594004b9770e357f9d77998a9f2e6b9845e00eabb"
+          },
+          {
+            "path": "tests/release-proof.test.ts",
+            "state": "present",
+            "size": 23110,
+            "sha256": "4584133cde434ceb912d4cb027c95cf2cc650746bf4e8f15502eba5758ca192a"
+          },
+          {
+            "path": "tests/resume-pack.test.ts",
+            "state": "present",
+            "size": 6529,
+            "sha256": "99734b33c0ef91ba7608c6f032fc70beb614f793bb292772cb8292d0afacb49e"
+          },
+          {
+            "path": "tests/review-context.test.ts",
+            "state": "present",
+            "size": 27970,
+            "sha256": "bce98a3b25218820e6d4c5cacd42de640b282d96555f1621b601d2bab5592fc3"
+          },
+          {
+            "path": "tests/runs.test.ts",
+            "state": "present",
+            "size": 57023,
+            "sha256": "daf8c2e47bf291d2bc74b57130a63812ac32a0794aabff8a34c135e62190064e"
+          },
+          {
+            "path": "tests/safe-markdown-file.test.ts",
+            "state": "present",
+            "size": 5824,
+            "sha256": "782a203ec382cf71cdd62d058169d8309949dba9d869608a4a37a0b609d682b5"
+          },
+          {
+            "path": "tests/safety.test.ts",
+            "state": "present",
+            "size": 10101,
+            "sha256": "cb707dfaf9a29359866d3a36423d4e43527ab1ee7aedbc4d5f18479daf847efe"
+          },
+          {
+            "path": "tests/ship.test.ts",
+            "state": "present",
+            "size": 38113,
+            "sha256": "1f8daf6212d97280374f8a57cc5e8ed70495d5e832cfd96282c3f295f172fb38"
+          },
+          {
+            "path": "tests/slug.test.ts",
+            "state": "present",
+            "size": 743,
+            "sha256": "f2f8e3e1583a4f5997467a942b6bb35bd84be1e83f340638c015089b69744f3f"
+          },
+          {
+            "path": "tests/status.test.ts",
+            "state": "present",
+            "size": 70490,
+            "sha256": "57fd7b988274697a58682948000b2373629a9ff4e196b590b6f63cd2b7a047df"
+          },
+          {
+            "path": "tests/task-archive.test.ts",
+            "state": "present",
+            "size": 8373,
+            "sha256": "43a5de50dd21011299ffed8121ebdbd84eb8b1b16b9f0a8e4d394a84d5da8114"
+          },
+          {
+            "path": "tests/task-contract.test.ts",
+            "state": "present",
+            "size": 2359,
+            "sha256": "9528ece35812b522a3ce1545a370b2352e29577674e558701a0bb15a58989866"
+          },
+          {
+            "path": "tests/task-state.test.ts",
+            "state": "present",
+            "size": 100199,
+            "sha256": "1b2d93030d993aac3c023108e642063802e51cb52c76512286ba598f4a350451"
+          },
+          {
+            "path": "tests/template-renderer.test.ts",
+            "state": "present",
+            "size": 1100,
+            "sha256": "8eceaf4f1f5eb068f973129afeb111499d6eb7edaa4c03e4a32bb88b2cd948e0"
+          },
+          {
+            "path": "tests/upgrade-harness.test.ts",
+            "state": "present",
+            "size": 15041,
+            "sha256": "d819fc445e5f20de11716d5d4bebde878d9ee4a01d919c8b9278fed15aa22e44"
+          },
+          {
+            "path": "tests/verification.test.ts",
+            "state": "present",
+            "size": 94454,
+            "sha256": "ae64b6eb64b06ac19dc13b70432697c183ad9616763f5568ff4fa885be1fb100"
+          },
+          {
+            "path": "tests/work-hint.test.ts",
+            "state": "present",
+            "size": 13778,
+            "sha256": "56664ea97b6187959f5e084cb1dbb5b687cf19f4fba6cb4ce8f2013f126a6a0c"
+          }
+        ],
+        "fingerprintHash": "dfcfcfce959067f53f7beae9ee04580e93b7876dbbd6dbd0327e539458efcf74"
       }
     },
     {
       "command": "npx vitest run tests/safe-markdown-file.test.ts tests/status.test.ts tests/mcp-server.test.ts tests/mcp-tools.test.ts tests/redaction.test.ts tests/config.test.ts tests/markdown-links.test.ts tests/markdown-format.test.ts tests/baseframe.test.ts",
-      "startedAt": "2026-12-26T17:00:19.507Z",
-      "finishedAt": "2026-12-26T17:01:09.971Z",
-      "durationMs": 50464,
+      "startedAt": "2026-12-26T18:49:10.590Z",
+      "finishedAt": "2026-12-26T18:50:05.525Z",
+      "durationMs": 54935,
       "exitCode": 0,
       "status": "passed",
-      "stdoutPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-4.stdout.txt",
-      "stderrPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-4.stderr.txt",
-      "outputExcerpt": "     ✓ prefers explicit active task state over modified time fallback  609ms\n     ✓ recommends archiving an explicitly active done task  1122ms\n     ✓ hydrates latest run task metadata from archived task files  2560ms\n     ✓ does not request another handoff when dirty files are covered by the latest handoff run  820ms\n     ✓ recommends finishing an active task when dirty files are covered by the latest handoff run  1866ms\n     ✓ marks verification stale in status and next when tracked files change after verify  3532ms\n     ✓ ignores symlinked runs root that resolves outside the repo in human and JSON modes  765ms\n     ✓ redacts absolute missing activeTaskPath in status JSON, brief, and markdown  733ms\n     ✓ surfaces corrupt state.json as a staleTaskState diagnostic in status  723ms\n\n Test Files  9 passed (9)\n      Tests  135 passed (135)\n   Start at  18:00:20\n   Duration  49.53s (transform 899ms, setup 0ms, import 1.76s, tests 63.85s, environment 1ms)",
+      "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-5.stdout.txt",
+      "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-5.stderr.txt",
+      "outputExcerpt": "     ✓ prefers explicit active task state over modified time fallback  660ms\n     ✓ recommends archiving an explicitly active done task  1225ms\n     ✓ hydrates latest run task metadata from archived task files  1837ms\n     ✓ does not request another handoff when dirty files are covered by the latest handoff run  756ms\n     ✓ recommends finishing an active task when dirty files are covered by the latest handoff run  1954ms\n     ✓ marks verification stale in status and next when tracked files change after verify  3047ms\n     ✓ ignores symlinked runs root that resolves outside the repo in human and JSON modes  787ms\n     ✓ redacts absolute missing activeTaskPath in status JSON, brief, and markdown  774ms\n     ✓ surfaces corrupt state.json as a staleTaskState diagnostic in status  947ms\n\n Test Files  9 passed (9)\n      Tests  135 passed (135)\n   Start at  19:49:11\n   Duration  54.32s (transform 789ms, setup 0ms, import 1.68s, tests 71.55s, environment 0ms)",
       "proofSnapshot": {
         "schemaVersion": 1,
-        "capturedAt": "2026-12-26T17:01:09.971Z",
-        "gitCommit": "d1fe949c",
+        "capturedAt": "2026-12-26T18:50:05.525Z",
+        "gitCommit": "ba505953",
         "source": "git_status",
         "changedFiles": [
           "CHANGELOG.md",
           "package.json",
+          "ROADMAP.md",
           "server.json",
           "src/cli/commands/check-gates.ts",
           "src/cli/commands/context.ts",
@@ -3224,6 +4262,12 @@
             "state": "present",
             "size": 4381,
             "sha256": "331303668ab53be03867786db9c83bcff6ae1ef55824675c35f78b5f9cfdf0d0"
+          },
+          {
+            "path": "ROADMAP.md",
+            "state": "present",
+            "size": 6873,
+            "sha256": "48a9bce65a1626575aa88c250b4589b82d6c92dd2270ca6b5074e34959f5651e"
           },
           {
             "path": "server.json",
@@ -4060,161 +5104,181 @@
             "sha256": "56664ea97b6187959f5e084cb1dbb5b687cf19f4fba6cb4ce8f2013f126a6a0c"
           }
         ],
-        "fingerprintHash": "0e627ac556917398049f37b6f1c62db9ddbe5b09bf27e0a55a8015ec340cd6d0"
+        "fingerprintHash": "dfcfcfce959067f53f7beae9ee04580e93b7876dbbd6dbd0327e539458efcf74"
       }
     }
   ],
   "events": [
     {
-      "id": "evt-20261226-170006-session-started-001",
+      "id": "evt-20261226-184855-session-started-001",
       "type": "session_started",
-      "timestamp": "2026-12-26T17:00:06.785Z",
+      "timestamp": "2026-12-26T18:48:55.838Z",
       "title": "Session started",
       "metadata": {
         "git": {
           "branch": "chore/100-pass-hardening",
-          "commit": "d1fe949c",
+          "commit": "ba505953",
           "dirty": true,
           "changedFiles": [
-            ".agentloop/tasks/2026-12-26-18-pass-hardening-and-bug-fixes-v1-2-4.md",
             ".baseframe/evidence/agentloopkit-100pass-01/agentloopkit-task.json",
-            ".baseframe/evidence/agentloopkit-100pass-01/projscan-assessment.json"
+            ".agentloop/tasks/2026-12-26-18-pass-hardening-and-bug-fixes-v1-2-4.md"
           ]
         },
         "packageManager": "pnpm"
       }
     },
     {
-      "id": "evt-20261226-170006-verification-started-002",
+      "id": "evt-20261226-184855-verification-started-002",
       "type": "verification_started",
-      "timestamp": "2026-12-26T17:00:06.914Z",
+      "timestamp": "2026-12-26T18:48:55.975Z",
       "title": "Verification started",
       "metadata": {
         "command": "npm run typecheck"
       }
     },
     {
-      "id": "evt-20261226-170011-verification-passed-003",
+      "id": "evt-20261226-184900-verification-passed-003",
       "type": "verification_passed",
-      "timestamp": "2026-12-26T17:00:11.169Z",
+      "timestamp": "2026-12-26T18:49:00.803Z",
       "title": "Verification passed",
       "metadata": {
         "command": "npm run typecheck",
         "exitCode": 0,
-        "stdoutPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-1.stdout.txt",
-        "stderrPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-1.stderr.txt"
+        "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-1.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-1.stderr.txt"
       }
     },
     {
-      "id": "evt-20261226-170011-verification-started-004",
+      "id": "evt-20261226-184901-verification-started-004",
       "type": "verification_started",
-      "timestamp": "2026-12-26T17:00:11.526Z",
+      "timestamp": "2026-12-26T18:49:01.303Z",
       "title": "Verification started",
       "metadata": {
         "command": "npm run lint"
       }
     },
     {
-      "id": "evt-20261226-170015-verification-passed-005",
+      "id": "evt-20261226-184904-verification-passed-005",
       "type": "verification_passed",
-      "timestamp": "2026-12-26T17:00:15.247Z",
+      "timestamp": "2026-12-26T18:49:04.935Z",
       "title": "Verification passed",
       "metadata": {
         "command": "npm run lint",
         "exitCode": 0,
-        "stdoutPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-2.stdout.txt",
-        "stderrPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-2.stderr.txt"
+        "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-2.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-2.stderr.txt"
       }
     },
     {
-      "id": "evt-20261226-170015-verification-started-006",
+      "id": "evt-20261226-184905-verification-started-006",
       "type": "verification_started",
-      "timestamp": "2026-12-26T17:00:15.591Z",
+      "timestamp": "2026-12-26T18:49:05.304Z",
       "title": "Verification started",
       "metadata": {
         "command": "npm run build"
       }
     },
     {
-      "id": "evt-20261226-170019-verification-passed-007",
+      "id": "evt-20261226-184908-verification-passed-007",
       "type": "verification_passed",
-      "timestamp": "2026-12-26T17:00:19.132Z",
+      "timestamp": "2026-12-26T18:49:08.881Z",
       "title": "Verification passed",
       "metadata": {
         "command": "npm run build",
         "exitCode": 0,
-        "stdoutPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-3.stdout.txt",
-        "stderrPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-3.stderr.txt"
+        "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-3.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-3.stderr.txt"
       }
     },
     {
-      "id": "evt-20261226-170019-verification-started-008",
+      "id": "evt-20261226-184909-verification-started-008",
       "type": "verification_started",
-      "timestamp": "2026-12-26T17:00:19.501Z",
+      "timestamp": "2026-12-26T18:49:09.229Z",
+      "title": "Verification started",
+      "metadata": {
+        "command": "npx vitest run tests/release-smoke.test.ts"
+      }
+    },
+    {
+      "id": "evt-20261226-184910-verification-passed-009",
+      "type": "verification_passed",
+      "timestamp": "2026-12-26T18:49:10.195Z",
+      "title": "Verification passed",
+      "metadata": {
+        "command": "npx vitest run tests/release-smoke.test.ts",
+        "exitCode": 0,
+        "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-4.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-4.stderr.txt"
+      }
+    },
+    {
+      "id": "evt-20261226-184910-verification-started-010",
+      "type": "verification_started",
+      "timestamp": "2026-12-26T18:49:10.584Z",
       "title": "Verification started",
       "metadata": {
         "command": "npx vitest run tests/safe-markdown-file.test.ts tests/status.test.ts tests/mcp-server.test.ts tests/mcp-tools.test.ts tests/redaction.test.ts tests/config.test.ts tests/markdown-links.test.ts tests/markdown-format.test.ts tests/baseframe.test.ts"
       }
     },
     {
-      "id": "evt-20261226-170109-verification-passed-009",
+      "id": "evt-20261226-185005-verification-passed-011",
       "type": "verification_passed",
-      "timestamp": "2026-12-26T17:01:09.971Z",
+      "timestamp": "2026-12-26T18:50:05.525Z",
       "title": "Verification passed",
       "metadata": {
         "command": "npx vitest run tests/safe-markdown-file.test.ts tests/status.test.ts tests/mcp-server.test.ts tests/mcp-tools.test.ts tests/redaction.test.ts tests/config.test.ts tests/markdown-links.test.ts tests/markdown-format.test.ts tests/baseframe.test.ts",
         "exitCode": 0,
-        "stdoutPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-4.stdout.txt",
-        "stderrPath": ".agentflight/evidence/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4/verification-4.stderr.txt"
+        "stdoutPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-5.stdout.txt",
+        "stderrPath": ".agentflight/evidence/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4/verification-5.stderr.txt"
       }
     },
     {
-      "id": "evt-20261226-170110-report-generated-010",
+      "id": "evt-20261226-185006-report-generated-012",
       "type": "report_generated",
-      "timestamp": "2026-12-26T17:01:10.594Z",
+      "timestamp": "2026-12-26T18:50:06.183Z",
       "title": "Report generated",
       "metadata": {
-        "path": ".agentflight/reports/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4-proof.md",
+        "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-proof.md",
         "readiness": {
           "state": "ready_for_review",
           "label": "Ready for review",
           "riskLevel": "high",
-          "changedFiles": 141,
-          "verificationPassed": 4,
+          "changedFiles": 142,
+          "verificationPassed": 5,
           "verificationFailed": 0
         }
       }
     },
     {
-      "id": "evt-20261226-170110-replay-generated-011",
+      "id": "evt-20261226-185006-replay-generated-013",
       "type": "replay_generated",
-      "timestamp": "2026-12-26T17:01:10.594Z",
+      "timestamp": "2026-12-26T18:50:06.183Z",
       "title": "Replay generated",
       "metadata": {
-        "path": ".agentflight/reports/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4-replay.html",
+        "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-replay.html",
         "readiness": {
           "state": "ready_for_review",
           "label": "Ready for review",
           "riskLevel": "high",
-          "changedFiles": 141,
-          "verificationPassed": 4,
+          "changedFiles": 142,
+          "verificationPassed": 5,
           "verificationFailed": 0
         }
       }
     },
     {
-      "id": "evt-20261226-170110-resume-generated-012",
+      "id": "evt-20261226-185006-resume-generated-014",
       "type": "resume_generated",
-      "timestamp": "2026-12-26T17:01:10.594Z",
+      "timestamp": "2026-12-26T18:50:06.183Z",
       "title": "Resume prompt generated",
       "metadata": {
         "path": ".agentflight/current/resume-prompt.md"
       }
     },
     {
-      "id": "evt-20261226-170110-baseframe-result-generated-013",
+      "id": "evt-20261226-185006-baseframe-result-generated-015",
       "type": "baseframe_result_generated",
-      "timestamp": "2026-12-26T17:01:10.594Z",
+      "timestamp": "2026-12-26T18:50:06.183Z",
       "title": "Baseframe result generated",
       "metadata": {
         "path": ".baseframe/evidence/agentloopkit-100pass-01/agentflight-result.json",
@@ -4223,13 +5287,13 @@
       }
     },
     {
-      "id": "evt-20261226-170110-review-passport-generated-014",
+      "id": "evt-20261226-185006-review-passport-generated-016",
       "type": "review_passport_generated",
-      "timestamp": "2026-12-26T17:01:10.594Z",
+      "timestamp": "2026-12-26T18:50:06.183Z",
       "title": "Review Passport generated",
       "metadata": {
-        "path": ".agentflight/reports/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4-review-passport.json",
-        "markdownPath": ".agentflight/reports/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4-review-passport.md",
+        "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-review-passport.json",
+        "markdownPath": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-review-passport.md",
         "readiness": "ready_for_review"
       }
     }
@@ -4258,6 +5322,7 @@
     "expectedScope": {
       "allowedPaths": [
         "package.json",
+        "ROADMAP.md",
         "src/core/artifacts.ts",
         "src/core/status.ts",
         "src/core/verification.ts",

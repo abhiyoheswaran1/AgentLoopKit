@@ -6,16 +6,17 @@
     "version": "0.16.6"
   },
   "taskId": "agentloopkit-100pass-01",
-  "generatedAt": "2026-12-26T17:01:10.594Z",
+  "generatedAt": "2026-12-26T18:50:06.183Z",
   "source": {
     "projscanAssessmentPath": ".baseframe/evidence/agentloopkit-100pass-01/projscan-assessment.json",
     "agentloopkitTaskPath": ".baseframe/evidence/agentloopkit-100pass-01/agentloopkit-task.json"
   },
   "readiness": "ready_for_review",
-  "summary": "Readiness: ready_for_review. Repository assessment: caution. Task contract: 4 required verification gates. 1 acceptance criterion still pending. Execution: 141 files changed.",
+  "summary": "Readiness: ready_for_review. Repository assessment: caution. Task contract: 4 required verification gates. 1 acceptance criterion still pending. Execution: 142 files changed.",
   "changedFiles": [
     "CHANGELOG.md",
     "package.json",
+    "ROADMAP.md",
     "server.json",
     "src/cli/commands/check-gates.ts",
     "src/cli/commands/context.ts",
@@ -174,6 +175,11 @@
       "exitCode": 0
     },
     {
+      "command": "npx vitest run tests/release-smoke.test.ts",
+      "status": "passed",
+      "exitCode": 0
+    },
+    {
       "command": "npx vitest run tests/safe-markdown-file.test.ts tests/status.test.ts tests/mcp-server.test.ts tests/mcp-tools.test.ts tests/redaction.test.ts tests/config.test.ts tests/markdown-links.test.ts tests/markdown-format.test.ts tests/baseframe.test.ts",
       "status": "passed",
       "exitCode": 0
@@ -202,7 +208,7 @@
       "gateId": "VG-4",
       "command": "npx vitest run tests/safe-markdown-file.test.ts tests/status.test.ts tests/mcp-server.test.ts tests/mcp-tools.test.ts tests/redaction.test.ts tests/config.test.ts tests/markdown-links.test.ts tests/markdown-format.test.ts tests/baseframe.test.ts",
       "status": "passed",
-      "verificationRunId": "verification-4"
+      "verificationRunId": "verification-5"
     },
     {
       "gateId": "VG-5",
@@ -1113,6 +1119,16 @@
       ]
     },
     {
+      "path": "ROADMAP.md",
+      "priority": "low",
+      "reasons": [
+        "changed docs file"
+      ],
+      "sources": [
+        "agentflight"
+      ]
+    },
+    {
       "path": "tests/agent-installation.test.ts",
       "priority": "low",
       "reasons": [
@@ -1725,6 +1741,18 @@
     {
       "kind": "resume",
       "path": ".agentflight/reports/af-20261226-170006-18-pass-hardening-and-bug-fixes-v1-2-4-resume.md"
+    },
+    {
+      "kind": "report",
+      "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-proof.md"
+    },
+    {
+      "kind": "replay",
+      "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-replay.html"
+    },
+    {
+      "kind": "resume",
+      "path": ".agentflight/reports/af-20261226-184855-18-pass-hardening-and-bug-fixes-v1-2-4-resume.md"
     }
   ]
 }

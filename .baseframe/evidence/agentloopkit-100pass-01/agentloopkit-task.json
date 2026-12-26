@@ -17,6 +17,7 @@
   "scope": {
     "allowedPaths": [
       "package.json",
+      "ROADMAP.md",
       "src/core/artifacts.ts",
       "src/core/status.ts",
       "src/core/verification.ts",
