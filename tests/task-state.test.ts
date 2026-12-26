@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { lstat, mkdir, readFile, stat, symlink, utimes, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readFile, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createDefaultConfig } from '../src/core/config.js';
@@ -2624,5 +2624,112 @@ describe('task command', () => {
       expect(parsed.error.requestedTask).toBe('[git-root]/outside-task.md');
       expect(result.stdout).not.toContain(resolvedDir);
     }
+  });
+
+  test('writes state.json atomically without leaving temp files', async () => {
+    const { dir, config, taskPath } = await createTaskStateFixture();
+
+    await setActiveTask({ cwd: dir, config, taskPath });
+
+    const entries = await readdir(path.join(dir, '.agentloop'));
+    expect(entries.filter((entry) => entry.endsWith('.tmp'))).toEqual([]);
+    const state = JSON.parse(await readFile(path.join(dir, '.agentloop/state.json'), 'utf8'));
+    expect(state).toEqual({
+      version: 1,
+      activeTaskPath: '.agentloop/tasks/2026-06-09-demo.md',
+    });
+  });
+
+  test('recovers cleanly from corrupt state.json and emits a corrupt-state doctor diagnostic', async () => {
+    const corruptPayloads = [
+      '{"version": 1, "activeTaskPath":',
+      'null',
+      '[]',
+      JSON.stringify({ version: 2, activeTaskPath: '.agentloop/tasks/2026-06-09-demo.md' }),
+      JSON.stringify({ version: 1, activeTaskPath: 123 }),
+    ];
+
+    for (const payload of corruptPayloads) {
+      const { dir, config } = await createTaskStateFixture();
+      const statePath = path.join(dir, '.agentloop/state.json');
+      await writeFile(statePath, payload);
+
+      expect(await getActiveTaskPath({ cwd: dir, config })).toBeUndefined();
+      const tasks = await listTasks({ cwd: dir, config });
+      expect(tasks).toHaveLength(1);
+      expect(tasks[0]?.active).toBe(false);
+
+      const doctor = await inspectTaskDirectory({ cwd: dir, config });
+      expect(doctor.overallStatus).toBe('warn');
+      expect(doctor.diagnostics).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: 'active-task-state-corrupt',
+            severity: 'warn',
+            path: '.agentloop/state.json',
+          }),
+        ]),
+      );
+
+      const reportPath = path.join(
+        dir,
+        '.agentloop/reports/2026-06-16-20-30-verification-report.md',
+      );
+      await mkdir(path.dirname(reportPath), { recursive: true });
+      await writeFile(reportPath, '# Verification Report\n\nOverall status: pass\n');
+
+      const doctorCli = await execa(tsxPath, [cliPath, 'task', 'doctor', '--json'], {
+        cwd: dir,
+        timeout: CLI_PROCESS_TIMEOUT_MS,
+      });
+      const parsedDoctor = JSON.parse(doctorCli.stdout).taskDoctor;
+      expect(parsedDoctor.overallStatus).toBe('warn');
+      expect(parsedDoctor.diagnostics.map((d: { id: string }) => d.id)).toContain(
+        'active-task-state-corrupt',
+      );
+      expect(parsedDoctor.diagnostics.map((d: { id: string }) => d.id)).not.toContain(
+        'recent-evidence-without-active-task',
+      );
+
+      const cleared = await clearActiveTask({ cwd: dir, config });
+      expect(cleared).toEqual({ cleared: true });
+      expect(await getActiveTaskPath({ cwd: dir, config })).toBeUndefined();
+    }
+  });
+
+  test('returns JSON error for task status when contract lacks a Status line', async () => {
+    const { dir } = await createTaskStateFixture();
+    const missingStatusPath = path.join(dir, '.agentloop/tasks/2026-06-09-no-status.md');
+    await writeFile(missingStatusPath, '# No status heading\n\nBody only.\n');
+
+    const result = await execa(
+      tsxPath,
+      [cliPath, 'task', 'status', '.agentloop/tasks/2026-06-09-no-status.md', 'review', '--json'],
+      { cwd: dir, reject: false, timeout: CLI_PROCESS_TIMEOUT_MS },
+    );
+
+    expect(result.exitCode).toBe(1);
+    expect(result.stderr).toBe('');
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      error: {
+        code: 'AGENTLOOP_ERROR',
+        message: expect.stringContaining('does not contain a Status line'),
+      },
+    });
+  });
+
+  test('rejects archiving contracts inside nested archive subdirectories', async () => {
+    const { dir, config } = await createTaskStateFixture();
+    const nestedArchived = path.join(dir, '.agentloop/tasks/archive/sub/2026-06-09-nested.md');
+    await mkdir(path.dirname(nestedArchived), { recursive: true });
+    await writeFile(nestedArchived, '# Nested archived task\n\n- Status: done\n');
+
+    await expect(
+      archiveTask({
+        cwd: dir,
+        config,
+        taskPath: '.agentloop/tasks/archive/sub/2026-06-09-nested.md',
+      }),
+    ).rejects.toThrow('already archived');
   });
 });

@@ -1,3 +1,5 @@
+const MAX_SLUG_LENGTH = 80;
+
 export function slugify(value: string) {
   const slug = value
     .normalize('NFKD')
@@ -5,7 +7,9 @@ export function slugify(value: string) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .replace(/-{2,}/g, '-');
+    .replace(/-{2,}/g, '-')
+    .slice(0, MAX_SLUG_LENGTH)
+    .replace(/-+$/g, '');
 
   return slug || 'task';
 }

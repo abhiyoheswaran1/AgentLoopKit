@@ -37,7 +37,11 @@ export type TaskContractInput = {
   rollbackNotes?: string;
 };
 
-export type TaskOutputPathErrorReason = 'outside-tasks-dir' | 'not-markdown';
+export type TaskOutputPathErrorReason =
+  | 'outside-tasks-dir'
+  | 'not-markdown'
+  | 'invalid-path'
+  | 'reserved-path';
 
 const PROBLEM_STATEMENT_PLACEHOLDER = 'Describe the problem this task should solve.';
 const DESIRED_OUTCOME_PLACEHOLDER = 'Describe the concrete result expected from this task.';
@@ -152,19 +156,29 @@ export function findPlaceholderTaskSections(markdown: string) {
   return sections;
 }
 
+function scalar(value: string | undefined, fallback: string) {
+  const clean = value?.trim();
+  return clean || fallback;
+}
+
+function normalizeSingleLineTitle(title: string) {
+  return title.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 export function generateTaskContract(input: TaskContractInput) {
   const createdDate = input.createdDate ?? formatDate();
-  return `# ${input.title}
+  const title = normalizeSingleLineTitle(input.title);
+  return `# ${title}
 
 - Created date: ${createdDate}
 - Task type: ${input.type}
 - Status: ${input.status ?? 'proposed'}
 
 ## Problem Statement
-${input.problemStatement || PROBLEM_STATEMENT_PLACEHOLDER}
+${scalar(input.problemStatement, PROBLEM_STATEMENT_PLACEHOLDER)}
 
 ## Desired Outcome
-${input.desiredOutcome || DESIRED_OUTCOME_PLACEHOLDER}
+${scalar(input.desiredOutcome, DESIRED_OUTCOME_PLACEHOLDER)}
 
 ## Constraints
 ${list(input.constraints)}
@@ -205,7 +219,7 @@ ${list(
 )}
 
 ## Rollback Notes
-${input.rollbackNotes || ROLLBACK_NOTES_PLACEHOLDER}
+${scalar(input.rollbackNotes, ROLLBACK_NOTES_PLACEHOLDER)}
 
 ## Handoff Requirements
 - Summarize files changed.
@@ -251,6 +265,15 @@ export async function createTaskContractFile(options: {
         title: options.input.title,
       });
   const relativePath = options.out ?? defaultPath?.relativePath ?? '';
+  if (relativePath.includes('\0')) {
+    throw new TaskOutputPathError(
+      'Task output path must not contain null bytes.',
+      'TASK_OUTPUT_PATH_INVALID',
+      relativePath,
+      options.config.paths.tasksDir,
+      'invalid-path',
+    );
+  }
   const absolutePath =
     defaultPath?.absolutePath ??
     (path.isAbsolute(relativePath)
@@ -260,10 +283,11 @@ export async function createTaskContractFile(options: {
   const tasksRoot = normalizeExistingAncestor(
     path.resolve(options.cwd, options.config.paths.tasksDir),
   );
+  const normalizedAbsolutePath = normalizeExistingAncestor(absolutePath);
 
   if (
     !isInsidePath(repoRoot, tasksRoot) ||
-    !isInsidePath(tasksRoot, normalizeExistingAncestor(absolutePath))
+    !isInsidePath(tasksRoot, normalizedAbsolutePath)
   ) {
     throw new TaskOutputPathError(
       `Task output path must stay inside ${options.config.paths.tasksDir}.`,
@@ -280,6 +304,25 @@ export async function createTaskContractFile(options: {
       relativePath,
       options.config.paths.tasksDir,
       'not-markdown',
+    );
+  }
+  const normalizedArchiveRoot = normalizeExistingAncestor(path.join(tasksRoot, 'archive'));
+  if (path.relative(tasksRoot, normalizedAbsolutePath) === 'README.md') {
+    throw new TaskOutputPathError(
+      `Task output path cannot overwrite reserved file ${path.posix.join(options.config.paths.tasksDir, 'README.md')}.`,
+      'TASK_OUTPUT_PATH_RESERVED',
+      relativePath,
+      options.config.paths.tasksDir,
+      'reserved-path',
+    );
+  }
+  if (isInsidePath(normalizedArchiveRoot, normalizedAbsolutePath)) {
+    throw new TaskOutputPathError(
+      `Task output path cannot be inside ${path.posix.join(options.config.paths.tasksDir, 'archive')}.`,
+      'TASK_OUTPUT_PATH_RESERVED',
+      relativePath,
+      options.config.paths.tasksDir,
+      'reserved-path',
     );
   }
 
