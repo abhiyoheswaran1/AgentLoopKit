@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { readFile, stat } from 'node:fs/promises';
 import { AgentLoopConfig } from './config.js';
+import { AgentLoopError } from './errors.js';
 import { latestMarkdownFile, verificationReportPattern } from './artifacts.js';
 import { getActiveTaskPath, getFallbackTaskPath, readTaskMetadata } from './task-state.js';
 import { pathExists, resolvesInsidePath } from './file-system.js';
@@ -79,7 +80,14 @@ export async function getCurrentWorkTaskPath(options: { cwd: string; config: Age
 }
 
 async function resolveLatestRunTaskPath(options: { cwd: string; config: AgentLoopConfig }) {
-  const latestRunWithTask = (await listRuns(options.cwd)).find((run) => run.task?.path);
+  let runs: Awaited<ReturnType<typeof listRuns>>;
+  try {
+    runs = await listRuns(options.cwd);
+  } catch (error) {
+    if (error instanceof AgentLoopError && error.code === 'RUN_PATH_INVALID') return undefined;
+    throw error;
+  }
+  const latestRunWithTask = runs.find((run) => run.task?.path);
   const runTaskPath = latestRunWithTask?.task?.path;
   if (!runTaskPath || !runTaskPath.endsWith('.md')) return undefined;
 

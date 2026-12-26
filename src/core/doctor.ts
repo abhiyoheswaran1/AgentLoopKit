@@ -7,7 +7,7 @@ import {
   type DoctorAgentReadiness,
 } from './agent-readiness.js';
 import { loadAgentLoopConfig } from './config.js';
-import { pathExists, readTextIfExists } from './file-system.js';
+import { pathExists, readSafeTextFile } from './file-system.js';
 import { commandExists, getGitRoot, getGitStatus, isInsideGitRepo } from './git.js';
 import { inlineCode } from './markdown-format.js';
 import { detectPackageManager } from './package-manager.js';
@@ -60,6 +60,8 @@ export type DoctorResult = {
 
 const MONOREPO_VERIFICATION_GUIDANCE =
   'Root checks may not cover every package; add package-specific verification commands to the task contract, such as pnpm --filter <package> test, npm --workspace <package> test, or cd packages/<name> && npm test. AgentLoopKit does not run workspace commands automatically.';
+
+const MAX_DOCTOR_TEXT_FILE_BYTES = 256 * 1024;
 
 const MISSING_MANIFEST_MESSAGE =
   'missing .agentloop/manifest.json; run agentloop init with the current CLI to add missing files without overwriting existing harness files';
@@ -285,8 +287,16 @@ function redactDoctorCheck(
 }
 
 async function checkTemplateManifest(cwd: string): Promise<DoctorCheck> {
-  const manifest = await readTextIfExists(path.join(cwd, AGENTLOOP_MANIFEST_FILE));
-  if (!manifest) return check('Template manifest', 'warn', MISSING_MANIFEST_MESSAGE);
+  const manifestResult = await readSafeTextFile(path.join(cwd, AGENTLOOP_MANIFEST_FILE), {
+    maxBytes: MAX_DOCTOR_TEXT_FILE_BYTES,
+  });
+  if (manifestResult.status === 'missing') {
+    return check('Template manifest', 'warn', MISSING_MANIFEST_MESSAGE);
+  }
+  if (manifestResult.status !== 'ok') {
+    return check('Template manifest', 'warn', INVALID_MANIFEST_MESSAGE);
+  }
+  const manifest = manifestResult.content;
 
   try {
     const parsed = JSON.parse(manifest) as {
@@ -425,10 +435,22 @@ export async function runDoctor(options: {
     );
   }
 
-  const agents = await readTextIfExists(path.join(cwd, 'AGENTS.md'));
-  if (agents && !agents.includes('AgentLoopKit')) {
+  const agentsResult = await readSafeTextFile(path.join(cwd, 'AGENTS.md'), {
+    maxBytes: MAX_DOCTOR_TEXT_FILE_BYTES,
+  });
+  if (agentsResult.status === 'ok') {
+    if (agentsResult.content && !agentsResult.content.includes('AgentLoopKit')) {
+      checks.push(
+        check('AGENTS.md AgentLoopKit section', 'warn', 'AGENTS.md does not mention AgentLoopKit'),
+      );
+    }
+  } else if (agentsResult.status !== 'missing') {
     checks.push(
-      check('AGENTS.md AgentLoopKit section', 'warn', 'AGENTS.md does not mention AgentLoopKit'),
+      check(
+        'AGENTS.md AgentLoopKit section',
+        'warn',
+        'AGENTS.md could not be read safely as a regular file',
+      ),
     );
   }
 

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { AgentLoopConfig } from './config.js';
 import { DEFAULT_COMMAND_KEYS } from './constants.js';
+import { AgentLoopError } from './errors.js';
 import {
   getGitBranch,
   getGitCommit,
@@ -18,6 +19,7 @@ import { latestMarkdownFile } from './artifacts.js';
 import { prSummaryPattern, verificationReportPattern } from './artifacts.js';
 import { dirtyCoveredByLatestHandoffRun } from './handoff-coverage.js';
 import { singleLineInlineCode } from './markdown-format.js';
+import { redactLocalRoots } from './redaction.js';
 import { listRuns, RunSummary } from './runs.js';
 import {
   getActiveTaskPath,
@@ -118,6 +120,7 @@ const STALE_NEXT_ACTION_DIAGNOSTICS = new Set([
   'active-task-archived',
   'active-task-deferred',
   'active-task-older-than-runs',
+  'active-task-state-corrupt',
 ]);
 const DIRTY_WORKTREE_EXAMPLE_LIMIT = 5;
 
@@ -573,6 +576,15 @@ export function toBriefStatusJson(result: AgentLoopStatusResult): AgentLoopStatu
   };
 }
 
+async function listLatestRun(cwd: string): Promise<RunSummary | undefined> {
+  try {
+    return (await listRuns(cwd, { limit: 1 }))[0];
+  } catch (error) {
+    if (error instanceof AgentLoopError && error.code === 'RUN_PATH_INVALID') return undefined;
+    throw error;
+  }
+}
+
 export async function getAgentLoopStatus(options: {
   cwd: string;
   config: AgentLoopConfig;
@@ -581,9 +593,11 @@ export async function getAgentLoopStatus(options: {
   const inGit = await isInsideGitRepo(options.cwd);
   const gitRoot = inGit ? await getGitRoot(options.cwd) : '';
   const resolvedGitRoot = gitRoot ? await resolveComparablePath(gitRoot) : '';
-  const gitTargetIsRoot = resolvedGitRoot
-    ? resolvedGitRoot === (await resolveComparablePath(options.cwd))
-    : false;
+  const resolvedCwd = await resolveComparablePath(options.cwd);
+  const gitTargetIsRoot = resolvedGitRoot ? resolvedGitRoot === resolvedCwd : false;
+  const redactionRoots = [resolvedGitRoot, resolvedCwd, options.cwd].filter(Boolean);
+  const redact = (value: string) =>
+    options.redactPaths ? redactLocalRoots(value, redactionRoots) : value;
   const rawStatus = inGit ? await getGitStatus(options.cwd) : '';
   const changedFiles = await parseGitStatus(rawStatus);
   const agentLoopEvidenceChangedFileCount = changedFiles.filter((file) =>
@@ -595,7 +609,14 @@ export async function getAgentLoopStatus(options: {
     .slice(0, DIRTY_WORKTREE_EXAMPLE_LIMIT)
     .map((file) => file.path);
   const taskDoctorDiagnostics = (await inspectTaskDirectory(options)).diagnostics;
-  const staleTaskState = pickStaleTaskStateDiagnostic(taskDoctorDiagnostics);
+  const rawStaleTaskState = pickStaleTaskStateDiagnostic(taskDoctorDiagnostics);
+  const staleTaskState = rawStaleTaskState
+    ? {
+        ...rawStaleTaskState,
+        path: redact(rawStaleTaskState.path),
+        message: redact(rawStaleTaskState.message),
+      }
+    : undefined;
   const activeTaskPath = await getActiveTaskPath(options);
   const pinnedActiveTask = await readTask(options.cwd, activeTaskPath);
   const resolvedActiveTask =
@@ -655,7 +676,7 @@ export async function getAgentLoopStatus(options: {
       rootDir: options.cwd,
     },
   );
-  const latestRun = (await listRuns(options.cwd))[0];
+  const latestRun = await listLatestRun(options.cwd);
   const latestHandoffRunCoversDirtyFiles = await dirtyCoveredByLatestHandoffRun(
     options.cwd,
     changedFiles,
@@ -669,7 +690,7 @@ export async function getAgentLoopStatus(options: {
     options.cwd,
     activeTask,
   );
-  const nextAction = chooseNextAction({
+  const rawNextAction = chooseNextAction({
     activeTask,
     staleTaskState,
     latestTask,
@@ -684,6 +705,12 @@ export async function getAgentLoopStatus(options: {
     dirtyCoveredByLatestHandoffRun: latestHandoffRunCoversDirtyFiles,
     activeTaskBlockingSoftSpotCount,
   });
+  const nextAction = options.redactPaths
+    ? {
+        command: redact(rawNextAction.command),
+        reason: redact(rawNextAction.reason),
+      }
+    : rawNextAction;
   const withoutMarkdown = {
     project: options.config.project,
     git: {
@@ -717,7 +744,7 @@ export async function getAgentLoopStatus(options: {
 
   return {
     ...withoutMarkdown,
-    brief: renderBrief(withoutMarkdown),
-    markdown: renderMarkdown(withoutMarkdown),
+    brief: redact(renderBrief(withoutMarkdown)),
+    markdown: redact(renderMarkdown(withoutMarkdown)),
   };
 }

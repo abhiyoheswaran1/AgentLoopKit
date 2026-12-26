@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { execa } from 'execa';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -975,5 +975,99 @@ describe('doctor', () => {
       command: 'review risk files before starting autonomous work',
       reason: 'Risk files were detected; protect sensitive areas in the task contract before editing.',
     });
+  });
+
+  test('warns instead of throwing when manifest.json or AGENTS.md is a directory, symlink, or unreadable', async () => {
+    const dir = await makeTempDir();
+    const outsideDir = await makeTempDir();
+    tempDirs.push(dir, outsideDir);
+    await initializeAgentLoop({ cwd: dir });
+
+    // Replace manifest.json with a directory and AGENTS.md with a symlink.
+    const manifestPath = path.join(dir, '.agentloop/manifest.json');
+    const agentsPath = path.join(dir, 'AGENTS.md');
+    await rm(manifestPath);
+    await mkdir(manifestPath);
+    await writeFile(path.join(outsideDir, 'AGENTS.md'), '# Outside agents\n');
+    await rm(agentsPath);
+    await symlink(path.join(outsideDir, 'AGENTS.md'), agentsPath);
+
+    const dirResult = await execa(tsxPath, [cliPath, 'doctor', '--advisory', '--json'], {
+      cwd: dir,
+      reject: false,
+    });
+    expect(dirResult.exitCode).toBe(0);
+    const dirDoctor = JSON.parse(dirResult.stdout);
+    expect(dirDoctor.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Template manifest',
+          status: 'warn',
+          message: expect.stringContaining('invalid .agentloop/manifest.json'),
+        }),
+        expect.objectContaining({
+          name: 'AGENTS.md AgentLoopKit section',
+          status: 'warn',
+          message: 'AGENTS.md could not be read safely as a regular file',
+        }),
+      ]),
+    );
+
+    // Replace manifest.json with a symlink and AGENTS.md with a directory.
+    await writeJson(path.join(outsideDir, 'manifest.json'), {
+      version: 1,
+      templateVersion: 2,
+      generatedBy: 'agentloopkit',
+    });
+    await rm(manifestPath, { recursive: true });
+    await symlink(path.join(outsideDir, 'manifest.json'), manifestPath);
+    await rm(agentsPath);
+    await mkdir(agentsPath);
+
+    const symlinkResult = await runDoctor({ cwd: dir, advisory: true });
+    expect(symlinkResult.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: 'Template manifest',
+          status: 'warn',
+          message: expect.stringContaining('invalid .agentloop/manifest.json'),
+        }),
+        expect.objectContaining({
+          name: 'AGENTS.md AgentLoopKit section',
+          status: 'warn',
+          message: 'AGENTS.md could not be read safely as a regular file',
+        }),
+      ]),
+    );
+
+    // Replace manifest.json and AGENTS.md with unreadable regular files when non-root.
+    if (typeof process.getuid === 'function' && process.getuid() !== 0) {
+      await rm(manifestPath);
+      await rm(agentsPath, { recursive: true });
+      await writeFile(manifestPath, '{}');
+      await writeFile(agentsPath, '# Unreadable\n');
+      await chmod(manifestPath, 0o000);
+      await chmod(agentsPath, 0o000);
+      try {
+        const unreadableResult = await runDoctor({ cwd: dir, advisory: true });
+        expect(unreadableResult.checks).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              name: 'Template manifest',
+              status: 'warn',
+              message: expect.stringContaining('invalid .agentloop/manifest.json'),
+            }),
+            expect.objectContaining({
+              name: 'AGENTS.md AgentLoopKit section',
+              status: 'warn',
+              message: 'AGENTS.md could not be read safely as a regular file',
+            }),
+          ]),
+        );
+      } finally {
+        await chmod(manifestPath, 0o644);
+        await chmod(agentsPath, 0o644);
+      }
+    }
   });
 });

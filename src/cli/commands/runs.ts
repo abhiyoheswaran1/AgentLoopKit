@@ -9,6 +9,7 @@ import {
   findFileIntentWithSearch,
   listRuns,
   readRun,
+  readRunChangedFiles,
   toPublicChangedFiles,
 } from '../../core/runs.js';
 import { singleLineInlineCode as inlineCode } from '../../core/markdown-format.js';
@@ -48,8 +49,13 @@ async function printRuns(cwd: string, runs: Awaited<ReturnType<typeof listRuns>>
   }
   console.log('AgentLoopKit runs:');
   for (const run of runs) {
-    const record = await readRun(cwd, run.id);
-    const changedFileScope = formatChangedFileScope(run.changedFileCount, record.changedFiles, {
+    let changedFiles: GitFileStatus[] = [];
+    try {
+      changedFiles = await readRunChangedFiles(cwd, run.id);
+    } catch {
+      // Missing or unreadable changed-file evidence falls back to run.changedFileCount.
+    }
+    const changedFileScope = formatChangedFileScope(run.changedFileCount, changedFiles, {
       includeLabel: true,
     });
     const result =
@@ -125,7 +131,16 @@ export function runsCommand() {
       }
       const workspace = await loadWorkspaceForJsonCommand(process.cwd(), options.json);
       if (!workspace) return;
-      const runs = await listRuns(workspace.cwd, { limit });
+      let runs: Awaited<ReturnType<typeof listRuns>>;
+      try {
+        runs = await listRuns(workspace.cwd, { limit });
+      } catch (error) {
+        if (options.json && error instanceof AgentLoopError) {
+          printAgentLoopJsonError(error);
+          return;
+        }
+        throw error;
+      }
       if (options.json) console.log(JSON.stringify({ runs }, null, 2));
       else await printRuns(workspace.cwd, runs);
     });

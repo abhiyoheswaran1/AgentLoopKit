@@ -1799,4 +1799,96 @@ Document how to revert or disable this change.
     expect(staleNext.nextAction.command).toBe('agentloop verify');
     expect(staleNext.nextAction.reason).toContain('verified-state fingerprint');
   });
+
+  test('ignores symlinked runs root that resolves outside the repo in human and JSON modes', async () => {
+    const dir = await makeTempDir();
+    const outsideRuns = await makeTempDir();
+    tempDirs.push(dir, outsideRuns);
+    await execa('git', ['init', '-q'], { cwd: dir });
+    await initializeAgentLoop({ cwd: dir });
+    await mkdir(path.join(outsideRuns, '2026-06-12-00-00-ship'), { recursive: true });
+    await writeJson(path.join(outsideRuns, '2026-06-12-00-00-ship/metadata.json'), {
+      id: '2026-06-12-00-00-ship',
+      command: 'ship',
+      createdAt: '2026-06-12-00-00',
+      createdAtEpochMs: 1_000,
+      task: null,
+      score: 99,
+      changedFileCount: 1,
+    });
+    await rm(path.join(dir, '.agentloop/runs'), { recursive: true, force: true });
+    await symlink(outsideRuns, path.join(dir, '.agentloop/runs'), 'dir');
+
+    const [jsonResult, humanResult] = await Promise.all([
+      execa(tsxPath, [cliPath, 'status', '--json'], { cwd: dir, reject: false }),
+      execa(tsxPath, [cliPath, 'status'], { cwd: dir, reject: false }),
+    ]);
+
+    expect(jsonResult.exitCode).toBe(0);
+    expect(humanResult.exitCode).toBe(0);
+    expect(jsonResult.stdout).not.toContain('2026-06-12-00-00-ship');
+    expect(humanResult.stdout).not.toContain('2026-06-12-00-00-ship');
+    expect(JSON.parse(jsonResult.stdout).latestRun).toBeUndefined();
+  });
+
+  test('redacts absolute missing activeTaskPath in status JSON, brief, and markdown', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await execa('git', ['init', '-q'], { cwd: dir });
+    await initializeAgentLoop({ cwd: dir });
+    const realRoot = await realpath(dir);
+    const absoluteMissingTask = path.join(realRoot, '.agentloop/tasks/missing.md');
+    await writeJson(path.join(dir, '.agentloop/state.json'), {
+      version: 1,
+      activeTaskPath: absoluteMissingTask,
+    });
+
+    const [jsonResult, humanResult] = await Promise.all([
+      execa(tsxPath, [cliPath, 'status', '--json', '--redact-paths'], {
+        cwd: dir,
+        reject: false,
+      }),
+      execa(tsxPath, [cliPath, 'status', '--redact-paths'], {
+        cwd: dir,
+        reject: false,
+      }),
+    ]);
+
+    expect(jsonResult.exitCode).toBe(0);
+    expect(humanResult.exitCode).toBe(0);
+    expect(jsonResult.stdout).not.toContain(realRoot);
+    expect(humanResult.stdout).not.toContain(realRoot);
+    const status = JSON.parse(jsonResult.stdout);
+    expect(status.staleTaskState).toMatchObject({
+      id: 'active-task-missing',
+      path: '[git-root]/.agentloop/tasks/missing.md',
+    });
+    expect(status.markdown).not.toContain(realRoot);
+    expect(status.brief).not.toContain(realRoot);
+  });
+
+  test('surfaces corrupt state.json as a staleTaskState diagnostic in status', async () => {
+    const dir = await makeTempDir();
+    tempDirs.push(dir);
+    await execa('git', ['init', '-q'], { cwd: dir });
+    await initializeAgentLoop({ cwd: dir });
+    await writeFile(path.join(dir, '.agentloop/state.json'), '{not-valid-json');
+
+    const [jsonResult, humanResult] = await Promise.all([
+      execa(tsxPath, [cliPath, 'status', '--json'], { cwd: dir, reject: false }),
+      execa(tsxPath, [cliPath, 'status'], { cwd: dir, reject: false }),
+    ]);
+
+    expect(jsonResult.exitCode).toBe(0);
+    expect(humanResult.exitCode).toBe(0);
+    const status = JSON.parse(jsonResult.stdout);
+    expect(status.staleTaskState).toMatchObject({
+      id: 'active-task-state-corrupt',
+      path: '.agentloop/state.json',
+      message: expect.stringContaining('corrupt or invalid'),
+    });
+    expect(status.nextAction.command).toBe('agentloop task doctor');
+    expect(humanResult.stdout).toContain('Run `agentloop task doctor`.');
+    expect(humanResult.stdout).toContain('corrupt or invalid');
+  });
 });

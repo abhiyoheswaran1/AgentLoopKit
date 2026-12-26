@@ -19,6 +19,34 @@ export async function readTextIfExists(filePath: string) {
   return readFile(filePath, 'utf8');
 }
 
+export type SafeTextFileReadResult =
+  | { status: 'missing' }
+  | { status: 'ok'; content: string }
+  | { status: 'unsafe' | 'too-large' | 'unreadable'; error?: unknown };
+
+export async function readSafeTextFile(
+  filePath: string,
+  options: { maxBytes?: number } = {},
+): Promise<SafeTextFileReadResult> {
+  let metadata;
+  try {
+    metadata = await lstat(filePath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return { status: 'missing' };
+    return { status: 'unreadable', error };
+  }
+  if (!metadata.isFile()) return { status: 'unsafe' };
+  if (options.maxBytes !== undefined && metadata.size > options.maxBytes) {
+    return { status: 'too-large' };
+  }
+  try {
+    return { status: 'ok', content: await readFile(filePath, 'utf8') };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return { status: 'missing' };
+    return { status: 'unreadable', error };
+  }
+}
+
 export async function assertNotSymbolicLink(filePath: string) {
   const entryStat = await lstat(filePath).catch(() => undefined);
   if (entryStat?.isSymbolicLink()) {

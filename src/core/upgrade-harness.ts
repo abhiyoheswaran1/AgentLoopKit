@@ -1,4 +1,3 @@
-import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   AGENTLOOP_DIR,
@@ -7,7 +6,9 @@ import {
   AGENTS_FILE,
   CURRENT_TEMPLATE_VERSION,
 } from './constants.js';
-import { readTextIfExists, resolvesInsidePath } from './file-system.js';
+import { readSafeTextFile, resolvesInsidePath } from './file-system.js';
+
+const MAX_HARNESS_FILE_BYTES = 256 * 1024;
 
 export type HarnessTopicId =
   | 'agent-start'
@@ -162,8 +163,8 @@ async function inspectHarnessFile(cwd: string, relativePath: string): Promise<Ha
       missingTopics: TOPICS.map((topic) => topic.id),
     };
   }
-  const fileStat = await stat(absolutePath).catch(() => undefined);
-  if (!fileStat?.isFile()) {
+  const fileResult = await readSafeTextFile(absolutePath, { maxBytes: MAX_HARNESS_FILE_BYTES });
+  if (fileResult.status !== 'ok') {
     return {
       path: relativePath,
       exists: false,
@@ -173,7 +174,7 @@ async function inspectHarnessFile(cwd: string, relativePath: string): Promise<Ha
     };
   }
 
-  const presentTopics = detectPresentTopics(await readTextIfExists(absolutePath));
+  const presentTopics = detectPresentTopics(fileResult.content);
   const presentSet = new Set(presentTopics);
   const missingTopics = TOPICS.map((topic) => topic.id).filter((topic) => !presentSet.has(topic));
 
@@ -197,8 +198,10 @@ async function inspectManifest(cwd: string): Promise<HarnessManifestStatus> {
       currentTemplateVersion: CURRENT_TEMPLATE_VERSION,
     };
   }
-  const fileStat = await stat(absolutePath).catch(() => undefined);
-  if (!fileStat) {
+  const manifestResult = await readSafeTextFile(absolutePath, {
+    maxBytes: MAX_HARNESS_FILE_BYTES,
+  });
+  if (manifestResult.status === 'missing') {
     return {
       path: manifestPath,
       exists: false,
@@ -206,7 +209,7 @@ async function inspectManifest(cwd: string): Promise<HarnessManifestStatus> {
       currentTemplateVersion: CURRENT_TEMPLATE_VERSION,
     };
   }
-  if (!fileStat.isFile()) {
+  if (manifestResult.status !== 'ok') {
     return {
       path: manifestPath,
       exists: true,
@@ -216,7 +219,7 @@ async function inspectManifest(cwd: string): Promise<HarnessManifestStatus> {
   }
 
   try {
-    const manifest = JSON.parse(await readTextIfExists(absolutePath)) as unknown;
+    const manifest = JSON.parse(manifestResult.content) as unknown;
     const rawTemplateVersion =
       manifest && typeof manifest === 'object' && !Array.isArray(manifest)
         ? (manifest as { templateVersion?: unknown }).templateVersion

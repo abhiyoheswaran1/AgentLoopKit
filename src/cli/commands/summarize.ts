@@ -7,7 +7,11 @@ import { summarizeRepository } from '../../core/pr-summary.js';
 import { writeHandoffRun } from '../../core/runs.js';
 import { readTaskMetadata } from '../../core/task-state.js';
 import { toSafeDisplayPath } from '../../core/display-path.js';
-import { loadWorkspaceForJsonCommand, printOutputPathJsonError } from '../json-errors.js';
+import {
+  loadWorkspaceForJsonCommand,
+  printAgentLoopJsonError,
+  printOutputPathJsonError,
+} from '../json-errors.js';
 
 const SUPPORTED_OUTPUT_FORMATS = ['markdown', 'json'] as const;
 type OutputFormat = (typeof SUPPORTED_OUTPUT_FORMATS)[number];
@@ -112,20 +116,32 @@ async function runSummaryCommand(options: Record<string, unknown>, defaultWrite:
       printOutputPathJsonError(error);
       return;
     }
+    if (json && error instanceof AgentLoopError) {
+      printAgentLoopJsonError(error);
+      return;
+    }
     throw error;
   }
   let run: Awaited<ReturnType<typeof writeHandoffRun>> | undefined;
   if (options.writeRun === true) {
-    run = await writeHandoffRun({
-      cwd: workspace.cwd,
-      timestamp: formatTimestamp(),
-      task: result.taskPath ? await readTaskMetadata(workspace.cwd, result.taskPath) : null,
-      verificationReportPath: result.reportPath,
-      handoffPath: writeOption ? result.outPath : undefined,
-      changedFiles: result.changedFiles,
-      diffStat: result.diffStat,
-      markdown: result.markdown,
-    });
+    try {
+      run = await writeHandoffRun({
+        cwd: workspace.cwd,
+        timestamp: formatTimestamp(),
+        task: result.taskPath ? await readTaskMetadata(workspace.cwd, result.taskPath) : null,
+        verificationReportPath: result.reportPath,
+        handoffPath: writeOption ? result.outPath : undefined,
+        changedFiles: result.changedFiles,
+        diffStat: result.diffStat,
+        markdown: result.markdown,
+      });
+    } catch (error) {
+      if (json && error instanceof AgentLoopError) {
+        printAgentLoopJsonError(error);
+        return;
+      }
+      throw error;
+    }
   }
   const publicResult = publicSummaryResult(workspace.cwd, result);
   const publicRun = run
