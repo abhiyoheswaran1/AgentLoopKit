@@ -3,6 +3,9 @@ function pad(value: number) {
 }
 
 export function formatDate(date = new Date()) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    throw new RangeError('Invalid Date passed to formatDate/formatTimestamp.');
+  }
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 

@@ -6,6 +6,14 @@ export class AgentLoopError extends Error {
     super(message);
     this.name = 'AgentLoopError';
   }
+
+  toJSON() {
+    return {
+      name: this.name,
+      code: this.code,
+      message: this.message,
+    };
+  }
 }
 
 export class ConfigError extends AgentLoopError {
