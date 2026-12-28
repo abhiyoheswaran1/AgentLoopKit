@@ -1,10 +1,13 @@
 name: CLI Smoke
 
+# Cross-OS smoke matrix runs on-demand only to minimize GitHub Actions minutes
+# (macOS bills at 10x and Windows at 2x). Normal PRs run the single Baseframe Verify Gate.
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true

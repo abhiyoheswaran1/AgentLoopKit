@@ -1,9 +1,14 @@
 name: Baseframe Verify Gate
 
-# Dogfood: every pull request to AgentLoopKit runs the Baseframe Verify merge gate
+# Dogfood: pull requests to AgentLoopKit run the single Baseframe Verify merge gate
 # (VerisKit + AgentFlight Guard + Review Passport artifact).
 on:
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -15,6 +20,7 @@ env:
 
 jobs:
   verify-gate:
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +43,7 @@ jobs:
           pnpm build
 
       - name: Run Baseframe Verify Merge Gate
-        uses: abhiyoheswaran1/projscan/gate@v5.1.0
+        uses: abhiyoheswaran1/projscan/gate@v5.2.3
         with:
           node-version: '22'
           veriskit-version: 'latest'

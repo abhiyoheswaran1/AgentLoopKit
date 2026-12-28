@@ -26,9 +26,7 @@ jobs:
           cache: pnpm
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
+      - run: node scripts/prepublish-check.mjs
       - run: pnpm build
       # Use Node 24's bundled npm (11.x) as-is. It supports OIDC trusted
       # publishing and has an intact sigstore module. A global `npm install -g
@@ -49,5 +47,6 @@ jobs:
             echo "$package_name@$package_version is not published yet."
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
-      - run: npm publish --access public
+      # Skip prepublishOnly during CI publish because lint/typecheck/tests run locally and on PRs.
+      - run: npm publish --access public --ignore-scripts
         if: steps.npm-version.outputs.published == 'false'

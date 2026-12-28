@@ -1,9 +1,13 @@
 name: CI
 
+# Full CI runs on-demand only to minimize GitHub Actions minutes.
+# Normal PRs run the single Baseframe Verify Gate; run tests locally before pushing.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
